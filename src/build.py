@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Builds index.html: interactive IBM data and AI reference architecture."""
+import html, json, pathlib
+from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
+from industries import INDUSTRIES, R as REGSRC
+from samples import GENERIC, industry_samples
+from screens import CSS as SCR_CSS
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
+esc = lambda s: html.escape(s, quote=True)
+
+SHORT = {"p_ocp": "Red Hat OpenShift", "p_people": "People and apps", "p_models": "Models", "p_build": "Build and secure"}
+
+def defs():
+    cols = {"data": "#0f62fe", "meta": "#8a3ffc", "pol": "#007d79"}
+    return "<defs>" + "".join(
+        f'<marker id="h-{k}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" '
+        f'markerHeight="8" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="{c}"/></marker>'
+        for k, c in cols.items()) + "</defs>"
+
+def render_node(i, n):
+    x, y, w, h, t, s, k = n["x"], n["y"], n["w"], n["h"], n["t"], n["s"], n["k"]
+    name = SHORT.get(i, t)
+    if n["c"]:
+        out = [f'<g class="n ctn c-{k}" data-id="{i}" tabindex="0" role="button" aria-label="{esc(name)}">',
+               f'<rect x="{x}" y="{y}" width="{w}" height="{h}"/>',
+               f'<text class="ct" x="{x+12}" y="{y+26}">{esc(t)}</text>',
+               f'<text class="cs" x="{x+12}" y="{y+44}">{esc(s)}</text>']
+        if i == "p_mdm":
+            out.append(f'<text class="badge" x="{x+w-12}" y="{y+26}" text-anchor="end">needs watsonx.data intelligence</text>')
+        out.append("</g>")
+        return "".join(out)
+    out = [f'<g class="n k-{k}" data-id="{i}" tabindex="0" role="button" aria-label="{esc(name)}">',
+           f'<rect x="{x}" y="{y}" width="{w}" height="{h}"/>']
+    if k == "s":
+        out.append(f'<text class="t2 st" x="{x+w/2:.0f}" y="{y+h/2+4:.0f}" text-anchor="middle">{esc(t)}</text>')
+    elif s:
+        ty = y + h / 2 - 3
+        sm = " sm" if w <= 130 else ""
+        out.append(f'<text class="t1{sm}" x="{x+12}" y="{ty:.0f}">{esc(t)}</text>')
+        out.append(f'<text class="t2" x="{x+12}" y="{ty+17:.0f}">{esc(s)}</text>')
+    else:
+        out.append(f'<text class="t1" x="{x+12}" y="{y+h/2+5:.0f}">{esc(t)}</text>')
+    out.append("</g>")
+    return "".join(out)
+
+def render_edge(i, e):
+    d = " ".join(f"{a},{b}" for a, b in e["pts"])
+    m = f' marker-end="url(#h-{e["k"]})"' if e["head"] else ""
+    labels = "".join(f'<text class="lb lb-{e["k"]}" x="{x}" y="{y}" text-anchor="{a}">{esc(t)}</text>'
+                     for x, y, t, a in e["labels"])
+    return (f'<g class="e k-{e["k"]}" data-e="{i}"><title>{esc(e["title"])}</title>'
+            f'<polyline class="hit" points="{d}"/><polyline class="ln" points="{d}"{m}/>{labels}</g>')
+
+def svg():
+    parts = [defs()]
+    parts += [render_node(i, n) for i, n in NODES.items() if n["c"]]
+    parts += [render_edge(i, e) for i, e in EDGES.items()]
+    parts += [render_node(i, n) for i, n in NODES.items() if not n["c"]]
+    parts.append('<text class="ct" x="20" y="312">Sources</text>')
+    aria = ("Interactive reference architecture. Sources and IBM Content Cortex feed watsonx.data integration, IBM Confluent "
+            "and IBM Master Data Management, which land data in the watsonx.data lakehouse. watsonx.data intelligence governs "
+            "data above them. watsonx Orchestrate agents, watsonx.governance, OpenShift AI and third-party models, and build "
+            "tools IBM Bob, Concert Secure Coder and HashiCorp Vault sit below.")
+    return f'<svg id="dg" class="dg" viewBox="0 0 {W} {H}" role="group" aria-label="{esc(aria)}">' + "".join(parts) + "</svg>"
+
+# ---------- data for script
+data = {
+    "W": W, "H": H,
+    "nodes": {i: dict({"n": SHORT.get(i, n["t"]), "p": n["p"], "t": INFO[i][0], "d": INFO[i][1], "r": INFO[i][2], "r0": INFO[i][2], "u": INFO[i][3]},
+                      **({"bt": n["t"], "bs": n["s"]} if not n["c"] and n["k"] != "s" else {}))
+              for i, n in NODES.items()},
+    "edges": {i: {"a": e["ends"], "t": e["title"]} for i, e in EDGES.items()},
+    "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
+             "steps": [{"t": s[0], "x": s[1], "n": s[2], "e": s[3]} for s in u["steps"]]} for u in UCS],
+    "samples": GENERIC,
+    "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"],
+              "samp": industry_samples(I["id"]),
+              "tours": None if I["tours"] is None else [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
+                        "steps": [{"t": st[0], "x": st[1], "n": st[2], "e": st[3]} for st in u["steps"]]} for u in I["tours"]]}
+             for I in INDUSTRIES],
+}
+for I in INDUSTRIES:
+    for k in I["labels"]: assert k in NODES, (I["id"], k)
+    for k in I["roles"]: assert k in NODES, (I["id"], k)
+    for r in I["regs"]:
+        for n in r["n"]: assert n in NODES, (I["id"], n)
+    for u in (I["tours"] or []):
+        for st in u["steps"]:
+            for n in st[2]: assert n in NODES, (u["id"], n)
+            for e in st[3]: assert e in EDGES, (u["id"], e)
+for e in EDGES: assert e in GENERIC or e in industry_samples("banking"), e
+# sanity: references exist
+for u in UCS:
+    for s in u["steps"]:
+        for n in s[2]: assert n in NODES, n
+        for e in s[3]: assert e in EDGES, e
+for i, e in EDGES.items():
+    for n in e["ends"]: assert n in NODES, (i, n)
+for i in NODES: assert i in INFO, i
+
+DATA_JSON = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+chips = '<button type="button" class="chip" data-u="-1" aria-pressed="true">Explore</button>' + "".join(
+    f'<button type="button" class="chip" data-u="{k}" aria-pressed="false">{esc(u["name"])}</button>' for k, u in enumerate(UCS))
+
+ind_btns = "".join(f'<button type="button" class="ib" data-i="{k}" aria-pressed="{str(k==0).lower()}">{esc(I["name"])}</button>' for k, I in enumerate(INDUSTRIES))
+uc_cards = "".join(
+    f'<article class="uc"><p class="who">{esc(u["who"])}</p><h3>{esc(u["q"])}</h3>'
+    f'<p class="meta">{esc(u["name"])}, {len(u["steps"])} steps</p>'
+    f'<button type="button" class="trace" data-u="{k}">Take the tour</button></article>'
+    for k, u in enumerate(UCS))
+
+ROLES = [
+    ("IBM Confluent", "Moves events in real time, enforces schemas and serves live state to agents", "Streaming and platform engineers"),
+    ("watsonx.data integration", "Moves batch, CDC, streaming and document data into the lakehouse", "Data engineers"),
+    ("IBM Master Data Management", "Resolves customer records into master entities", "Data stewards, MDM engineers"),
+    ("IBM Content Cortex", "Stores and governs documents, and lets agents act on them over MCP", "Records managers, content teams"),
+    ("watsonx.data", "Keeps one open copy of each table and runs the engines", "Platform teams, analysts"),
+    ("watsonx.data intelligence", "Defines meaning, quality, lineage, access rules and data products", "Chief data officer, data stewards"),
+    ("watsonx.governance", "Registers, evaluates and monitors models and agents against risk", "Model risk, compliance"),
+    ("Red Hat OpenShift AI", "Curates, registers and serves models", "ML engineers"),
+    ("watsonx Orchestrate", "Runs agents and controls what they can reach", "AI engineers, business teams"),
+    ("IBM Bob", "Plans and writes pipeline and agent code", "Developers"),
+    ("IBM Concert Secure Coder", "Flags and fixes risky code before commit", "Developers, security teams"),
+    ("HashiCorp Vault", "Holds the credentials every connection uses", "Security and platform teams"),
+    ("Red Hat OpenShift", "Runs the self-managed stack", "Platform engineering"),
+]
+roles_html = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in ROLES)
+
+DECISIONS = [
+    ("Register lakehouse tables through the watsonx.data connection.",
+     "IBM's watsonx.data 2.0 documentation warns that assets added through a plain Presto connector are governed in the catalog but not in watsonx.data. The rules then never reach the query engine."),
+    ("Choose, per topic, whether Tableflow or a pipeline owns the table.",
+     "Tableflow tables stay in Confluent-managed or your own storage, and watsonx.data 2.4.2 queries them as an external catalog with nothing copied. StreamSets flows write tables that watsonx.data manages. Record which path owns each table, or two copies will drift."),
+    ("Buy watsonx.data intelligence with MDM.",
+     "IBM's documentation states that profiling, automapping, data quality workflows and governance in IBM Master Data Management do not work without it."),
+    ("Decide where embeddings live.",
+     "Content Cortex extends retention, deletion and permissions to the AI-derived data it manages. Embeddings that a pipeline copies into Milvus need their own deletion path when a contract is disposed."),
+    ("Make Vault secrets mandatory for connections.",
+     "IBM Software Hub supports HashiCorp Vault as an external vault, and an OpenShift administrator can require secrets for every connection. The list of services that accept vault secrets changes by release, so check it for your version."),
+    ("Make inventory registration a deployment gate.",
+     "Register OpenShift AI model versions and externally hosted models in watsonx.governance, linked to an approved AI use case, before any agent can call them."),
+    ("Check preview status before you commit.",
+     "IBM put Concert Secure Coder into public preview in May 2026 and previewed the Orchestrate and watsonx.governance integration at Think 2026. Content Cortex and IBM Bob are generally available."),
+    ("Test masking against changing source data.",
+     "IBM documents that after source data in watsonx.data changes, masked assets can appear unmasked until the rules are reapplied. Run that path with production-like change volumes before go-live."),
+]
+dec_html = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(b)}</p></li>" for t, b in DECISIONS)
+_regs = []
+for I in INDUSTRIES:
+    for r in I["regs"]:
+        if r["u"] not in [u for _, u in _regs]: _regs.append((f'{r["t"]} ({r["sc"]})', r["u"]))
+src_html = "".join(f'<li><a href="{esc(u)}">{esc(t)}</a></li>' for t, u in SOURCES + _regs)
+
+CSS = r"""
+.indrow{display:flex;align-items:center;gap:12px;margin:4px 0 6px;flex-wrap:wrap}
+.il{font-size:14px;font-weight:600}
+.inds{display:flex;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.ib{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid #8d8d8d;margin-left:-1px;background:#fff;color:var(--ink);cursor:pointer;border-radius:0;flex:none}
+.ib:first-child{margin-left:0}.ib[aria-pressed=true]{background:#161616;color:#fff;border-color:#161616;position:relative;z-index:1}
+.ib:focus-visible{outline:2px solid var(--blue);outline-offset:2px;position:relative;z-index:2}
+.tip.wide,.info.wide{width:440px}
+.fmt{font-size:12px;font-weight:600;color:#0043ce;margin:8px 0 4px}
+pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f4f4;border-left:3px solid #0f62fe;padding:8px 10px;margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:260px}
+.tip pre.code{overflow:hidden}
+.tcard.dock{max-height:calc(100% - 24px);overflow:auto}
+.pchip.flow{background:#edf5ff;border-color:#a6c8ff}
+.regs{margin-top:28px}
+.regs h3{font-size:20px;font-weight:400;margin:0 0 4px}
+.disc{font-size:13px;color:var(--ink2);margin:0 0 14px}
+.reglist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.reg{background:#fff;border:1px solid var(--line);padding:16px;display:flex;flex-direction:column}
+.reg.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.reg .sc{font-size:12px;color:var(--ink2);margin:0 0 4px}
+.reg h4{font-size:15px;font-weight:600;margin:0 0 6px;line-height:1.3}
+.reg p{font-size:14px;margin:0 0 10px;flex:1}
+.ra{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.ra a{font-size:14px}
+.btn.sm{min-height:40px;font-size:13px;padding:0 12px}
+.reg .btn[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (max-width:600px){.tip.wide,.info.wide{width:auto}.figband .indrow,.figband .regs{padding:0 8px}}
+
+.exbar{margin:10px 0 0;font-size:15px;color:var(--ink2)}
+.tourbar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:10px}
+.tourbar[hidden],.exbar[hidden]{display:none}
+.tname{margin:0;font-weight:600;font-size:16px}#tstep{font-weight:400;color:var(--ink2);margin-left:10px;font-size:14px}
+.dots{display:flex}.dot{width:30px;height:40px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.dot::before{content:'';width:10px;height:10px;border-radius:50%;border:1.5px solid var(--blue);background:#fff;transition:all .2s}
+.dot.done::before{background:#393939;border-color:#393939}.dot.cur::before{background:var(--blue);width:13px;height:13px}
+.dot:focus-visible{outline:2px solid var(--blue)}
+.tctl{display:flex;gap:8px;margin-left:auto}
+#play[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cwrap{position:relative}
+.tcard{position:absolute;top:12px;width:360px;max-width:calc(100% - 32px);background:#fff;border:1px solid #c6c6c6;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:18px 18px 0;z-index:4;transition:top .35s ease}
+.tcard[data-side=right]{right:16px}.tcard[data-side=left]{left:16px}
+.tcard:not(.dock){position:static;width:auto;max-width:none;box-shadow:none;margin-top:10px}
+.tcard[hidden],.tdetail[hidden],.parts[hidden]{display:none}
+.tk{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.tcard h3{font-size:19px;line-height:1.25;margin:0 0 8px}
+.tcard p{font-size:15px;margin:0 0 10px}
+.tcard .tw{font-size:14px;color:var(--ink2)}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;align-items:center}
+.parts .pl{font-size:12px;color:var(--ink2);width:100%}
+.pchip{font:inherit;font-size:13px;min-height:36px;padding:0 10px;border:1px solid #c6c6c6;background:var(--l1);color:var(--ink);cursor:pointer;border-radius:0}
+.pchip:hover{border-color:var(--blue)}
+.tdetail{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.tdetail .k{font-size:12px;color:var(--ink2);margin:0 0 2px}.tdetail h4{margin:0 0 6px;font-size:16px}.tdetail p{font-size:14px;margin:0 0 6px}.tdetail .r{color:#0043ce}.tdetail .c{color:var(--ink2);font-size:13px}.tdetail a{font-size:14px}
+.linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:8px 0;min-height:40px;text-decoration:underline}
+.tnav{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 0 14px}
+.tprog{height:3px;background:var(--line);margin:0 -18px}.tprog span{display:block;height:100%;width:0;background:var(--blue)}
+.recap{padding-left:22px;margin:4px 0 0}
+.recap button{font:inherit;font-size:15px;background:none;border:0;color:var(--blue2);cursor:pointer;text-align:left;padding:6px 0;min-height:38px}
+.mk{cursor:pointer}.mk circle{fill:#fff;stroke:#0f62fe;stroke-width:1.6}.mk text{font-size:11.5px;font-weight:600;fill:#0f62fe}
+.mk.done circle{fill:#393939;stroke:#393939}.mk.done text{fill:#fff}.mk.cur circle{fill:#0f62fe;stroke:#fff;stroke-width:2}.mk.cur text{fill:#fff}
+.mk:focus-visible circle{stroke:#161616;stroke-width:3}
+.dg.tour .e.on .ln{stroke-dasharray:7 5;animation:flow .9s linear infinite}
+.n.ping rect{animation:ping .9s ease-out}
+@keyframes ping{0%{stroke-width:8}100%{stroke-width:2.5}}
+@media (prefers-reduced-motion:reduce){.dg.tour .e.on .ln{animation:none}.n.ping rect{animation:none}.tcard{transition:none}}
+@media (max-width:600px){.touring .canvas.scrolly{max-height:42vh}.touring .tools .hint{display:none}.touring .tools{justify-content:flex-end}.tcard h3{font-size:17px}.tcard p{font-size:14px}.tcard{padding:14px 14px 0}.tprog{margin:0 -14px}.tname{font-size:15px}.tctl{margin-left:0}.tourbar{gap:4px 12px}.figband .exbar{padding:0 8px}}
+
+/* VOICE: an IBM reference architecture for architects who must defend it to auditors.
+   IDEA: a system drawing you can interrogate, like a Redbook figure with a guide beside it.
+   PICTURE: the full stack, every part hoverable, seven use cases traced step by step.
+   COLOUR and TYPE: white and Gray 10; Blue 60 data, Purple 60 metadata and context, Teal 60 policy; IBM Plex Sans.
+   LAYOUT: question, explorer with sticky guide, problem, use cases, roles, decisions, payoff on Blue 60. */
+:root{color-scheme:light;--bg:#fff;--ink:#161616;--ink2:#525252;--l1:#f4f4f4;--line:#e0e0e0;--blue:#0f62fe;--blue2:#0043ce;--pur:#8a3ffc;--teal:#007d79}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.top{border-bottom:1px solid var(--line);padding:14px max(5vw,16px);font-size:14px}.tb{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}.top b{font-weight:600}
+h1{font-weight:300;font-size:clamp(34px,5vw,48px);line-height:1.08;margin:0 0 18px;text-wrap:balance;max-width:20ch}
+h2{font-weight:300;font-size:clamp(26px,3.4vw,32px);line-height:1.15;margin:0 0 16px;text-wrap:balance}
+h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
+.lead{font-size:17px;max-width:66ch;margin:0}
+.hero{padding-bottom:24px}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px 64px;align-items:end}
+.toc{display:flex;flex-direction:column;gap:2px;font-size:14px;border-left:1px solid var(--line);padding-left:20px}
+.toc::before{content:'On this page';color:var(--ink2);font-size:13px;margin-bottom:4px}
+.toc a{text-decoration:none;padding:6px 0;align-self:flex-start}
+.gray{background:var(--l1)}
+.stagehead{position:sticky;top:0;z-index:6;background:var(--l1);padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid #8d8d8d;background:#fff;color:var(--ink);cursor:pointer;border-radius:0;flex:none}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip:focus-visible,.btn:focus-visible,.trace:focus-visible,.n:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:default}
+.guide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end;margin-top:10px}
+.guide .meta{font-size:13px;color:var(--ink2);margin:0}
+.guide h3{margin:2px 0 4px}
+.guide p.x{margin:0;font-size:15px;max-width:92ch}
+.nav{display:flex;gap:8px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.stage{position:relative;margin-top:14px}
+.canvas{background:#fff;border:1px solid var(--line);overflow:auto;position:relative;cursor:default;overscroll-behavior:contain}
+.canvas.scrolly{max-height:min(78vh,1000px)}
+.canvas.drag{cursor:grabbing}
+.canvas svg{display:block}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.zoom{flex:none}.hint{margin:0;font-size:13px;color:var(--ink2)}
+.zoom{display:flex;gap:6px}
+.zoom .btn{min-height:40px;min-width:40px;padding:0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;margin:12px 0 0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:28px;border-top:2px solid}
+.lg-d{border-color:var(--blue)}.lg-m{border-color:var(--pur);border-top-style:dashed!important}.lg-p{border-color:var(--teal);border-top-width:3px!important}
+figure{margin:0}figcaption{font-size:15px;color:var(--ink2);margin-top:8px;max-width:95ch}
+svg text{font-family:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
+.t1{font-size:13px;font-weight:600;fill:#161616}.t1.sm{font-size:12.5px}.t2{font-size:11.5px;fill:#525252}.st{fill:#393939}
+.ct{font-size:15px;font-weight:600;fill:#161616}.cs{font-size:11.5px;fill:#525252}
+.badge{font-size:11px;fill:#6929c4;font-weight:600}
+.lb{font-size:11px}.lb-data{fill:#0043ce}.lb-meta{fill:#6929c4}.lb-pol{fill:#005d5d;font-weight:600}
+.n{cursor:pointer;transition:opacity .2s}.n rect{fill:#f4f4f4;stroke:#e0e0e0;transition:stroke-width .15s}
+.n:hover rect,.n.pin rect{stroke-width:2.5}
+.k-src rect{fill:#fff;stroke:#8d8d8d}.k-b rect{fill:#edf5ff;stroke:#0f62fe}.k-m rect{fill:#f6f2ff;stroke:#8a3ffc}.k-p rect{fill:#d9fbfb;stroke:#007d79}.k-s rect{fill:#fff;stroke:#c6c6c6;stroke-dasharray:3 3}
+.ctn rect{fill:#fff;stroke-width:1.5}.c-data rect{stroke:#0f62fe}.c-ctrl rect{stroke:#8a3ffc;fill:#fcfaff}.c-g rect{stroke:#8d8d8d}
+.ctn:hover rect{stroke-width:2.5}
+.e{transition:opacity .2s}.e .ln{fill:none;stroke-width:1.6}.e .hit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke}
+.k-data .ln{stroke:#0f62fe}.k-meta .ln{stroke:#8a3ffc;stroke-dasharray:5 4;animation:flow 1.4s linear infinite}.k-pol .ln{stroke:#007d79;stroke-width:2.2}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.dg.focus .n,.dg.focus .e{opacity:.12}.dg.focus .ctn{opacity:.35}
+.dg.focus .ctx{opacity:.5}.dg.focus .on,.dg.focus .ctn.onp{opacity:1}
+.dg.focus .n.on:not(.ctn) rect{stroke-width:2.5}
+.dg.focus .e.on .ln{stroke-width:2.6}
+@media (prefers-reduced-motion:reduce){.k-meta .ln{animation:none}.n,.e{transition:none}}
+.tip,.info{background:#fff;border:1px solid #c6c6c6;box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:14px;line-height:1.45}
+.tip{position:fixed;z-index:20;width:300px;padding:12px 14px;pointer-events:none}
+.tip[hidden],.info[hidden]{display:none}
+.tip .k,.info .k{font-size:12px;color:var(--ink2);margin:0 0 2px}
+.tip h4,.info h4{margin:0 0 6px;font-size:16px;font-weight:600}
+.tip p,.info p{margin:0 0 6px}
+.tip .r,.info .r{color:#0043ce}
+.tip .c,.info .c{color:var(--ink2);font-size:13px;margin:0}
+.info{position:fixed;z-index:21;right:24px;bottom:24px;width:360px;max-height:60vh;overflow:auto;padding:16px 18px 14px}
+.info .x{position:absolute;right:6px;top:6px;min-height:40px;min-width:40px;border:0;background:none;font:inherit;font-size:22px;cursor:pointer;color:var(--ink)}
+.info a{display:inline-block;margin-top:8px;font-size:14px}
+.prose{max-width:70ch}.prose p{margin:0 0 14px}
+.ucs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+.uc{background:var(--l1);padding:20px;display:flex;flex-direction:column}
+.uc .who{font-size:13px;color:var(--ink2);margin:0 0 6px}.uc h3{flex:1}.uc .meta{font-size:13px;color:var(--ink2);margin:6px 0 12px}
+.trace{font:inherit;font-size:14px;align-self:flex-start;min-height:44px;padding:0 14px;background:none;border:1px solid var(--blue);color:var(--blue2);cursor:pointer;border-radius:0}
+table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px}
+th{text-align:left;font-weight:600;background:var(--l1);padding:12px 14px;border-bottom:1px solid #c6c6c6}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}
+.dec{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
+.dec li{border-top:1px solid #c6c6c6;padding-top:14px}.dec p{margin:0;font-size:15px}
+.pay{background:var(--blue);color:#fff}
+.pay .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 56px;align-items:start}.pay h2{grid-column:1/-1}
+.pay p{font-size:17px;margin:0 0 14px}
+.pay .share{font-weight:300;font-size:clamp(22px,2.6vw,28px);line-height:1.3;margin:0;padding-left:32px;border-left:1px solid rgba(255,255,255,.55)}
+.src ol{margin:12px 0 0;padding-left:20px;font-size:14px;columns:2;column-gap:40px}.src li{margin-bottom:6px;break-inside:avoid}
+.note{font-size:13px;color:var(--ink2);margin-top:20px}
+@media (max-width:1100px){.ucs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.hg{grid-template-columns:minmax(0,1fr)}.toc{flex-direction:row;flex-wrap:wrap;gap:6px 18px;border-left:0;padding-left:0}.toc::before{display:none}.toc a{border-bottom:1px solid currentColor}
+ .stagehead{position:static}.guide{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.ucs,.dec{grid-template-columns:minmax(0,1fr)}.src ol{columns:1}
+ .figband{padding-left:8px;padding-right:8px}.figband .stagehead,.figband .legend,.figband figcaption,.figband .tools{padding-left:8px;padding-right:8px}
+ .canvas.scrolly{max-height:60vh}.guide p.x{font-size:14px}
+ .info{left:0;right:0;bottom:0;width:auto;max-height:52vh;border-left:0;border-right:0}
+ .pay .wrap{grid-template-columns:minmax(0,1fr)}.pay .share{padding:22px 0 0;border-left:0;border-top:1px solid rgba(255,255,255,.55);margin-top:12px}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--ink2);font-weight:400}}
+"""
+
+JS = pathlib.Path(__file__).with_name("tour3.js").read_text(encoding="utf-8")
+
+page = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IBM data and AI architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>{CSS}{SCR_CSS}</style>
+<script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
+</head><body>
+<header class="top"><div class="wrap tb"><span><b>IBM</b> data and AI platform</span><span>Interactive reference architecture</span></div></header>
+
+<section class="band hero"><div class="wrap hg"><div>
+<h1>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
+<p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a></nav>
+</div></section>
+
+<section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
+<div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
+<div class="stagehead">
+<div class="chips" id="chips" role="group" aria-label="Guided tours"></div>
+<p class="exbar" id="exbar"></p>
+<div class="tourbar" id="tourbar" hidden><p class="tname"><span id="tname"></span><span id="tstep"></span></p>
+<div class="dots" id="dots" role="group" aria-label="Tour steps"></div>
+<div class="tctl"><button type="button" class="btn" id="play" aria-pressed="false">Play</button><button type="button" class="btn" id="exit">Exit tour</button></div></div>
+</div>
+<figure class="stage" id="stage">
+<div class="tools"><p class="hint">Drag to move around. Hover or tap a connection to see what flows through it.</p><div class="zoom"><button type="button" class="btn" id="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zfit">Fit</button></div></div>
+<div class="cwrap" id="cwrap"><div class="canvas" id="cv" tabindex="0" aria-label="Architecture diagram. During a tour, use the left and right arrow keys to move between steps.">{svg()}</div>
+<div class="tcard" id="tcard" hidden aria-live="polite"></div></div>
+<ul class="legend"><li><i class="lg-d"></i>Data moves</li><li><i class="lg-m"></i>Metadata, lineage and agent context</li><li><i class="lg-p"></i>Policy enforced</li></ul>
+<figcaption>Data moves left to right through streams, pipelines and master data into watsonx.data. watsonx.data intelligence governs the data from above. watsonx.governance governs the models and agents in the row below. Drag or use the zoom buttons to move around. Hover or tap a part for details, or a connection for a sample of what flows through it.</figcaption>
+</figure>
+<section class="regs" aria-labelledby="regh"><h3 id="regh"></h3><p class="disc">Summaries to guide architecture decisions, not legal advice. Check the current texts with your compliance and legal teams.</p><div class="reglist" id="regs"></div></section>
+</div></section>
+
+<div class="tip" id="tip" hidden></div>
+<aside class="info" id="info" hidden aria-live="polite"><button type="button" class="x" id="infox" aria-label="Close details">&times;</button><div id="infobody"></div></aside>
+
+<section class="band" id="problem"><div class="wrap"><div class="prose">
+<h2>Where the trail usually breaks</h2>
+<p>Each layer tends to live in its own tool with its own logs. Streams run on one platform and batch jobs on another. Customer records sit in three systems with three IDs. Contracts sit in an archive that no agent can reach safely, and nobody can say which model version an agent called last Tuesday.</p>
+<p>IBM's watsonx.data integration solution brief cites a survey in which 87% of organizations use three or more data integration tools, and that figure counts integration alone. The architecture above splits the work along clearer lines. Streams, pipelines and master data move and shape data. watsonx.data keeps one copy. watsonx.data intelligence governs the data, and watsonx.governance governs the models and agents that use it.</p>
+</div></div></section>
+
+<section class="band gray" id="usecases"><div class="wrap">
+<h2 id="uch">Seven questions the architecture has to answer</h2>
+<p class="prose" style="margin:0">Each tour zooms to the parts involved, one step at a time, and ends with a summary of what you traced. Switch the industry above the diagram to change the tours.</p>
+<div class="ucs" id="ucs"></div>
+</div></section>
+
+<section class="band" id="roles"><div class="wrap">
+<h2>Who does what</h2>
+<p class="prose" style="margin:0">One job per product. Where two products share a concern, the diagram shows which one defines a rule and which one enforces it.</p>
+<table class="stack"><thead><tr><th>Product</th><th>Job in this architecture</th><th>Who works in it</th></tr></thead><tbody>{roles_html}</tbody></table>
+</div></section>
+
+<section class="band gray" id="decisions"><div class="wrap">
+<h2>Decisions to settle before the first pipeline</h2>
+<ol class="dec">{dec_html}</ol>
+</div></section>
+
+<section class="band pay"><div class="wrap">
+<h2>Back to the declined loan</h2>
+<div><p>Each part of the agent's answer now has an owner who can show evidence. The customer record came from a master entity in IBM Master Data Management. The transaction pattern came from a Flink job on IBM Confluent, and its history sits in a Tableflow table that watsonx.data queries in place. The contract text came from Content Cortex, which records agent interactions next to the document's retention rules. The tables behind the decision trace back to their sources in the lineage graph.</p>
+<p>The model is a registered asset in watsonx.governance with its evaluations in a factsheet, and the Orchestrate control plane shows which data sources that agent could reach. The trail still breaks wherever data leaves the governed paths, such as an exported file or an unregistered model, so the decisions above matter more than any single product.</p></div>
+<p class="share">Streams and pipelines move the data. watsonx.data keeps one open copy. watsonx.data intelligence governs the data, watsonx.governance governs the models and agents, and both keep a record you can show an auditor.</p>
+</div></section>
+
+<section class="band src" id="sources"><div class="wrap">
+<h2>Sources</h2>
+<ol>{src_html}</ol>
+<p class="note">Checked against IBM and Red Hat documentation, announcements and analyst notes on 30 November 2026. Features, packaging and preview status vary by edition, deployment and release.</p>
+</div></section>
+<script type="application/json" id="dgdata">{DATA_JSON}</script>
+<script>{JS}</script>
+</body></html>
+"""
+OUT.write_text(page, encoding="utf-8")
+print("wrote", OUT, len(page), "bytes")
