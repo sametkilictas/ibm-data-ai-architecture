@@ -97,14 +97,18 @@ svg.addEventListener('keydown',ev=>{
 $('infox').addEventListener('click',unpin);
 
 /* ---------- camera ---------- */
-const fitZ=()=>cv.clientWidth/W;
+let full=false;
+const fitZ=()=>full?Math.min(cv.clientWidth/W,cv.clientHeight/H):cv.clientWidth/W;
+const topH=()=>{const t=document.querySelector('.top');return !full&&t&&getComputedStyle(t).position==='sticky'?t.offsetHeight:0};
+const setHH=()=>{const t=document.querySelector('.top'),st=t&&getComputedStyle(t).position==='sticky';document.documentElement.style.setProperty('--hh',(st?t.offsetHeight:0)+'px')};
+setHH();addEventListener('resize',setHH);
 const clampZ=v=>Math.min(1.6,Math.max(Math.min(fitZ(),1),v));
 const docked=()=>cwrap.clientWidth>=760;
 function setZ(v){z=v;svg.style.width=(W*z)+'px';svg.style.height=(H*z)+'px'}
-function layoutMode(){cv.classList.toggle('scrolly',tour>=0||innerWidth<900||z>fitZ()*1.02);card.classList.toggle('dock',docked())}
+function layoutMode(){cv.classList.toggle('scrolly',full||tour>=0||innerWidth<900||z>fitZ()*1.02);card.classList.toggle('dock',docked())}
 function applyZ(v,keep){const cx=(cv.scrollLeft+cv.clientWidth/2)/z,cy=(cv.scrollTop+cv.clientHeight/2)/z;setZ(clampZ(v));layoutMode();
   if(keep){cv.scrollLeft=cx*z-cv.clientWidth/2;cv.scrollTop=cy*z-cv.clientHeight/2}}
-const defZ=()=>innerWidth>=900?fitZ():Math.max(fitZ(),.8);
+const defZ=()=>full||innerWidth>=900?fitZ():Math.max(fitZ(),.8);
 $('zin').addEventListener('click',()=>applyZ(z*1.25,true));
 $('zout').addEventListener('click',()=>applyZ(z/1.25,true));
 $('zfit').addEventListener('click',()=>{applyZ(fitZ(),false);if(tour>=0)placeCard()});
@@ -136,11 +140,11 @@ function frame(ids,eids){
 }
 function reveal(ids,eids){
   const b=bbox(ids,eids);if(!b)return;
-  const head=document.querySelector('.stagehead'),sticky=getComputedStyle(head).position==='sticky',off=sticky?head.offsetHeight:0;
+  const head=document.querySelector('.stagehead'),sticky=getComputedStyle(head).position==='sticky',off=(sticky?head.offsetHeight:0)+topH();
   if(cv.scrollHeight>cv.clientHeight+4||cv.scrollWidth>cv.clientWidth+4){
     cv.scrollTo({left:b.cx*z-cv.clientWidth/2,top:b.cy*z-cv.clientHeight/2,behavior:beh()});
-    const r=cv.getBoundingClientRect();scrollTo({top:Math.max(0,r.top+scrollY-off-60),behavior:beh()});
-  }else{const r=svg.getBoundingClientRect();scrollTo({top:Math.max(0,scrollY+r.top+b.cy*z-(off+(innerHeight-off)/2)),behavior:beh()})}
+    if(!full){const r=cv.getBoundingClientRect();scrollTo({top:Math.max(0,r.top+scrollY-off-60),behavior:beh()})}
+  }else if(!full){const r=svg.getBoundingClientRect();scrollTo({top:Math.max(0,scrollY+r.top+b.cy*z-(off+(innerHeight-off)/2)),behavior:beh()})}
 }
 function placeCard(){
   if(card.hidden||!docked()||!lastB)return;
@@ -234,10 +238,11 @@ function renderTour(scrollPage){
   const all=ucAll(tour);
   if(ts>=0&&ts<n)stagger(u.steps[ts].n);
   layoutMode();
-  if(scrollPage){const head=document.querySelector('.stagehead'),sticky=getComputedStyle(head).position==='sticky';
-    const target=(sticky?stage:head).getBoundingClientRect().top+scrollY-(sticky?head.offsetHeight+8:0);
+  if(full){}
+  else if(scrollPage){const head=document.querySelector('.stagehead'),sticky=getComputedStyle(head).position==='sticky';
+    const target=(sticky?stage:head).getBoundingClientRect().top+scrollY-(sticky?head.offsetHeight+8:0)-topH()-(sticky?0:8);
     scrollTo({top:Math.max(0,target),behavior:beh()})}
-  else if(!docked()){const r=cwrap.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.3)scrollTo({top:Math.max(0,r.top+scrollY-8),behavior:beh()})}
+  else if(!docked()){const r=cwrap.getBoundingClientRect(),hh=topH();if(r.top<hh||r.top>innerHeight*.3)scrollTo({top:Math.max(0,r.top+scrollY-hh-8),behavior:beh()})}
   if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);
   setHash('trace-'+u.id+(ts>=0&&ts<n?'-'+(ts+1):''));
   if(playing)schedule();
@@ -272,7 +277,7 @@ chipRow.addEventListener('click',ev=>{const c=ev.target.closest('.chip');if(!c)r
 $('ucs').addEventListener('click',ev=>{const b=ev.target.closest('.trace');if(b)startTour(+b.dataset.u,-1,true)});
 addEventListener('keydown',ev=>{
   if(ev.target.closest&&ev.target.closest('input,textarea,select'))return;
-  if(ev.key==='Escape'){if(tour>=0)exitTour();else unpin();return}
+  if(ev.key==='Escape'){if(full&&!document.fullscreenElement){setFull(false);return}if(tour>=0)exitTour();else unpin();return}
   if(tour<0)return;
   if(ev.key==='ArrowRight'){ev.preventDefault();goStep(ts+1)}else if(ev.key==='ArrowLeft'){ev.preventDefault();goStep(ts-1)}
 });
@@ -293,8 +298,8 @@ function fromHash(){
 addEventListener('hashchange',fromHash);
 /* collapsible pickers, depth, starting view from the link, session setup */
 const vs=$('vsum'),pick=$('pick');
-function updSum(){const I=D.inds[ind],t=tour>=0?ucs()[tour].name:'Explore';
-  $('vsumt').textContent=`${I.name} reading · ${t}${V.depth==='exec'?' · Executive view':''}`;
+function updSum(){const I=D.inds[ind];
+  $('vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth`;
   const f=$('filt');f.hidden=!filterOn;if(filterOn){const b=[];if(V.inds)b.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.uc)b.push(`${V.uc.length} use cases`);$('filtt').textContent=`Starting view from your link: ${b.join(', ')}.`}
   document.querySelectorAll('.db').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===V.depth)));
   document.body.classList.toggle('exec',V.depth==='exec');
@@ -336,6 +341,14 @@ function openSetup(){const cur=filterOn?V:{inds:null,uc:null,depth:V.depth};
     sd.close();let i=ind;if(!okInd(i)){i=D.inds.findIndex((x,k)=>okInd(k));if(i<0)i=0}setInd(i,true);updSum()};
   upd();try{sd.showModal()}catch(e){sd.setAttribute('open','')}$('sdlgt').focus({preventScroll:true})}
 $('setup').addEventListener('click',openSetup);
+const sec=$('architecture'),fb=$('zfull');
+function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}
+function setFull(on){full=on;sec.classList.toggle('full',on);document.body.classList.toggle('archfull',on);document.body.style.overflow=on?'hidden':'';
+  fb.setAttribute('aria-pressed',String(on));fb.textContent=on?'Exit full screen':'Full screen';fb.setAttribute('aria-label',on?'Exit full screen':'Show the diagram full screen');
+  setTimeout(refit,60);setTimeout(refit,350);if(!on)sec.scrollIntoView({block:'start'})}
+fb.addEventListener('click',()=>{if(!full){setFull(true);const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{})}
+  else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});setFull(false)}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false)});
 let i0=0;if(filterOn&&V.inds){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)i0=i}
 setInd(i0,true);fromHash();updSum();
 

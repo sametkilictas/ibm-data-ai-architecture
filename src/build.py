@@ -7,6 +7,7 @@ from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
 from industries import INDUSTRIES, R as REGSRC
 from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -156,16 +157,22 @@ for I in INDUSTRIES:
 src_html = "".join(f'<li><a href="{esc(u)}">{esc(t)}</a></li>' for t, u in SOURCES + _regs)
 
 CSS = r"""
-.top{position:sticky;top:0;z-index:60;background:#fff;padding:8px max(4vw,16px)}.tb{align-items:center}
-.switch{display:flex;border:1px solid #8d8d8d;background:#fff}
-.switch a{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 16px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;line-height:1.25}
-.switch a+a{border-left:1px solid #8d8d8d}
-.switch a small{font-size:12px;font-weight:400;color:var(--ink2)}
-.switch a:hover{background:#edf5ff;color:#0043ce}
-.switch a:focus-visible{outline:2px solid #0f62fe;outline-offset:-2px}
-.switch a[aria-current=page]{background:#0f62fe;color:#fff;cursor:default}.switch a[aria-current=page] small{color:#d0e2ff}
-.switch .swk{align-self:center;font-size:12px;color:var(--ink2);padding:0 12px 0 0;display:none}
-@media (max-width:560px){.top .brand{display:none}.tb{justify-content:center}.switch{width:100%}.switch a{flex:1;padding:4px 10px;text-align:center}.switch a small{display:none}}
+
+#zfull{white-space:nowrap}
+#architecture.full{position:fixed;inset:0;z-index:100;overflow:hidden;padding:8px 12px 10px!important;background:var(--l1)}
+#architecture.full>.wrap{max-width:none;height:100%;display:flex;flex-direction:column;padding:0}
+#architecture.full .vbar,#architecture.full .pick,#architecture.full .regs,#architecture.full figcaption,#architecture.full .exbar,#architecture.full .tools .hint{display:none!important}
+#architecture.full .stagehead{position:static;padding:4px 0 8px}
+#architecture.full .stage{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:6px}
+#architecture.full .tools{margin-bottom:6px;justify-content:flex-end}
+#architecture.full .cwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+#architecture.full .canvas,#architecture.full .canvas.scrolly{flex:1;min-height:0;height:auto;max-height:none}
+#architecture.full .canvas svg{display:block;margin:0 auto}
+#architecture.full .tcard:not(.dock){flex:none;max-height:50%;overflow:auto;margin-top:8px;padding-bottom:0}
+#architecture.full .tcard .tnav{position:sticky;bottom:0;background:#fff;z-index:1}
+#architecture.full .legend{margin-top:6px;font-size:13px}
+body.archfull .tip,body.archfull .info{z-index:130}
+@media (max-width:600px){#architecture.full .legend{display:none}}
 .vbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:4px 0 10px}
 .vsum{font:inherit;font-size:15px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;background:#fff;border:1px solid #8d8d8d;cursor:pointer;text-align:left;color:var(--ink);max-width:100%}
 .vsum:hover{border-color:var(--blue)}.vsum:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -289,7 +296,7 @@ h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
 .toc::before{content:'On this page';color:var(--ink2);font-size:13px;margin-bottom:4px}
 .toc a{text-decoration:none;padding:6px 0;align-self:flex-start}
 .gray{background:var(--l1)}
-.stagehead{position:sticky;top:0;z-index:6;background:var(--l1);padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.stagehead{position:sticky;top:var(--hh,0px);z-index:6;background:var(--l1);padding:10px 0 12px;border-bottom:1px solid var(--line)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chip,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid #8d8d8d;background:#fff;color:var(--ink);cursor:pointer;border-radius:0;flex:none}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -312,7 +319,7 @@ h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
 .legend{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;margin:12px 0 0;padding:0;list-style:none}
 .legend li{display:flex;align-items:center;gap:8px}
 .legend i{display:inline-block;width:28px;border-top:2px solid}
-.lg-d{border-color:var(--blue)}.lg-m{border-color:var(--pur);border-top-style:dashed!important}.lg-p{border-color:var(--teal);border-top-width:3px!important}
+.legend i.lg-d{border-color:var(--blue)}.legend i.lg-m{border-color:var(--pur);border-top-style:dashed!important}.legend i.lg-p{border-color:var(--teal);border-top-width:3px!important}
 figure{margin:0}figcaption{font-size:15px;color:var(--ink2);margin-top:8px;max-width:95ch}
 svg text{font-family:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
 .t1{font-size:13px;font-weight:600;fill:#161616}.t1.sm{font-size:12.5px}.t2{font-size:11.5px;fill:#525252}.st{fill:#393939}
@@ -372,38 +379,40 @@ td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}td:f
 
 JS = pathlib.Path(__file__).with_name("tour3.js").read_text(encoding="utf-8")
 
+HEADER = header("arch", "#architecture", WB_HREF, wb_cls=' class="wbl"')
+CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IBM data and AI architecture</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
-<style>{CSS}{SCR_CSS}</style>
+<style>{CSS_ALL}{SCR_CSS}</style>{HEAD_JS}
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
 </head><body>
-<header class="top"><div class="wrap tb"><span class="brand"><b>IBM</b> data and AI platform</span><nav class="switch" aria-label="Switch between the two views"><a href="#architecture" aria-current="page">Full architecture<small>Every part and connection</small></a><a href="{WB_HREF}" class="wbl">Architecture whiteboarding<small>Decisions, step by step</small></a></nav></div></header>
+{HEADER}
 
 <section class="band hero"><div class="wrap hg"><div>
 <h1>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
-<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
-<div class="vbar"><button class="vsum" id="vsum" type="button" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button><div class="acts"><button class="btn" type="button" id="setup">Set up this session</button></div></div>
+<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry reading and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button><div class="acts"><button class="btn" type="button" id="setup">Set up this session</button></div></div>
 <div class="pick" id="pick" hidden>
 <div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
-<div class="indrow"><span class="il" id="clabel">Use case</span><div class="chips" id="chips" role="group" aria-labelledby="clabel"></div></div>
 <div class="indrow"><span class="il" id="dlabel">Depth</span><div class="inds" role="group" aria-labelledby="dlabel"><button class="ib db" type="button" data-d="exec">Executive</button><button class="ib db" type="button" data-d="arch">Architect</button></div></div>
 <p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="stagehead">
+<div class="chips" id="chips" role="group" aria-label="Guided tours" data-hint="Pick a use case to take its guided tour"></div>
 <p class="exbar" id="exbar"></p>
 <div class="tourbar" id="tourbar" hidden><p class="tname"><span id="tname"></span><span id="tstep"></span></p>
 <div class="dots" id="dots" role="group" aria-label="Tour steps"></div>
 <div class="tctl"><button type="button" class="btn" id="play" aria-pressed="false">Play</button><button type="button" class="btn" id="exit">Exit tour</button></div></div>
 </div>
 <figure class="stage" id="stage">
-<div class="tools"><p class="hint">Drag to move around. Hover or tap a connection to see what flows through it.</p><div class="zoom"><button type="button" class="btn" id="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zfit">Fit</button></div></div>
+<div class="tools"><p class="hint">Drag to move around. Hover or tap a connection to see what flows through it.</p><div class="zoom"><button type="button" class="btn" id="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zfit">Fit</button><button type="button" class="btn" id="zfull" aria-pressed="false" aria-label="Show the diagram full screen">Full screen</button></div></div>
 <div class="cwrap" id="cwrap"><div class="canvas" id="cv" tabindex="0" aria-label="Architecture diagram. During a tour, use the left and right arrow keys to move between steps.">{svg()}</div>
 <div class="tcard" id="tcard" hidden aria-live="polite"></div></div>
 <ul class="legend"><li><i class="lg-d"></i>Data moves</li><li><i class="lg-m"></i>Metadata, lineage and agent context</li><li><i class="lg-p"></i>Policy enforced</li></ul>
@@ -446,13 +455,9 @@ page = f"""<!DOCTYPE html>
 <p class="share">Streams and pipelines move the data. watsonx.data keeps one open copy. watsonx.data intelligence governs the data, watsonx.governance governs the models and agents, and both keep a record you can show an auditor.</p>
 </div></section>
 
-<section class="band src" id="sources"><div class="wrap">
-<h2>Sources</h2>
-<ol>{src_html}</ol>
-<p class="note">Checked against IBM and Red Hat documentation, announcements and analyst notes on 30 November 2026. Features, packaging and preview status vary by edition, deployment and release.</p>
-</div></section>
 <script type="application/json" id="dgdata">{DATA_JSON}</script>
 <script>{JS}</script>
+<script>{PAGE_JS}</script>
 </body></html>
 """
 OUT.write_text(page, encoding="utf-8")

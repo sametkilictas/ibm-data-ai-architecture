@@ -175,7 +175,7 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
 
 function posOf(){const v=visIdx(mode);let k=v.indexOf(idx);if(k<0){const w=[...v,idx].sort((a,b)=>a-b);return[w.indexOf(idx)+1,w.length]}return[k+1,v.length]}
 function updateBars(){const st=stepsOf(mode)[idx],I=D.inds[ind],M=MODES[mode],[k,n]=posOf();
-  $('#vsumt').textContent=`${I.name} · ${M.name} · ${mode===3?'Path':'Step'} ${k} of ${n}${V.depth==='exec'?' · Executive view':''}`;
+  $('#vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth`;
   $('#plab').innerHTML=`<b>${esc(M.name)}</b> · ${k} of ${n} · ${esc(st.t||st.name)}`;
   const pp=prevPos(),np=nextPos();$('#pprev').disabled=!pp;$('#pnext').disabled=!np;$('#pnext').textContent=!np||np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
   const f=$('#filt');f.hidden=!filterOn;if(filterOn){const bits=[];if(V.inds)bits.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.parts)bits.push(`${V.parts.length} of 4 parts`);if(V.steps)bits.push(`${V.steps.length} of ${D.steps.length} decision points`);

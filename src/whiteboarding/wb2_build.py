@@ -1,7 +1,9 @@
 import json, sys, pathlib, html, math
 _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
+sys.path.insert(0, str(_here.parent))
 import wb2_model as M
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS
 import wb2_content as C
 A = M.A
 
@@ -199,25 +201,27 @@ CSS = (_here / "wb2.css").read_text()
 JS = (_here / "wb2.js").read_text()
 if VIEWER and (_here / "wb2_viewer_dl.js").exists():  # optional hook for hosts that only allow downloads through their own save prompt
     JS = JS.replace("{const pbtn=$('#printblank');", (_here / "wb2_viewer_dl.js").read_text() + "{const pbtn=$('#printblank');", 1)
+HEADER = header("wb", e(ARCH), "#wb", arch_cls=' class="archl"')
+CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Architecture whiteboarding: from the decision back to the data</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
-<style>{CSS}</style></head><body>
-<header class="top"><div class="wrap tb"><span class="brand"><b>IBM</b> data and AI platform</span><nav class="switch" aria-label="Switch between the two views"><a href="{e(ARCH)}" class="archl">Full architecture<small>Every part and connection</small></a><a href="#wb" aria-current="page">Architecture whiteboarding<small>Decisions, step by step</small></a></nav></div></header>
+<style>{CSS_ALL}</style>{HEAD_JS}</head><body>
+{HEADER}
 <main>
 <section class="band"><div class="wrap hg"><div>
 <h1>Draw the architecture backwards, from the decision to the data</h1>
 <p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then one record walks forward to prove the design holds.</p>
 <ol class="parts"><li><b>1. Work back</b>From consumers to sources in eight decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
-</div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="#sources">Sources</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
+</div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
-<div class="vbar"><button class="vsum" id="vsum" type="button" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
+<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
 <div class="acts"><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
-<div class="pick" id="pick" hidden>
-<div class="ctl"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
+<div class="ctl partrow"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
 <div class="dots" id="dots" role="group" aria-label="Steps"></div></div>
+<div class="pick" id="pick" hidden>
 <div class="ctl"><span class="il" id="indl">Industry</span><div class="inds" role="group" aria-labelledby="indl">{ind_btns}</div></div>
 <p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="wb"><div class="cwrap"><div class="cv" id="cv">{board()}</div>
@@ -247,15 +251,13 @@ page = f"""<!DOCTYPE html>
 <li>Add trust: data intelligence, security, models and the OpenShift platform, then walk one real record forward to find gaps.</li>
 <li>Close by choosing a path (start small, start big, modernize or sovereign) and agreeing on the first 90 days and their owners.</li>
 </ol>{wb_link}</div></section>
-<section class="band gray" id="sources"><div class="wrap"><h2>Sources</h2>
-<p class="lead">Product statements link to IBM, Red Hat, Confluent and HashiCorp pages. Regulations are on the full architecture page, linked to official government sources.</p>
-<ol class="srclist">{src_html}</ol></div></section>
 </main>
 <div id="blankprint" aria-hidden="true"><img src="{_blank_uri}" alt=""></div>
 <footer><div class="wrap">Companion to the <a href="{e(ARCH)}">interactive reference architecture</a>. Industry examples use generic roles, not real organizations.</div></footer>
 <dialog id="dlg" class="dlg" aria-labelledby="dlgt"><div class="dlgin" id="dlgin"></div></dialog>
 <script type="application/json" id="wbdata">{json.dumps(D, ensure_ascii=False).replace("</", "<\\/")}</script>
 <script>{JS}</script>
+<script>{PAGE_JS}</script>
 </body></html>"""
 OUT.write_text(page, encoding="utf-8")
 print("wrote", OUT, len(page.encode()), "bytes")
