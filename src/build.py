@@ -7,7 +7,7 @@ from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
 from industries import INDUSTRIES, R as REGSRC
 from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -384,7 +384,7 @@ CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IBM data and AI architecture</title>
+<title>IBM Data and AI Platform Architecture</title>{meta_tags("arch")}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>{CSS_ALL}{SCR_CSS}</style>{HEAD_JS}
@@ -399,7 +399,7 @@ page = f"""<!DOCTYPE html>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
-<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry reading and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button><div class="acts"><button class="btn" type="button" id="setup">Set up this session</button></div></div>
+<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry reading and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button><div class="acts"><button class="btn" type="button" id="poster">Print A3 poster</button><button class="btn" type="button" id="setup">Set up this session</button></div></div>
 <div class="pick" id="pick" hidden>
 <div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
 <div class="indrow"><span class="il" id="dlabel">Depth</span><div class="inds" role="group" aria-labelledby="dlabel"><button class="ib db" type="button" data-d="exec">Executive</button><button class="ib db" type="button" data-d="arch">Architect</button></div></div>
@@ -454,6 +454,7 @@ page = f"""<!DOCTYPE html>
 <p>The model is a registered asset in watsonx.governance with its evaluations in a factsheet, and the Orchestrate control plane shows which data sources that agent could reach. The trail still breaks wherever data leaves the governed paths, such as an exported file or an unregistered model, so the decisions above matter more than any single product.</p></div>
 <p class="share">Streams and pipelines move the data. watsonx.data keeps one open copy. watsonx.data intelligence governs the data, watsonx.governance governs the models and agents, and both keep a record you can show an auditor.</p>
 </div></section>
+<footer class="pfoot"><div class="wrap">{footer_line()} Industry examples use generic roles, not real organizations.</div></footer>
 
 <script type="application/json" id="dgdata">{DATA_JSON}</script>
 <script>{JS}</script>

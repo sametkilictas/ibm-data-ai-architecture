@@ -53,11 +53,11 @@ N("p_wxd", 916, 268, 400, 522, "watsonx.data", "Open hybrid lakehouse", "data", 
 N("wx_ice", 928, 322, 180, 50, "Iceberg tables", "one copy, every engine", "b", p="p_wxd")
 N("wx_milvus", 928, 382, 180, 50, "Milvus", "vector embeddings", p="p_wxd")
 N("wx_obj", 928, 442, 180, 50, "Object storage", "S3, IBM COS, ADLS", p="p_wxd")
-N("wx_ext", 928, 514, 180, 52, "External catalogs", "Tableflow, zero copy", p="p_wxd")
-N("wx_presto", 1124, 322, 180, 50, "Presto", "Java and C++, SQL", p="p_wxd")
+N("wx_ext", 928, 514, 180, 52, "External catalogs", "zero copy, both ways", p="p_wxd")
+N("wx_presto", 1124, 322, 180, 50, "Presto", "SQL, query optimizer", p="p_wxd")
 N("wx_spark", 1124, 382, 180, 50, "Spark", "batch, ML, Gluten", p="p_wxd")
 N("wx_db2", 1124, 442, 180, 50, "Db2, Netezza", "warehouse engines", p="p_wxd")
-N("wx_qo", 1124, 514, 180, 52, "Query optimizer", "Db2-based, for Presto", p="p_wxd")
+N("wx_os", 1124, 514, 180, 52, "OpenSearch, Cassandra", "search, operational apps", p="p_wxd")
 N("wx_meta", 928, 582, 376, 40, "Shared metastore for every engine", None, "s", p="p_wxd")
 N("wx_zones", 928, 638, 376, 52, "Raw and refined zones", "bronze and silver Iceberg tables", p="p_wxd")
 N("wx_gold", 928, 726, 376, 52, "Curated zone", "gold tables, master entities, data products", "b", p="p_wxd")
@@ -78,18 +78,20 @@ N("or_guard", 676, 942, 222, 50, "Content guardrails", "block non-compliant outp
 N("p_people", 926, 830, 390, 170, "People and apps", "Analysts, data scientists, business users", "g", c=True)
 N("pe_bi", 938, 884, 177, 50, "BI and reporting", "SQL through Presto", p="p_people")
 N("pe_ds", 1127, 884, 177, 50, "Data science", "Spark, notebooks", p="p_people")
-N("pe_biz", 938, 942, 366, 50, "Business users and apps", "data products, agent chat", p="p_people")
+N("pe_biz", 938, 942, 177, 50, "Business users, apps", "data products, agent chat", p="p_people")
+N("pe_int", 1127, 942, 177, 50, "IBM Integration", "APIs, events, AI gateway", p="p_people")
 
 N("p_models", 20, 1050, 500, 120, "Models", "Registered and evaluated before agents use them", "g", c=True)
 N("m_osai", 32, 1104, 232, 52, "Red Hat OpenShift AI", "catalog, registry, vLLM", p="p_models")
 N("m_3p", 276, 1104, 232, 52, "Third-party models", "AWS, Azure, open weights", p="p_models")
 
 N("p_build", 536, 1050, 780, 120, "Build and secure", "How teams ship pipelines and agents safely", "g", c=True)
-N("b_bob", 548, 1104, 244, 52, "IBM Bob", "AI development partner", p="p_build")
-N("b_sc", 804, 1104, 244, 52, "Concert Secure Coder", "pre-commit risk, guided fixes", p="p_build")
-N("b_vault", 1060, 1104, 244, 52, "HashiCorp Vault", "secrets for every connection", p="p_build")
+N("b_bob", 548, 1104, 180, 52, "IBM Bob", "AI development partner", p="p_build")
+N("b_sc", 740, 1104, 180, 52, "Concert Secure Coder", "pre-commit risk, fixes", p="p_build")
+N("b_vault", 932, 1104, 180, 52, "HashiCorp Vault", "secrets, every connection", p="p_build")
+N("b_guard", 1124, 1104, 180, 52, "IBM Guardium", "data and AI security", p="p_build")
 
-N("p_ocp", 20, 1190, 1296, 40, "Red Hat OpenShift runs the self-managed stack through IBM Software Hub. SaaS editions run on IBM Cloud and AWS.", None, "s")
+N("p_ocp", 20, 1190, 1296, 40, "Self-managed on Red Hat OpenShift through IBM Software Hub, with IBM Fusion and IBM Storage Ceph on premises and IBM Sovereign Core for sovereign control. SaaS on IBM Cloud and AWS.", None, "s")
 
 # ---- Edges: id -> dict(pts, kind, ends, labels[(x,y,text,anchor)], title)
 EDGES = {}
@@ -120,7 +122,7 @@ E("e_dph", [(1210, 170), (1210, 266)], "meta", ["di_dph", "wx_gold", "p_wxd"], [
 E("e_dmcp_orch", [(896, 170), (896, 828)], "meta", ["di_mcp", "or_mcp", "p_orch"], [(890, 466, "agent", "end"), (890, 480, "context", "end")], "Agents read governed context over MCP")
 E("e_rtce_orch", [(794, 604), (814, 604), (814, 828)], "meta", ["cf_rtce", "or_mcp", "p_orch"], [(822, 690, "live state", "start"), (822, 704, "over MCP", "start")], "Live state to agents over MCP")
 E("e_mdm_orch", [(700, 778), (700, 828)], "data", ["mdm_ent", "or_agents"], [(708, 812, "entity API", "start")], "Agents call master entities")
-E("e_wxd_people", [(1120, 790), (1120, 828)], "data", ["wx_presto", "wx_spark", "wx_milvus", "pe_bi", "pe_ds", "pe_biz"], [(1128, 814, "SQL, Spark, vectors", "start")], "Engines serve people and apps")
+E("e_wxd_people", [(1120, 790), (1120, 828)], "data", ["wx_presto", "wx_spark", "wx_milvus", "wx_os", "pe_bi", "pe_ds", "pe_biz"], [(1128, 814, "SQL, Spark, vectors, search", "start")], "Engines serve people and apps")
 E("e_orch_wxd", [(860, 830), (860, 808), (950, 808), (950, 792)], "data", ["or_agents", "wx_presto", "p_wxd"], [(958, 812, "governed SQL", "start")], "Agents query through watsonx.data")
 E("e_orch_people", [(910, 967), (936, 967)], "data", ["or_agents", "pe_biz"], [], "Agents serve business users")
 E("e_gov_orch", [(430, 913), (392, 913)], "meta", ["or_cp", "gv_risk", "gv_eval"], [], "Agent activity linked to risks and controls")
@@ -178,11 +180,11 @@ INFO = {
  "wx_ice": ("Capability of watsonx.data", "Apache Iceberg tables in Parquet on object storage. Every engine reads the same copy.", "", None),
  "wx_milvus": ("Capability of watsonx.data", "Milvus, the vector database built into watsonx.data, stores and queries embeddings for retrieval-augmented generation.", "", None),
  "wx_obj": ("Capability of watsonx.data", "Object storage on Amazon S3, IBM Cloud Object Storage or Azure Data Lake Storage holds the table files.", "", None),
- "wx_ext": ("Capability of watsonx.data", "Since watsonx.data 2.4.2 (September 2026), Confluent Tableflow catalogs register as an external data platform, and Presto or Spark query those Iceberg tables with nothing copied.", "", None),
- "wx_presto": ("Engine in watsonx.data", "Presto (Java and C++) for interactive SQL. Data protection rules apply to the queries it runs.", "", None),
+ "wx_ext": ("Capability of watsonx.data", "Zero copy in both directions. watsonx.data as a Service registers Confluent Tableflow (2.4.2) and IBM Netezza Nexus (2.4.3) as external data platforms, and Spark reads Databricks Unity Catalog tables through its Iceberg REST endpoint. Other engines, such as Snowflake, can read watsonx.data tables through its Iceberg REST catalog.", "Nothing is copied: each platform keeps its own tables and the engines read them in place.", "https://dataplatform.cloud.ibm.com/docs/content/wsj/wx-data/whats_new-wdp.html?context=wxd&audience=wdp"),
+ "wx_presto": ("Engine in watsonx.data", "Presto (Java and C++) for interactive SQL, with IBM's Db2 cost-based optimizer applied to its query plans. Data protection rules apply to the queries it runs.", "", None),
  "wx_spark": ("Engine in watsonx.data", "Spark for batch transformation and machine learning, including the Gluten-accelerated engine.", "", None),
  "wx_db2": ("Engines in watsonx.data", "Db2 and Netezza warehouse engines sharing the same Iceberg data and metadata.", "", None),
- "wx_qo": ("Capability of watsonx.data", "Applies IBM's Db2 cost-based optimizer to Presto query plans.", "", None),
+ "wx_os": ("Engines in watsonx.data", "OpenSearch serves search and AI retrieval, and Apache Cassandra serves scalable operational applications, next to Presto and Spark.", "Self-managed, they can also hold live state that Flink keeps current, in place of the cloud-only Real-Time Context Engine.", U["wxd"]),
  "wx_meta": ("Capability of watsonx.data", "The metadata service every engine uses, so all of them see the same tables and schemas.", "", None),
  "wx_zones": ("Design pattern", "Raw and refined Iceberg zones in a medallion layout, which IBM describes for watsonx.data with Data Product Hub.", "", None),
  "wx_gold": ("Design pattern", "Gold tables, master entities and the tables behind published data products.", "", None),
@@ -199,7 +201,8 @@ INFO = {
  "p_people": ("Consumers", "Analysts, data scientists, business users and the apps they use.", "", None),
  "pe_bi": ("Consumer", "BI and reporting tools querying through Presto.", "", None),
  "pe_ds": ("Consumer", "Data scientists running Spark from notebooks, for example in watsonx.ai.", "", None),
- "pe_biz": ("Consumer", "Business users who subscribe to data products or work through agent chat.", "", None),
+ "pe_biz": ("Consumer", "Business users who subscribe to data products or work through agent chat, and the apps they use.", "", None),
+ "pe_int": ("IBM product", "IBM Integration (formerly webMethods Hybrid Integration and Cloud Pak for Integration) connects applications, APIs, events and data. Event Endpoint Management publishes Kafka topics as governed, reusable event products, a gateway governs agent calls to models and MCP servers, and IBM MQ carries transactional messages.", "Apps reach data products and events through managed APIs instead of direct database access.", "https://www.ibm.com/products/webmethods-hybrid-integration"),
  "p_models": ("Model layer", "Models that agents and applications call, whether IBM-hosted, self-hosted or third-party.", "", None),
  "m_osai": ("Red Hat product", "Red Hat OpenShift AI. Administrators control which catalog models users can see, the model registry stores and versions models, and vLLM serves them.", "Each new model version gets reported to the watsonx.governance inventory before agents use it.", U["osai"]),
  "m_3p": ("Third-party", "Models hosted on AWS, Azure or other platforms, and open-weight models from Hugging Face.", "Registered in watsonx.governance as external models and evaluated there.", None),
@@ -207,7 +210,8 @@ INFO = {
  "b_bob": ("IBM product, GA 28 April 2026", "IBM's AI development partner. Bob 2 has Agent, Plan and Ask modes, MCP support and BobShell, and a self-hosted option.", "Builds pipelines, agents and MCP servers, and can query watsonx.data intelligence lineage for impact analysis.", U["bob"]),
  "b_sc": ("IBM product, public preview from May 2026", "IBM Concert Secure Coder finds vulnerabilities, insecure dependencies and misconfigurations before commit and guides the fix inside the IDE, including Bob and VS Code.", "", U["sc"]),
  "b_vault": ("IBM company since 2025", "HashiCorp Vault stores credentials as secrets. IBM Software Hub reads connection credentials from it, and administrators can require secrets for every connection.", "", U["vault"]),
- "p_ocp": ("Red Hat platform", "Red Hat OpenShift runs the self-managed editions on premises or in public clouds through IBM Software Hub. SaaS editions run on IBM Cloud and AWS.", "", None),
+ "p_ocp": ("Red Hat platform", "Red Hat OpenShift runs the self-managed editions on premises or in public clouds through IBM Software Hub. On premises, IBM Fusion HCI with IBM Storage Ceph provides the object storage for watsonx.data. IBM Sovereign Core adds a customer-operated control plane with continuous compliance evidence for sovereign environments. SaaS editions run on IBM Cloud and AWS.", "", "https://www.ibm.com/products/sovereign-core"),
+ "b_guard": ("IBM product", "IBM Guardium Data Security Center covers data monitoring, detection and response, data and AI security posture, and cryptography management in one place.", "It complements the data protection rules in watsonx.data intelligence: those decide who sees what, Guardium watches how data and AI are used.", "https://www.ibm.com/products/guardium-data-security-center"),
 }
 
 UCS = [

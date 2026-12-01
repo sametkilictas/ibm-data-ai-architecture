@@ -43,14 +43,16 @@ function restore(){
   if(regSel){focus(regSel,regEdges(regSel));return}
   focus();
 }
-function names(ids,self){const out=[],skip=new Set([self,D.nodes[self].p,...(kids[self]||[])]);ids.forEach(i=>{if(!skip.has(i)&&!out.includes(D.nodes[i].n))out.push(D.nodes[i].n)});return out.slice(0,8)}
+const NN=i=>((window.RUN&&RUN.alt(i))||D.nodes[i]).n;
+function names(ids,self){const out=[],skip=new Set([self,D.nodes[self].p,...(kids[self]||[])]);ids.forEach(i=>{if(!skip.has(i)&&!out.includes(NN(i)))out.push(NN(i))});return out.slice(0,8)}
 function detail(id,full){
-  const n=D.nodes[id],c=names(related(id).n,id);
+  const n=Object.assign({},D.nodes[id],(window.RUN&&RUN.alt(id))||{}),c=names(related(id).n,id);
   return `<p class="k">${esc(n.t)}</p><h4>${esc(n.n)}</h4><p>${esc(n.d)}</p>`+(n.r?`<p class="r">${esc(n.r)}</p>`:'')+
-    (c.length?`<p class="c">Connects to ${esc(c.join(', '))}</p>`:'')+(full&&n.u?`<a href="${esc(n.u)}">Source</a>`:'');
+    (c.length?`<p class="c">Connects to ${esc(c.join(', '))}</p>`:'')+(full&&n.u?`<a href="${esc(n.u)}">Source</a>`:'')+(window.RUN?(full?RUN.info(id):RUN.brief(id)):'');
 }
 function edgeDetail(e,inTip){
-  const ed=D.edges[e],s=samp(e),ends=[...new Set(ed.a.map(a=>D.nodes[a].n))];
+  const ed=D.edges[e],s=samp(e),ends=[...new Set(ed.a.map(a=>NN(a)))],EA=window.RUN&&RUN.edgeAlt(e);
+  if(EA)return `<p class="k">Connection · self-managed route</p><h4>${esc(EA.title)}</h4><p class="c">Between ${esc(ends.join(', '))}</p><p>${esc(EA.text)}</p><p class="runb">Shown instead of: ${esc(ed.t)}. The sample for the cloud service is hidden in this view.</p>`;
   const scr=s&&s.h?`<figure class="scr" aria-label="${esc('Illustrative screen: '+s.ht)}"><div class="scrbar">${esc(s.ht)}</div><div class="scrb">${s.h}</div></figure>`:'';
   return `<p class="k">Connection</p><h4>${esc(ed.t)}</h4><p class="c">Between ${esc(ends.join(', '))}</p>`+
     (s?scr+`<p class="fmt">${esc(s.f)}</p><pre class="code${inTip&&scr?' short':''}">${esc(s.c)}</pre><p class="c">${scr?'Illustrative screen and payload, drawn for this page, not captured from a product.':'Illustrative sample.'}${s.n?' '+esc(s.n):''}</p>`+(inTip&&scr?'<p class="pinhint">Click the connection to pin it and read the full payload.</p>':''):'');
@@ -215,9 +217,9 @@ function cardHTML(){
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];
     return `<p class="tk">Tour complete</p><h3>What you traced</h3><ol class="recap">${u.steps.map((s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`).join('')}</ol>`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
-  const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e));
-  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+
-    `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(D.nodes[id].n)}</button>`).join('')}</div>`+
+  const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
+  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+(window.RUN?RUN.note(s.n):'')+
+    `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
     `<div class="tdetail" hidden></div>`+
     `<div class="tnav"><button type="button" class="btn" data-act="prev">Back</button><button type="button" class="btn pri" data-act="next">${ts===n-1?'Finish':'Next'}</button></div>${prog}`;
@@ -307,15 +309,15 @@ function updSum(){const I=D.inds[ind];
 vs.addEventListener('click',()=>{const o=pick.hidden;pick.hidden=!o;vs.setAttribute('aria-expanded',String(o))});
 document.querySelectorAll('.db').forEach(b=>b.addEventListener('click',()=>{V.depth=b.dataset.d;updSum();if(tour>=0)renderTour(false)}));
 $('showall').addEventListener('click',()=>{filterOn=false;setInd(ind,true);if(tour>=0)renderChips()});
-const PRE=[{id:'exec',n:'Executive briefing',d:'Three cross-industry tours, without payload detail.',v:()=>({inds:null,uc:['audit','agents','customer360'],depth:'exec'})},
-  {id:'deep',n:'Architecture deep dive',d:'Every industry and tour, in full detail.',v:()=>({inds:null,uc:null,depth:'arch'})},
-  {id:'ind',n:'Industry workshop',d:'The current industry reading and its tours.',v:()=>({inds:[D.inds[ind].id],uc:null,depth:'arch'})},
-  {id:'sov',n:'Sovereign and regulated',d:'Government, healthcare and banking tours about control and location.',v:()=>({inds:['cross','government','health','banking'],uc:['models','pipeline','govcase','govshare','hlassist','hlresearch','bankcredit','bankkyc'],depth:'arch'})}];
+const PRE=[{id:'exec',n:'Executive briefing',d:'Three cross-industry tours, without payload detail.',v:()=>({inds:null,uc:['audit','agents','customer360'],depth:'exec',run:'any'})},
+  {id:'deep',n:'Architecture deep dive',d:'Every industry and tour, in full detail.',v:()=>({inds:null,uc:null,depth:'arch',run:'any'})},
+  {id:'ind',n:'Industry workshop',d:'The current industry reading and its tours.',v:()=>({inds:[D.inds[ind].id],uc:null,depth:'arch',run:'any'})},
+  {id:'sov',n:'Sovereign and regulated',d:'Government, healthcare and banking tours about control and location.',v:()=>({inds:['cross','government','health','banking'],uc:['models','pipeline','govcase','govshare','hlassist','hlresearch','bankcredit','bankkyc'],depth:'arch',run:'country'})}];
 const sd=$('sdlg'),base=()=>location.href.split(/[?#]/)[0];
 const allUc=()=>{const r=[];D.inds.forEach(I=>(I.tours||D.ucs).forEach(u=>{if(!r.includes(u.id))r.push(u.id)}));return r};
-function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.depth==='exec')p.set('depth','exec');
+function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.depth==='exec')p.set('depth','exec');if(v.run&&v.run!=='any')p.set('run',v.run);
   const q=p.toString().replace(/%2C/g,',');return base()+(q?'?'+q:'')}
-function openSetup(){const cur=filterOn?V:{inds:null,uc:null,depth:V.depth};
+function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,uc:null,depth:V.depth},{run:window.RUN?RUN.mode:'any'});
   const chk=(n,val,on,lab)=>`<label class="chk"><input type="checkbox" name="${n}" value="${esc(val)}" ${on?'checked':''}><span>${esc(lab)}</span></label>`;
   const groups=D.inds.map(I=>`<p class="subh">${esc(I.name)}</p><div class="setgrid">${(I.tours||D.ucs).map(u=>chk('uc',u.id,!cur.uc||cur.uc.includes(u.id),u.name)).join('')}</div>`).join('');
   const box=$('sdlgin');
@@ -325,22 +327,32 @@ function openSetup(){const cur=filterOn?V:{inds:null,uc:null,depth:V.depth};
   <h4>Industry readings</h4><div class="setgrid">${D.inds.map(I=>chk('ind',I.id,!cur.inds||cur.inds.includes(I.id),I.name)).join('')}</div>
   <h4>Use case tours</h4>${groups}
   <h4>Depth</h4><div class="setgrid"><label class="chk"><input type="radio" name="depth" value="exec" ${cur.depth==='exec'?'checked':''}><span>Executive<small>Tours and screens, without payload samples</small></span></label><label class="chk"><input type="radio" name="depth" value="arch" ${cur.depth!=='exec'?'checked':''}><span>Architect<small>Everything, with sample payloads</small></span></label></div>
+  <h4>Where it runs</h4><div class="setgrid">${(window.RUN?RUN.modes:[['any','Any']]).map(m=>`<label class="chk"><input type="radio" name="run" value="${m[0]}" ${(cur.run||'any')===m[0]?'checked':''}><span>${esc(m[1])}</span></label>`).join('')}</div>
   <h4>Link for this audience</h4><div class="linkrow"><input type="text" id="slink" readonly aria-label="Link for this audience"><button class="btn" type="button" id="scopy">Copy link</button></div><p class="copied" id="scmsg" aria-live="polite"></p>
   <div class="row"><button class="btn" type="button" id="scancel">Cancel</button><button class="btn pri" type="button" id="sapply">Apply to this page</button></div>`;
   const read=()=>{const g=n=>[...box.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);const inds=g('ind'),uc=g('uc');
-    return{inds:inds.length===D.inds.length?null:inds,uc:uc.length===allUc().length?null:uc,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch'}};
+    return{inds:inds.length===D.inds.length?null:inds,uc:uc.length===allUc().length?null:uc,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch',run:(box.querySelector('input[name=run]:checked')||{}).value||'any'}};
   const upd=()=>{$('slink').value=linkFor(read());$('scmsg').textContent=''};
   box.addEventListener('change',()=>{box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed','false'));upd()});
   box.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{const v=PRE.find(p=>p.id===b.dataset.p).v();
     box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=uc]').forEach(x=>x.checked=!v.uc||v.uc.includes(x.value));
-    box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()}));
+    box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);box.querySelectorAll('input[name=run]').forEach(x=>x.checked=x.value===(v.run||'any'));box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()}));
   box.querySelector('.x').onclick=()=>sd.close();$('scancel').onclick=()=>sd.close();
   $('scopy').onclick=()=>{const t=$('slink'),ok=()=>{$('scmsg').textContent='Link copied.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();try{document.execCommand('copy');ok()}catch(e){$('scmsg').textContent='Select the link and copy it.'}});else{t.select();try{document.execCommand('copy');ok()}catch(e){}}};
-  $('sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.uc);try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
+  $('sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.uc);if(window.RUN)RUN.set(v.run,false);try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
     sd.close();let i=ind;if(!okInd(i)){i=D.inds.findIndex((x,k)=>okInd(k));if(i<0)i=0}setInd(i,true);updSum()};
   upd();try{sd.showModal()}catch(e){sd.setAttribute('open','')}$('sdlgt').focus({preventScroll:true})}
 $('setup').addEventListener('click',openSetup);
+{const pb=$('poster');if(pb)pb.addEventListener('click',()=>{let p=$('posterprint');if(!p){p=document.createElement('div');p.id='posterprint';document.body.appendChild(p)}
+  const c=svg.cloneNode(true);c.removeAttribute('id');c.removeAttribute('width');c.removeAttribute('height');c.removeAttribute('style');c.setAttribute('viewBox',`0 0 ${W} ${H}`);c.classList.remove('tour');
+  c.querySelectorAll('.dim,.lit,.on,.sel,.pin').forEach(x=>x.classList.remove('dim','lit','on','sel','pin'));
+  const lg=document.querySelector('.legend'),run=window.RUN&&RUN.mode!=='any'?' · '+RUN.modes.find(m=>m[0]===RUN.mode)[1]:'';
+  p.innerHTML=`<div class="phead"><h1><b>IBM</b> Data and AI Platform Architecture</h1><p>${esc(D.inds[ind].name)} reading${run} · Personal project by Samet Kilictas, not an official IBM publication · Interactive version: sametkilictas.github.io/ibm-data-ai-architecture</p></div>`;
+  p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
+  const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
+  const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}
+addEventListener('runchange',()=>{if(tour>=0)renderTour(false)});
 const sec=$('architecture'),fb=$('zfull');
 function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}
 function setFull(on){full=on;sec.classList.toggle('full',on);document.body.classList.toggle('archfull',on);document.body.style.overflow=on?'hidden':'';

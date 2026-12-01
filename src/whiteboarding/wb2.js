@@ -64,9 +64,9 @@ addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;cv.clas
   const g=d.t.closest&&d.t.closest('.b.on');if(g)openPop(g.dataset.k,g);else hidePop()});
 cv.addEventListener('wheel',ev=>{if(!(ev.ctrlKey||ev.metaKey))return;ev.preventDefault();zoomBy(ev.deltaY<0?1.1:0.9)},{passive:false});
 
-function openPop(k,g){const I=D.info[k],b=D.box[k];if(!I)return;
-  const sub=b[5].replace(/\n/g,' ');
-  pop.innerHTML=`<button class="x" type="button" aria-label="Close">&times;</button><p class="k">${esc(I[0])}</p><h4>${esc(b[4])}</h4>`+(sub?`<p class="k">${esc(sub)}</p>`:'')+`<p>${esc(I[1])}</p>`+(I[2]?`<p class="r">${esc(I[2])}</p>`:'')+(I[3]?`<a href="${esc(I[3])}">Source</a>`:'');
+function openPop(k,g){const A=window.RUN&&RUN.alt(k),I0=D.info[k],b=D.box[k];if(!I0)return;const I=A?[A.t,A.d,'',A.u]:I0;
+  const sub=(A?A.s:b[5]).replace(/\n/g,' ');
+  pop.innerHTML=`<button class="x" type="button" aria-label="Close">&times;</button><p class="k">${esc(I[0])}</p><h4>${esc(A?A.n:b[4])}</h4>`+(sub?`<p class="k">${esc(sub)}</p>`:'')+`<p>${esc(I[1])}</p>`+(I[2]?`<p class="r">${esc(I[2])}</p>`:'')+(I[3]?`<a href="${esc(I[3])}">Source</a>`:'')+(window.RUN?RUN.info(k):'');
   pop.hidden=false;const wr=$('.cwrap').getBoundingClientRect(),r=g.getBoundingClientRect();
   let left=r.right-wr.left+8,top=r.top-wr.top;if(left+310>wr.width)left=Math.max(8,r.left-wr.left-318);if(left<8)left=8;
   top=Math.max(8,Math.min(top,cv.clientHeight-pop.offsetHeight-8));pop.style.left=left+'px';pop.style.top=top+'px';
@@ -124,7 +124,7 @@ function openGuide(gi){const s=D.steps[gi];if(!s)return;
   const t=s.cmp;const tbl=`<div class="tw"><table><thead><tr>${t[0].map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t[1].map(r=>`<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c,i)=>`<td data-l="${esc(t[0][i+1])}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   showDlg(`<p class="kick">Decision point ${gi+1} of ${D.steps.length}</p><h3 id="dlgt" tabindex="-1">${esc(s.t)}</h3><p class="why">${esc(s.why)}</p>`+
     `<h4>Compare the options</h4>${tbl}<h4>What follows from the choice</h4><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
-    `<h4>Decide</h4><p>${esc(s.r)}</p>`+
+    `<h4>Decide</h4><p>${esc(s.r)}</p>`+(window.RUN?RUN.step(s.id):'')+
     `<div class="row">${gi!==gIdx()?`<button class="btn" type="button" id="dgo">Go to this step</button>`:''}<button class="btn pri" type="button" id="dok">Back to the board</button></div>`);
   const go=$('#dgo');if(go)go.onclick=()=>{dlg.close();if(gi<NB){mode=0;idx=gi}else{mode=1;idx=gi-NB}render(true,true)};$('#dok').onclick=()=>dlg.close()}
 const LEG=[...document.querySelectorAll('.legend li')].map(li=>li.outerHTML).join('');
@@ -143,6 +143,61 @@ $('#howto').onclick=openHow;
 const srcs=l=>l.length?`<p class="srcs">Sources: ${l.map(s=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join('')}</p>`:'';
 const archQ=()=>V.depth==='exec'?'?depth=exec':'';
 const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}${archQ()}#trace-${esc(h)}">${esc(txt)}</a>`;
+/* session record: what the room decided at each decision point */
+const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d)return r}catch(e){}return{t:'',date:'',d:{}}})();
+function recSave(){try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}}
+function recHTML(st){const r=REC.d[st.id]||{},opts=st.o.map(o=>o[0]);
+  return `<details class="rec"${r.o||r.n?' open':''}><summary>Record the room's decision${r.o?`: <b>${esc(r.o)}</b>`:''}</summary>`+
+  `<label class="rl">Decision<select id="reco" data-step="${esc(st.id)}"><option value="">Not decided yet</option>${opts.map(o=>`<option${r.o===o?' selected':''}>${esc(o)}</option>`).join('')}<option${r.o==='Something else'?' selected':''}>Something else</option></select></label>`+
+  `<label class="rl">Notes<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
+  `<button class="linkbtn" type="button" data-recopen>See the whole session record</button></details>`}
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='reco'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.o=t.value;recSave();
+  const s=t.closest('details').querySelector('summary');if(s)s.innerHTML=`Record the room's decision${t.value?`: <b>${esc(t.value)}</b>`:''}`}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave()}
+  if(t.id==='rect'){REC.t=t.value;recSave()}if(t.id==='recd'){REC.date=t.value;recSave()}});
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-recopen]'))openRecord()});
+const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
+function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
+  return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
+function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any';
+  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nOpen this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard, a personal project by Samet Kilictas and not an official IBM publication.\n`;
+  D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};md+=`\n## ${i+1}. ${s.t}\n\n- Decision: ${r.o||'Not decided yet'}\n`+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
+  return md}
+function saveText(name,text,mime){if(window.__viewerSave){window.__viewerSave(name,text).catch(()=>{});return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
+function openRecord(){const n=Object.values(REC.d).filter(r=>r.o).length;
+  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded</p><h3 id="dlgt" tabindex="-1">Session record</h3>
+  <p class="why">What the room decided at each decision point. It stays in this browser only; download it to keep or share it.</p>
+  <p class="reclink">Link to this view: <a href="${esc(viewURL(D.steps[0].id))}" target="_blank" rel="noopener">${esc(viewURL(D.steps[0].id))}</a></p>
+  <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
+  <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button><span class="${r.o?'rd':'rnd'}">${esc(r.o||'Not decided yet')}</span>${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
+  <div class="row"><button class="btn" type="button" id="recclr">Clear the record</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn pri" type="button" id="recdl">Download (Markdown)</button></div><p class="copied" id="recmsg" aria-live="polite"></p>`);
+  const msg=t=>{$('#recmsg').textContent=t};
+  $$('[data-recgo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.recgo;dlg.close();if(i<NB){mode=0;idx=i}else{mode=1;idx=i-NB}render(true,true)});
+  $('#recdl').onclick=()=>{saveText(`architecture-decisions-${(REC.date||today())}.md`,recMD(),'text/markdown');msg('Download started.')};
+  $('#reccp').onclick=()=>{const t=recMD();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Copied.'),()=>msg('Copy is blocked here. Use Download instead.'))};
+  $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
+    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Decision:</b> ${esc(r.o||'Not decided yet')}</p>${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Personal project by Samet Kilictas, not an official IBM publication.</p>`;
+    dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
+  let armed=false;$('#recclr').onclick=()=>{if(!armed){armed=true;$('#recclr').textContent='Click again to clear';return}REC={t:'',date:'',d:{}};recSave();dlg.close();render(false)}}
+/* where are you now: a short check that opens the matching path */
+const CHK=[['q1','What is in place today?',[['small','Little shared data platform yet'],['modernize','A warehouse, data lake or integration estate to modernize'],['big','Several platforms, and a mandate to build one foundation']]],
+  ['q2','Where must data, models and agents run?',[['cloud','Public cloud is fine'],['self','Our own data centres or cloud accounts'],['country','In-country, under our own operational control']]],
+  ['q3','How many teams start in the first six months?',[['small','One team, one use case'],['big','Several business units at once']]],
+  ['q4','How is the first phase funded?',[['small','A project that must show value within a quarter'],['big','A multi-year programme']]],
+  ['q5','Are regulators or auditors part of the first release?',[['yes','Yes'],['no','No']]]];
+function openCheck(){showDlg(`<p class="kick">About one minute</p><h3 id="dlgt" tabindex="-1">Where to start?</h3><p class="why">Five questions. The answer opens the path that fits, with the deployment view to match. You can still explore everything.</p>`+
+  CHK.map(([id,q,opts])=>`<fieldset class="chkq"><legend>${esc(q)}</legend>${opts.map(([v,l])=>`<label class="chk"><input type="radio" name="${id}" value="${v}"><span>${esc(l)}</span></label>`).join('')}</fieldset>`).join('')+
+  `<div id="chkres" aria-live="polite"></div><div class="row"><button class="btn" type="button" id="dok">Cancel</button><button class="btn pri" type="button" id="chkgo">See where to start</button></div>`);
+  $('#dok').onclick=()=>dlg.close();
+  $('#chkgo').onclick=()=>{const a={};CHK.forEach(([id])=>{const x=$('#dlgin').querySelector(`input[name=${id}]:checked`);a[id]=x?x.value:''});
+    if(Object.values(a).some(v=>!v)){$('#chkres').innerHTML='<p class="copied">Answer all five questions first.</p>';return}
+    const run=a.q2;let jid;
+    if(run==='country'||(a.q5==='yes'&&run==='self'))jid='sovereign';else if(a.q1==='modernize')jid='modernize';
+    else{const big=[a.q1,a.q3,a.q4].filter(v=>v==='big').length;jid=big>=2?'start-big':'start-small'}
+    const k=D.journeys.findIndex(x=>x.id===jid),J=D.journeys[k],runName=window.RUN?RUN.modes.find(m=>m[0]===run)[1]:run;
+    $('#chkres').innerHTML=`<div class="chkout"><p class="kick">Start here</p><h4>${esc(J.name)}</h4><p>${esc(J.fits)}</p><p><b>Deployment view:</b> ${esc(runName)}.</p></div>`;
+    const go=$('#chkgo');go.textContent='Open this path';go.onclick=()=>{dlg.close();if(window.RUN)RUN.set(run);mode=3;idx=k;render(true,true)}}}
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
   const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}`;
   let h=`<p class="kick">${kick}</p>`;
@@ -171,6 +226,8 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
       `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}${archQ()}#reading-government">See the UAE and GCC regulation cards</a>`:'');
   }
   const np=nextPos(),last=!np,first=!prevPos(),nxt=!np?'Next':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
+  if(mode<2)h+=recHTML(st);
+  if(window.RUN&&mode<2)h+=RUN.note(st.hl||[]);
   return h+`<div class="cnav"><button class="btn" type="button" id="cprev" ${first?'disabled':''}>Back</button><button class="btn pri" type="button" id="cnext" ${last?'disabled':''}>${nxt}</button></div>`}
 
 function posOf(){const v=visIdx(mode);let k=v.indexOf(idx);if(k<0){const w=[...v,idx].sort((a,b)=>a-b);return[w.indexOf(idx)+1,w.length]}return[k+1,v.length]}
@@ -217,14 +274,14 @@ const vs=$('#vsum'),pick=$('#pick');vs.onclick=()=>{const o=pick.hidden;pick.hid
 $('#showall').onclick=()=>{filterOn=false;render(false)};
 
 /* session setup */
-const PRE=[{id:'exec',n:'Executive briefing',d:'About 15 minutes: the key decisions and where to start.',v:()=>({inds:null,parts:['back','forward','path'],steps:[1,2,3,5,7],depth:'exec'})},
-  {id:'deep',n:'Architecture deep dive',d:'Every part and decision, in full detail.',v:()=>({inds:null,parts:null,steps:null,depth:'arch'})},
-  {id:'ind',n:'Industry workshop',d:'The current industry only, every part.',v:()=>({inds:[D.inds[ind].id],parts:null,steps:null,depth:'arch'})},
-  {id:'sov',n:'Sovereign and regulated',d:'Location, security and model decisions for regulated sectors.',v:()=>({inds:['government','health','banking'],parts:['back','trust','path'],steps:[4,7,8,9,10,11,13],depth:'arch'})}];
+const PRE=[{id:'exec',n:'Executive briefing',d:'About 15 minutes: the key decisions and where to start.',v:()=>({inds:null,parts:['back','forward','path'],steps:[1,2,3,5,7],depth:'exec',run:'any'})},
+  {id:'deep',n:'Architecture deep dive',d:'Every part and decision, in full detail.',v:()=>({inds:null,parts:null,steps:null,depth:'arch',run:'any'})},
+  {id:'ind',n:'Industry workshop',d:'The current industry only, every part.',v:()=>({inds:[D.inds[ind].id],parts:null,steps:null,depth:'arch',run:'any'})},
+  {id:'sov',n:'Sovereign and regulated',d:'Location, security and model decisions for regulated sectors.',v:()=>({inds:['government','health','banking'],parts:['back','trust','path'],steps:[4,7,8,9,10,11,13],depth:'arch',run:'country'})}];
 const baseUrl=()=>location.href.split(/[?#]/)[0];
 function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.parts&&v.parts.length<4)p.set('parts',v.parts.join(','));
-  if(v.steps&&v.steps.length<D.steps.length)p.set('steps',v.steps.join(','));if(v.depth==='exec')p.set('depth','exec');const q=p.toString().replace(/%2C/g,',');return baseUrl()+(q?'?'+q:'')}
-function openSetup(){const cur=filterOn?V:{inds:null,parts:null,steps:null,depth:V.depth};
+  if(v.steps&&v.steps.length<D.steps.length)p.set('steps',v.steps.join(','));if(v.depth==='exec')p.set('depth','exec');if(v.run&&v.run!=='any')p.set('run',v.run);const q=p.toString().replace(/%2C/g,',');return baseUrl()+(q?'?'+q:'')}
+function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,parts:null,steps:null,depth:V.depth},{run:window.RUN?RUN.mode:'any'});
   const chk=(name,val,on,label,sub)=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(val)}" ${on?'checked':''}><span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
   const stepChk=(s,i)=>chk('steps',i+1,!cur.steps||cur.steps.includes(i+1),`${i+1}. ${s.t}`);
   showDlg(`<p class="kick">Tailor the page to this audience</p><h3 id="dlgt" tabindex="-1">Set up this session</h3>
@@ -235,25 +292,28 @@ function openSetup(){const cur=filterOn?V:{inds:null,parts:null,steps:null,depth
   <h4>Decision points</h4><p class="subh">Part 1: Work back</p><div class="setgrid">${D.steps.slice(0,NB).map(stepChk).join('')}</div>
   <p class="subh">Part 2: Add trust</p><div class="setgrid">${D.steps.slice(NB).map((s,i)=>stepChk(s,i+NB)).join('')}</div>
   <h4>Depth</h4><div class="setgrid"><label class="chk"><input type="radio" name="depth" value="exec" ${cur.depth==='exec'?'checked':''}><span>Executive<small>Decisions, why they matter and what follows</small></span></label><label class="chk"><input type="radio" name="depth" value="arch" ${cur.depth!=='exec'?'checked':''}><span>Architect<small>Everything, with products and sources</small></span></label></div>
+  <h4>Where it runs</h4><div class="setgrid">${(window.RUN?RUN.modes:[['any','Any']]).map(m=>`<label class="chk"><input type="radio" name="run" value="${m[0]}" ${(cur.run||'any')===m[0]?'checked':''}><span>${esc(m[1])}</span></label>`).join('')}</div>
   <h4>Link for this audience</h4><div class="linkrow"><input type="text" id="slink" readonly aria-label="Link for this audience"><button class="btn" type="button" id="scopy">Copy link</button></div><p class="copied" id="scmsg" aria-live="polite"></p>
   <div class="row"><button class="btn" type="button" id="dok">Cancel</button><button class="btn pri" type="button" id="sapply">Apply to this page</button></div>`);
   const box=$('#dlgin'),read=()=>{const g=n=>[...box.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
-    const inds=g('ind'),parts=g('parts'),steps=g('steps').map(Number);return{inds:inds.length===D.inds.length?null:inds,parts:parts.length===4?null:parts,steps:steps.length===D.steps.length?null:steps,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch'}};
+    const inds=g('ind'),parts=g('parts'),steps=g('steps').map(Number);return{inds:inds.length===D.inds.length?null:inds,parts:parts.length===4?null:parts,steps:steps.length===D.steps.length?null:steps,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch',run:(box.querySelector('input[name=run]:checked')||{}).value||'any'}};
   const upd=()=>{$('#slink').value=linkFor(read());$('#scmsg').textContent=''};
   box.addEventListener('change',()=>{box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed','false'));upd()});
   box.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{const v=PRE.find(p=>p.id===b.dataset.p).v();
     box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=parts]').forEach(x=>x.checked=!v.parts||v.parts.includes(x.value));
-    box.querySelectorAll('input[name=steps]').forEach(x=>x.checked=!v.steps||v.steps.includes(+x.value));box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);
+    box.querySelectorAll('input[name=steps]').forEach(x=>x.checked=!v.steps||v.steps.includes(+x.value));box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);box.querySelectorAll('input[name=run]').forEach(x=>x.checked=x.value===(v.run||'any'));
     box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()});
   $('#scopy').onclick=()=>{const t=$('#slink');const ok=()=>{$('#scmsg').textContent='Link copied.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();try{document.execCommand('copy');ok()}catch(e){$('#scmsg').textContent='Select the link and copy it.'}});else{t.select();try{document.execCommand('copy');ok()}catch(e){}}};
   $('#dok').onclick=()=>dlg.close();
-  $('#sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.parts||v.steps);
+  $('#sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.parts||v.steps);if(window.RUN)RUN.set(v.run,false);
     try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
     if(!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0){ind=i;applyInd()}}
     if(!partOk(mode)||!okStep(mode,idx))[mode,idx]=firstAllowed();dlg.close();render(true,true)};
   upd()}
 $('#setup').onclick=openSetup;
+{const r=$('#record');if(r)r.onclick=openRecord;const c=$('#startchk');if(c)c.onclick=openCheck}
+addEventListener('runchange',()=>render(false));
 {const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}
 
 

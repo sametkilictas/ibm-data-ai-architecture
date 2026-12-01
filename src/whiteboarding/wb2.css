@@ -216,3 +216,18 @@ footer{border-top:1px solid var(--line);padding:18px max(4vw,16px);font-size:14p
 
 .partrow{margin:0 0 10px}
 @media (max-width:760px){#wb.present .partrow{display:none}}
+
+details.rec{border:1px solid var(--line);background:var(--l1);padding:8px 12px;margin:12px 0}
+details.rec summary{cursor:pointer;font-weight:600;font-size:14.5px;min-height:28px;line-height:28px}
+.rl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2);margin:8px 0}
+.rl select,.rl textarea,.rl input{font:inherit;font-size:14.5px;color:var(--ink);background:var(--s0);border:1px solid #8d8d8d;padding:8px;min-height:40px}
+.rl textarea{resize:vertical}
+.recmeta{display:grid;grid-template-columns:2fr 1fr;gap:0 16px}
+.reclist{padding-left:22px;margin:8px 0}.reclist li{margin:0 0 10px}.reclist .rd{display:block;font-weight:600}.reclist .rnd{display:block;color:var(--ink2)}.reclist .rn{display:block;font-size:13.5px;color:var(--ink2)}
+fieldset.chkq{border:0;padding:0;margin:0 0 12px}fieldset.chkq legend{font-weight:600;font-size:15px;margin-bottom:4px}
+.chkout{border-left:3px solid #0f62fe;background:var(--sb);padding:10px 14px;margin:8px 0}.chkout h4{margin:2px 0 6px;font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink)}
+#recprint{display:none}
+@media print{body.printrec>*{display:none!important}body.printrec #recprint{display:block!important;color:#000;font-family:'IBM Plex Sans',Arial,sans-serif}#recprint h1{font-size:22px}#recprint h2{font-size:16px;margin:16px 0 4px}#recprint p,#recprint li{font-size:12px}}
+@media (max-width:600px){.recmeta{grid-template-columns:1fr}}
+
+.reclink{font-size:13.5px;word-break:break-all;margin:0 0 8px}.reclink a{color:var(--link)}

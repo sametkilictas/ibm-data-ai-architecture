@@ -3,7 +3,7 @@ _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
 sys.path.insert(0, str(_here.parent))
 import wb2_model as M
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags
 import wb2_content as C
 A = M.A
 
@@ -126,7 +126,8 @@ for I in C.INDUSTRIES:
     for k in list(I["c"]) + list(I["s"]): assert k in N, k
 for j in C.JOURNEYS:
     for k in (j["lit"] or []): assert k in N, (j["id"], k)
-D = dict(box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"])
+from theme import SITE
+D = dict(box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, site=SITE, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"])
 
 def pchips(lst): return " ".join(f'<a class="pc" href="{e(SRC[k][1])}">{e(lab)}</a>' for lab, k in lst)
 FN = {"s": "Seconds", "m": "Minutes", "h": "Hours", "f": "As fresh as the source"}
@@ -205,7 +206,7 @@ HEADER = header("wb", e(ARCH), "#wb", arch_cls=' class="archl"')
 CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Architecture whiteboarding: from the decision back to the data</title>
+<title>Architecture whiteboarding: IBM Data and AI Platform Architecture</title>{meta_tags("wb")}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>{CSS_ALL}</style>{HEAD_JS}</head><body>
@@ -218,7 +219,7 @@ page = f"""<!DOCTYPE html>
 </div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
 <div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
-<div class="acts"><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
+<div class="acts"><button class="btn" type="button" id="startchk">Where to start?</button><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="record">Session record</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
 <div class="ctl partrow"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
 <div class="dots" id="dots" role="group" aria-label="Steps"></div></div>
 <div class="pick" id="pick" hidden>
@@ -253,7 +254,7 @@ page = f"""<!DOCTYPE html>
 </ol>{wb_link}</div></section>
 </main>
 <div id="blankprint" aria-hidden="true"><img src="{_blank_uri}" alt=""></div>
-<footer><div class="wrap">Companion to the <a href="{e(ARCH)}">interactive reference architecture</a>. Industry examples use generic roles, not real organizations.</div></footer>
+<footer><div class="wrap">{footer_line()} Companion to the <a href="{e(ARCH)}">interactive reference architecture</a>. Industry examples use generic roles, not real organizations.</div></footer>
 <dialog id="dlg" class="dlg" aria-labelledby="dlgt"><div class="dlgin" id="dlgin"></div></dialog>
 <script type="application/json" id="wbdata">{json.dumps(D, ensure_ascii=False).replace("</", "<\\/")}</script>
 <script>{JS}</script>

@@ -1,5 +1,9 @@
 """Shared header, light and dark themes, and the selector hint for both pages."""
 import re
+from deploy import payload_js, CHECKED
+
+UPDATED = "1 December 2026"
+OWNER = "Samet Kilictas"
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
 
@@ -107,6 +111,48 @@ html{scroll-padding-top:76px}
 .hintb::before{content:"";position:absolute;top:-6px;left:22px;width:12px;height:12px;background:#0f62fe;transform:rotate(45deg)}
 .hintb.side::before{top:calc(50% - 6px);left:-6px}
 .hintb.out{opacity:0}
+
+.brand .bt{display:block}.bsub{display:block;font-size:12px;color:var(--ink2);font-weight:400;margin-top:2px}
+.runrow .rbtn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid var(--b2);background:var(--s0);color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
+.runrow .rbtn:hover{border-color:var(--blue)}.runrow .rbtn[aria-pressed=true]{background:#0f62fe;border-color:#0f62fe;color:#fff}
+.runrow .rnote{flex-basis:100%;font-size:13px;color:var(--ink2);margin:2px 0 6px}
+.runrow .rbtns{display:flex;flex-wrap:wrap}
+.vsum .vk{flex:none}#vsumt{min-width:0;flex:0 1 auto}#vrun{white-space:nowrap;flex:none;margin-left:-4px}
+g.swapped>rect:first-of-type,g.swapped>.bx{stroke:#b28600!important;stroke-dasharray:5 3;stroke-width:2px}
+.dtag{font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;pointer-events:none}
+.dtag.sw{fill:#8e6a00}.dtag.co{fill:var(--bt)}
+html[data-theme=dark] .dtag.sw{fill:#f1c21b}
+.runinfo{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13.5px}.runinfo p{margin:0 0 6px}
+.runinfo .runsrc{font-size:12.5px;color:var(--ink2)}.runinfo a{color:var(--link)}
+.runb{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
+.runnote{border-left:3px solid #b28600;padding:6px 10px;background:var(--sy);font-size:14px;margin:10px 0}
+.foot-upd{font-size:13px;color:var(--ink2)}
+g.swapped>rect:first-of-type,g.swapped>.bx{fill:var(--sy)!important}
+g.cloudonly>rect:first-of-type,g.cloudonly>.bx{stroke:#0f62fe!important;stroke-width:2px}
+
+.dtagp rect{fill:var(--s0);stroke-width:1px}.dtagp.ok rect{stroke:#198038}.dtagp.sa rect,.dtagp.co rect{stroke:#0f62fe}.dtagp.sw rect{stroke:#b28600;fill:#fcf4d6}
+html[data-theme=dark] .dtagp.sw rect{fill:#332a05;stroke:#f1c21b}html[data-theme=dark] .dtagp.ok rect{stroke:#42be65}
+.dtag{font-size:8.5px!important}
+.dtag.ok{fill:#198038}.dtag.sa{fill:var(--bt)}html[data-theme=dark] .dtag.ok{fill:#42be65}
+g.eswap .ln{stroke:#b28600!important;stroke-dasharray:none!important;stroke-width:2.4px}g.eswap .lb{fill:#8e6a00!important;font-weight:600}
+html[data-theme=dark] g.eswap .ln{stroke:#f1c21b!important}html[data-theme=dark] g.eswap .lb{fill:#f1c21b!important}
+g.rflash{animation:rflash 1.5s ease-out}
+@keyframes rflash{0%{opacity:.25}30%{opacity:1}55%{opacity:.55}100%{opacity:1}}
+#runkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0 0}
+#runkey .rk{display:inline-flex;align-items:center;gap:6px}#runkey i{display:inline-block;width:26px;height:14px}
+#runkey .rk-sw{border:2px dashed #b28600;background:var(--sy)}#runkey .rk-swl{height:0;border-top:3px solid #b28600}
+#runkey .rk-ok{width:auto;height:auto;font-style:normal}#runkey .rk-ok::before{content:"SELF-MANAGED";font-size:9.5px;font-weight:600;color:#198038}
+#runkey .rk-co{border:2px solid #0f62fe}#runkey .rk-sa{width:auto;height:auto;font-style:normal}#runkey .rk-sa::before{content:"SAAS";font-size:9.5px;font-weight:600;color:var(--bt)}
+html[data-theme=dark] #runkey .rk-ok::before{color:#42be65}
+.run-swap a[href*="topics/tableflow"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="real-time-context-engine"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="confluent-intelligence"]:not(.runinfo a):not(.runsrc a)::after{content:" \00b7 cloud only";font-size:.85em;color:#8e6a00}
+@media (prefers-reduced-motion:reduce){g.rflash{animation:none}}
+
+@page poster{size:A3 landscape;margin:10mm}
+#posterprint{display:none}
+@media print{body.printposter>*{display:none!important}body.printposter #posterprint{display:block!important;page:poster}
+  #posterprint svg{width:100%;height:auto;max-height:245mm}#posterprint .phead h1{font-size:20pt;font-weight:300;margin:0;white-space:nowrap}#posterprint .phead p{font-size:9pt;margin:2pt 0 6pt;color:#525252}
+  #posterprint .legend{display:flex;gap:18pt;font-size:9pt;list-style:none;padding:0;margin:4pt 0 0}}
+footer.pfoot{padding:22px max(4vw,16px);border-top:1px solid var(--line);font-size:13px;color:var(--ink2);background:var(--bg)}footer.pfoot .wrap{max-width:1240px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.hilite{animation:none}.hintb{transition:none}}
 """
 
@@ -118,13 +164,78 @@ CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="cu
 def header(current, arch_href, wb_href, arch_cls="", wb_cls=""):
     a = f'<a href="{arch_href}"{arch_cls}' + (' aria-current="page"' if current == "arch" else "") + '>Full architecture<small>Every part and connection</small></a>'
     w = f'<a href="{wb_href}"{wb_cls}' + (' aria-current="page"' if current == "wb" else "") + '>Architecture whiteboarding<small>Decisions, step by step</small></a>'
-    return ('<header class="top"><div class="tb"><span class="brand"><span><b>IBM</b> Data and AI Platform Architecture</span></span>'
+    return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Personal project by Samet Kilictas · not an official IBM publication</small></span></span>'
             f'<nav class="switch" aria-label="Switch between the two views">{a}{w}</nav>'
             f'<div class="htools"><a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
             f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div></header>')
 
 
 HEAD_JS = "<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>"
+
+RUN_JS = r"""
+(function(){
+var DEP=__DEP__;
+var MODES=[['any','Any'],['cloud','Managed cloud'],['self','Self-managed'],['country','In-country']];
+var NOTES={any:'',cloud:'Cloud-only parts are marked.',self:'Cloud-only parts are replaced by their self-managed routes.',country:'Self-managed routes are shown. For cloud services, check each provider’s regions before relying on them for in-country data.'};
+function get(){try{var v=new URLSearchParams(location.search).get('run');for(var i=0;i<MODES.length;i++)if(MODES[i][0]===v)return v}catch(e){}return 'any'}
+var mode=get(),orig={};
+function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function grp(id){return document.querySelector('svg g[data-id="'+id+'"],svg g[data-k="'+id+'"]')}
+function swapOn(){return mode==='self'||mode==='country'}
+function links(keys){var seen={};return keys.filter(function(k){if(seen[k]||!DEP.src[k])return false;seen[k]=1;return true}).map(function(k){var x=DEP.src[k];return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(' · ')}
+function info(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];
+  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&swapOn()?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):'Runs as SaaS or self-managed.')+'</b> '+esc(p.runs==='cloud'&&p.alt&&swapOn()?p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, '):p.text)+'</p>';
+  if(p.alt&&!swapOn())h+='<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(p.alt.text.replace(/^Self-managed route:\s*/,''))+'</p>';
+  return h+'<p class="runsrc">'+links(p.src.concat(p.alt?p.alt.src:[]))+' · checked '+esc(DEP.checked)+'</p></div>'}
+function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):'Runs as SaaS or self-managed')+'</p>'}
+function note(ids){if(!swapOn()||!ids)return '';var out=[];ids.forEach(function(id){var k=DEP.node[id],p=k&&DEP.p[k];if(p&&p.alt&&out.indexOf(p)<0)out.push(p)});
+  return out.map(function(p){return '<p class="runnote"><b>Self-managed:</b> '+esc(p.name)+' runs only in the cloud, so this shows '+esc(p.alt.name)+' instead.</p>'}).join('')}
+function alt(id){if(!swapOn())return null;var k=DEP.node[id],p=k&&DEP.p[k];if(!p||!p.alt)return null;var a=p.alt,u=DEP.src[a.src[0]];
+  var d=a.text.replace(/^Self-managed route:\s*/,'');d=d.charAt(0).toUpperCase()+d.slice(1);
+  return {t:'Self-managed route, shown instead of '+p.name,n:a.title,d:d,r:'',u:u?u[1]:null,s:a.s}}
+function edgeAlt(eid){if(!swapOn())return null;for(var k in DEP.p){var p=DEP.p[k];if(p.alt&&p.alt.edges&&p.alt.edges[eid]){var x=p.alt.edges[eid];return {title:x.title,text:x.text,label:x.label,name:p.name}}}return null}
+function step(id){var x=DEP.step&&DEP.step[id];if(!x)return '';return '<h4>Where it runs</h4><p>'+esc(x[0])+'</p><p class="runsrc">'+links(x[1])+' · checked '+esc(DEP.checked)+'</p>'}
+function tag(g,txt,cls){var old=g.querySelector('.dtagp');if(old)old.parentNode.removeChild(old);if(!txt)return;var b;try{b=g.getBBox()}catch(e){return}
+  var NS='http://www.w3.org/2000/svg',w=document.createElementNS(NS,'g');w.setAttribute('class','dtagp '+cls);
+  var r=document.createElementNS(NS,'rect'),t=document.createElementNS(NS,'text');t.setAttribute('class','dtag '+cls);t.textContent=txt;w.appendChild(r);w.appendChild(t);g.appendChild(w);
+  var tw=0;try{tw=t.getComputedTextLength()}catch(e){}if(!tw)tw=txt.length*6.2;
+  var off=(g.hasAttribute('data-k')&&g.classList.contains('ctn'))?44:10,x1=b.x+b.width-off,x0=x1-tw-10;
+  r.setAttribute('x',x0);r.setAttribute('y',b.y-7);r.setAttribute('width',tw+10);r.setAttribute('height',14);r.setAttribute('rx',7);
+  t.setAttribute('x',x0+5);t.setAttribute('y',b.y+3.4)}
+var STAND={b_bob:1,b_sc:1,b_vault:1,b_guard:1,pe_int:1,m_osai:1,p_cc:1},oedge={},prev=null;
+function egrp(eid){return document.querySelector('svg g[data-e="'+eid+'"],svg g#e-'+eid)}
+function paintEdges(){for(var k in DEP.p){var p=DEP.p[k];if(!p.alt||!p.alt.edges)continue;for(var eid in p.alt.edges){var g=egrp(eid);if(!g)continue;var x=p.alt.edges[eid],sw=swapOn();
+    var ti=g.querySelector('title'),lb=g.querySelector('.lb');if(!oedge[eid])oedge[eid]=[ti?ti.textContent:'',lb?lb.textContent:''];
+    if(ti)ti.textContent=sw?x.title:oedge[eid][0];if(lb&&x.label)lb.textContent=sw?x.label:oedge[eid][1];g.classList.toggle('eswap',sw)}}}
+function paintTags(){Object.keys(DEP.node).forEach(function(id){var p=DEP.p[DEP.node[id]];if(p.runs==='cloud')return;var g=grp(id);if(!g)return;
+    var show=id.indexOf('p_')===0||STAND[id];var txt=!show||mode==='any'?'':mode==='cloud'?'saas':'self-managed';tag(g,txt,mode==='cloud'?'sa':'ok')})}
+function key(){var lg=document.querySelector('ul.legend,ul.legend2'),k=document.getElementById('runkey');
+  if(mode==='any'){if(k)k.remove();return}if(!lg)return;if(!k){k=document.createElement('div');k.id='runkey';lg.parentNode.insertBefore(k,lg.nextSibling)}
+  k.innerHTML=mode==='cloud'?'<span class="rk"><i class="rk-co"></i>Cloud-only service</span><span class="rk"><i class="rk-sa"></i>Also offered as SaaS</span>'
+    :'<span class="rk"><i class="rk-sw"></i>Self-managed route in place of a cloud-only service</span><span class="rk"><i class="rk-swl"></i>Its data path</span><span class="rk"><i class="rk-ok"></i>Runs self-managed</span>'}
+function flash(){if(prev===null||prev===mode)return;var sel=document.querySelectorAll('svg g.swapped, svg g.cloudonly, svg g.eswap');
+  sel.forEach(function(g){g.classList.remove('rflash');void g.getBBox;g.classList.add('rflash')});setTimeout(function(){sel.forEach(function(g){g.classList.remove('rflash')})},1600)}
+function paint(){Object.keys(DEP.node).forEach(function(id){var p=DEP.p[DEP.node[id]];if(p.runs!=='cloud')return;var g=grp(id);if(!g)return;
+    var t1=g.querySelector('.t1'),t2=g.querySelector('.t2');if(!orig[id])orig[id]=[t1?t1.textContent:'',t2?t2.textContent:''];
+    var sw=!!(p.alt&&swapOn());if(t1)t1.textContent=sw?p.alt.t:orig[id][0];if(t2)t2.textContent=sw?p.alt.s:orig[id][1];
+    g.classList.toggle('swapped',sw);g.classList.toggle('cloudonly',mode==='cloud');tag(g,sw?'self-managed route':mode==='cloud'?'cloud only':'',sw?'sw':'co');
+    var al=sw?p.alt.title+': '+p.alt.s:null;if(!g.dataset.al)g.dataset.al=g.getAttribute('aria-label')||'';g.setAttribute('aria-label',al||g.dataset.al)});
+  paintEdges();paintTags();key();document.body.classList.toggle('run-swap',swapOn());flash();prev=mode;
+  var row=document.getElementById('runrow');if(row){row.querySelectorAll('.rbtn').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.run===mode))});row.querySelector('.rnote').textContent=NOTES[mode]}
+  var vr=document.getElementById('vrun');if(vr)vr.textContent=mode==='any'?'':' · '+MODES.filter(function(m){return m[0]===mode})[0][1]}
+function set(m,push){if(!m)m='any';mode=m;paint();if(push!==false){try{var u=new URL(location.href);if(m==='any')u.searchParams.delete('run');else u.searchParams.set('run',m);history.replaceState(null,'',u.pathname+u.search.replace(/%2C/g,',')+u.hash)}catch(e){}}
+  dispatchEvent(new CustomEvent('runchange',{detail:m}))}
+window.RUN={info:info,brief:brief,note:note,step:step,set:set,alt:alt,edgeAlt:edgeAlt,get mode(){return mode},modes:MODES};
+var pick=document.getElementById('pick');
+if(pick){var arch=!!pick.querySelector('.indrow'),row=document.createElement('div');row.id='runrow';row.className=(arch?'indrow':'ctl')+' runrow';
+  row.innerHTML='<span class="il" id="runl">Where it runs</span><div class="rbtns" role="group" aria-labelledby="runl">'+MODES.map(function(m){return '<button type="button" class="rbtn" data-run="'+m[0]+'" aria-pressed="false">'+m[1]+'</button>'}).join('')+'</div><p class="rnote"></p>';
+  var f=document.getElementById('filt');pick.insertBefore(row,f||null);
+  row.querySelectorAll('.rbtn').forEach(function(b){b.addEventListener('click',function(){set(b.dataset.run)})})}
+var vs=document.getElementById('vsum');if(vs){var t=document.getElementById('vsumt'),sp=document.createElement('span');sp.id='vrun';sp.style.fontWeight='600';if(t&&t.parentNode)t.parentNode.insertBefore(sp,t.nextSibling)}
+function start(){paint();if(mode!=='any')dispatchEvent(new CustomEvent('runchange',{detail:mode}))}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',start);else start();
+})();
+""".replace("__DEP__", payload_js())
 
 PAGE_JS = """
 (function(){
@@ -137,12 +248,12 @@ if(b)b.addEventListener('click',function(){var d=root.dataset.theme!=='dark';if(
 show();
 /* point out the selectors the first time they come into view */
 var vs=document.getElementById('vsum');if(!vs||!('IntersectionObserver' in window))return;
-var used=false;try{used=localStorage.getItem('pickUsed')==='1'}catch(e){}
+var used=false,targets=[],bubbles=[],done=false,timer=0;try{used=localStorage.getItem('pickUsed')==='1'}catch(e){}
 vs.addEventListener('click',function(){try{localStorage.setItem('pickUsed','1')}catch(e){}clear()});
 if(used)return;
-var targets=[[vs,vs.dataset.hint||'Open this to switch the industry and the depth']];
+targets=[[vs,vs.dataset.hint||'Open this to switch the industry and the depth']];
 var ch=document.getElementById('chips');if(ch&&ch.dataset.hint)targets.push([ch,ch.dataset.hint]);
-var bubbles=[],done=false,timer=0;
+
 function clear(){targets.forEach(function(t){t[0].classList.remove('hilite')});bubbles.forEach(function(x){x.classList.add('out');setTimeout(function(){x.remove()},450)});bubbles=[];clearTimeout(timer);removeEventListener('pointerdown',clear,true);removeEventListener('keydown',clear,true)}
 function place(el,x){var r=el.getBoundingClientRect(),w=x.offsetWidth;
   if(r.right+w+28<innerWidth&&r.height<70){x.classList.add('side');x.style.left=(r.right+scrollX+16)+'px';x.style.top=(r.top+scrollY+r.height/2-x.offsetHeight/2)+'px'}
@@ -157,3 +268,26 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 io.observe(vs);
 })();
 """ % ("'" + MOON.replace("'", "\\'") + "'", "'" + SUN.replace("'", "\\'") + "'")
+PAGE_JS = PAGE_JS + RUN_JS
+
+
+def footer_line():
+    return f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Personal project by {OWNER}; not an official IBM publication.</span>'
+
+
+SITE = "https://sametkilictas.github.io/ibm-data-ai-architecture/"
+
+
+def meta_tags(page):
+    """Description and share-card tags. page is "arch" or "wb"."""
+    if page == "arch":
+        title, url, img = "IBM Data and AI Platform Architecture", SITE, SITE + "og-architecture.png"
+        desc = "Interactive reference architecture for watsonx.data, watsonx.data integration and intelligence, IBM Confluent, watsonx.governance and watsonx Orchestrate, with guided tours by industry. Personal project, not an official IBM publication."
+    else:
+        title, url, img = "Architecture whiteboarding: IBM Data and AI Platform Architecture", SITE + "whiteboarding.html", SITE + "og-whiteboarding.png"
+        desc = "Whiteboard the data and AI architecture step by step, from the people who use data back to the sources, with decision guides, deployment options and a session record. Personal project, not an official IBM publication."
+    e = lambda x: x.replace("&", "&amp;").replace('"', "&quot;")
+    return (f'<meta name="description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="IBM Data and AI Platform Architecture">'
+            f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">'
+            f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+            f'<meta property="og:image:alt" content="{e(title)}"><meta name="twitter:card" content="summary_large_image">')

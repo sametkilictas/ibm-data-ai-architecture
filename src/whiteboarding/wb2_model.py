@@ -11,15 +11,16 @@ for k, n in N.items():
     if n["y"] >= 1050: n["y"] += DY
 # consumers: split the business row and add partners and automated actions
 N["p_people"]["h"] = 240
-N["pe_biz"].update(w=177, t="Apps and business users", s="APIs, portals, agent chat")
+N["pe_biz"].update(w=177, t="Apps, business users", s="APIs, portals, agent chat")
 N["pe_share"] = dict(x=1127, y=942, w=177, h=50, t="Partners, regulators", s="agreed data feeds", k="g", p="p_people", c=False)
-N["pe_act"] = dict(x=938, y=1004, w=366, h=50, t="Automated actions", s="alerts, blocks, reroutes within seconds", k="g", p="p_people", c=False)
+N["pe_act"] = dict(x=938, y=1004, w=177, h=50, t="Automated actions", s="alerts, blocks, reroutes", k="g", p="p_people", c=False)
+N["pe_int"].update(x=1127, y=1004, w=177, h=50)
 # sources
 N["src_crm"].update(t="Business apps", s="CRM, ERP, SaaS")
 N["src_legacy"] = dict(x=20, y=446, w=170, h=52, t="Existing platforms", s="warehouses, data lakes", k="src", p=None, c=False)
 N["src_partner"] = dict(x=20, y=642, w=170, h=52, t="Partner, open data", s="files, APIs", k="src", p=None, c=False)
 # lakehouse engines
-qo = N.pop("wx_qo"); qo.update(t="OpenSearch, Cassandra", s="search, operational apps"); N["wx_os"] = qo
+
 N["wx_ext"]["s"] = "query in place, zero copy"
 N["wx_presto"]["s"] = "SQL, federation"
 # models: OpenShift AI as its own container
@@ -32,20 +33,21 @@ N["ai_wb"] = dict(x=356, y=1228, w=134, h=58, t="Workbenches", s="train, tune, p
 N["m_3p"] = dict(x=514, y=1172, w=134, h=126, t="Third-party", s="models on AWS,\nAzure, open weights", k="g", p="p_models", c=False)
 # build and secure
 N["p_build"].update(x=684, y=1120, w=632, h=190)
-N["b_bob"].update(x=696, y=1174, w=196, h=60)
-N["b_sc"].update(x=904, y=1174, w=196, h=60)
-N["b_vault"].update(x=1112, y=1174, w=192, h=60)
+N["b_bob"].update(x=696, y=1168, w=196, h=56)
+N["b_sc"].update(x=904, y=1168, w=196, h=56)
+N["b_vault"].update(x=1112, y=1168, w=192, h=56)
+N["b_guard"].update(x=696, y=1236, w=608, h=56, t="IBM Guardium Data Security Center", s="data and AI security posture, detection and response")
 # infrastructure slab replaces the strip
 N.pop("p_ocp")
 SLAB = dict(y0=1350, y1=1450, y2=1492, x0=20, x1=1316, skew=40)
 CUBES = [("inf_hub", "IBM Software Hub", "installs, upgrades services"), ("inf_ocp", "Red Hat OpenShift", "containers, operators"),
          ("inf_cpu", "Compute nodes", "pipelines, engines, apps"), ("inf_gpu", "GPU nodes", "NVIDIA, AMD, Intel Gaudi"),
-         ("inf_sto", "Storage", "object, file, block"), ("inf_net", "Network, identity", "egress rules, sign-on")]
+         ("inf_sto", "Storage", "Fusion, Storage Ceph"), ("inf_net", "Network, identity", "egress rules, sign-on")]
 for i, (k, t, s) in enumerate(CUBES):
     cx = 128 + 216 * i
     N[k] = dict(x=cx - 100, y=1356, w=200, h=94, t=t, s=s, k="cube", p="p_infra", c=False, cx=cx)
 N["p_infra"] = dict(x=20, y=1350, w=1336, h=142, t="Red Hat OpenShift infrastructure", s="", k="slab", p=None, c=True)
-SLAB_NOTE = "The same stack runs on premises, on IBM Cloud, AWS or Azure, or disconnected with a mirror registry. SaaS editions of the watsonx services run on IBM Cloud and AWS."
+SLAB_NOTE = "The same stack runs on premises, on IBM Cloud, AWS or Azure, or disconnected with a mirror registry. IBM Sovereign Core adds a customer-operated control plane for sovereign environments."
 
 CYL = {"wx_ice", "wx_obj", "wx_milvus", "cf_kafka", "mdm_ent", "wx_zones", "wx_gold"}
 
