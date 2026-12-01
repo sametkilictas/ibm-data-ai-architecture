@@ -193,3 +193,27 @@ BLEND_RULES = [
     "A scheduled reconciliation between paths that should agree, such as stream totals and lakehouse totals.",
     "Lineage from every pipeline into watsonx.data intelligence, so an auditor sees each route.",
 ]
+
+# Which board parts each option stands for, so recorded decisions can redraw the board.
+DMAP = {
+    "back-1": {"Analysts and BI": ["pe_bi"], "Data scientists": ["pe_ds"], "Partners and regulators": ["pe_share"], "AI agents": ["or_agents"],
+               "Applications": ["pe_biz", "pe_int"], "Automated actions": ["pe_act"]},
+    "back-2": {"Seconds": ["cf_conn", "cf_kafka", "cf_flink"], "Minutes": ["in_rep", "cf_dg"], "Hours or daily": ["in_batch"]},
+    "back-3": {"SQL for analytics": ["wx_presto", "wx_spark"], "Data products": ["di_dph"], "Agent tools over MCP": ["or_mcp", "di_mcp"],
+               "Search and retrieval": ["wx_milvus", "wx_os"], "APIs and live state": ["cf_rtce", "pe_int"]},
+    "back-4": {"Query in place": ["src_legacy"], "Bring it in": ["in_rep", "in_batch"], "Read with zero copy": ["wx_ext"]},
+    "back-5": {"Lakehouse tables": ["wx_ice", "wx_obj", "wx_meta"], "Warehouse": ["wx_db2"], "Operational store": ["wx_os"], "Event log": ["cf_kafka"],
+               "Vector and search": ["wx_milvus", "wx_os"], "Content repository": ["p_cc"], "Master data": ["mdm_match", "mdm_ent"]},
+    "back-6": {"Raw": ["wx_zones"], "Refined": ["wx_zones", "mdm_match"], "Curated": ["wx_gold", "di_dph"]},
+    "back-7": {"Batch ETL and ELT": ["in_batch"], "Replicate changes": ["in_rep", "cf_dg"], "Stream events": ["in_stream", "cf_conn", "cf_flink"],
+               "Prepare documents": ["in_udi"]},
+    "back-8": {"Existing platforms": ["src_legacy"], "Partner and open data": ["src_partner"], "Business apps": ["src_crm"], "Core systems": ["src_db", "src_z"],
+               "Events and devices": ["src_evt"], "Documents": ["p_cc"]},
+    "trust-1": {"Catalog and meaning": ["di_cat"], "Quality": ["di_dq"], "Lineage": ["di_lin"], "Protection at use": ["di_dpr"]},
+    "trust-2": {"Secrets": ["b_vault"], "Data protection": ["di_dpr", "b_guard"], "Network": ["inf_net"], "Code": ["b_sc"]},
+    "trust-3": {"Red Hat OpenShift AI": ["ai_reg", "ai_serve", "ai_wb"], "Third-party models": ["m_3p"], "Inventory and evaluation": ["gv_inv", "gv_eval", "gv_risk"],
+                "Run-time control": ["or_cp", "or_guard", "gv_guard"]},
+    "trust-4": {"IBM Bob": ["b_bob"], "Agentic pipelines": ["in_obs"], "Secure Coder": ["b_sc"]},
+    "trust-5": {"Self-managed on OpenShift": ["inf_hub", "inf_ocp", "inf_cpu", "inf_sto"], "Disconnected": ["inf_net"], "GPU nodes": ["inf_gpu"],
+                "SaaS or bring your own cloud": []},
+}

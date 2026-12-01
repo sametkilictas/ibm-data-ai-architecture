@@ -111,7 +111,7 @@ for k, v in A.INFO.items():
     if k in N: info[k] = [v[0], v[1], v[2], v[3]]
 info.update({k: list(v) for k, v in C.INFO2.items()})
 steps = [dict(id=s["id"], mode=s["mode"], t=s["title"], p=s["plain"], o=[[n, w, chips(c)] for n, w, c in s["opts"]], r=s["rule"], a=s["avoid"], q=s["ask"], d=s["detail"],
-              draw=s["draw"], hl=s["hl"], arch=s["arch"], src=[[SRC[k][0], SRC[k][1]] for k in dict.fromkeys(s["src"])], co=s["co"], why=s["why"], cmp=s["cmp"], then=s["then"]) for s in STEPS]
+              draw=s["draw"], hl=s["hl"], arch=s["arch"], src=[[SRC[k][0], SRC[k][1]] for k in dict.fromkeys(s["src"])], co=s["co"], why=s["why"], cmp=s["cmp"], then=s["then"], dm=C.DMAP[s["id"]]) for s in STEPS]
 inds = [dict(id=I["id"], name=I["name"], c=I["c"], s=I["s"], ex=I["ex"], arch=I["arch"], walk=[dict(t=t, x=x, p=p) for t, x, p in I["walk"]]) for I in C.INDUSTRIES]
 jour = [dict(id=j["id"], name=j["name"], fits=j["fits"], ph=j["phases"], lit=j["lit"], defer=j["defer"], sig=j["signal"], watch=j["watch"], src=[[SRC[k][0], SRC[k][1]] for k in dict.fromkeys(j["src"])]) for j in C.JOURNEYS]
 box_d = {k: [n["x"], n["y"], n["w"], n["h"], n["t"], n.get("s") or "", n["k"], n["p"], 1 if n["c"] else 0] for k, n in N.items()}
@@ -234,7 +234,7 @@ page = f"""<!DOCTYPE html>
 <div class="wb"><div class="cwrap"><div class="cv" id="cv">{board()}</div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Details"></div>
 <div class="tools"><ul class="legend">{legend}</ul>
-<div class="zoom"><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zfoc" type="button">This step</button><button class="btn" id="zfit" type="button">Whole board</button></div></div>
+<div class="zoom"><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zfoc" type="button">This step</button><button class="btn" id="zfit" type="button">Whole board</button><button class="btn" id="decview" type="button" aria-pressed="true" hidden>Decisions on board</button></div></div>
 <p class="hint">Drag to move around. Click a box for details, or a numbered pin to open its decision guide. Arrow keys step through.</p></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
 <div class="pbar" id="pbar"><button class="btn" type="button" id="pprev">Back</button><p class="plab" id="plab" aria-live="polite"></p>

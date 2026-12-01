@@ -144,17 +144,23 @@ const srcs=l=>l.length?`<p class="srcs">Sources: ${l.map(s=>`<a href="${esc(s[1]
 const archQ=()=>V.depth==='exec'?'?depth=exec':'';
 const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}${archQ()}#trace-${esc(h)}">${esc(txt)}</a>`;
 /* session record: what the room decided at each decision point */
-const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d){if(!Array.isArray(r.f))r.f=[];return r}}catch(e){}return{t:'',date:'',d:{},f:[]}})();
+const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d){if(!Array.isArray(r.f))r.f=[];Object.values(r.d).forEach(x=>{if(!x.sel){x.sel={};if(x.o&&x.o!=='Something else')x.sel[x.o]='now'}delete x.o});return r}}catch(e){}return{t:'',date:'',d:{},f:[]}})();
 const FRESH=['Seconds','Minutes','Hours','Days'];
 function recSave(){try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}}
-function recHTML(st){const r=REC.d[st.id]||{},opts=st.o.map(o=>o[0]);
-  return `<details class="rec"${r.o||r.n?' open':''}><summary>Record the room's decision${r.o?`: <b>${esc(r.o)}</b>`:''}</summary>`+
-  `<label class="rl">Decision<select id="reco" data-step="${esc(st.id)}"><option value="">Not decided yet</option>${opts.map(o=>`<option${r.o===o?' selected':''}>${esc(o)}</option>`).join('')}<option${r.o==='Something else'?' selected':''}>Something else</option></select></label>`+
+function recSum(r){const now=[],later=[];Object.entries((r&&r.sel)||{}).forEach(([k,v])=>{(v==='now'?now:later).push(k)});return{now,later}}
+function recLabel(r){const {now,later}=recSum(r);return now.length||later.length?`: <b>${now.length} now${later.length?`, ${later.length} later`:''}</b>`:''}
+const ST_NEXT={'':'now',now:'later',later:''},ST_TXT={'':'',now:'Now',later:'Later'};
+function recHTML(st){const r=REC.d[st.id]||{},sel=r.sel||{};const any=Object.keys(sel).length||r.n;
+  return `<details class="rec"${any?' open':''}><summary>Record the room's decision<span class="rsum">${recLabel(r)}</span></summary>`+
+  `<p class="rhelp">Several can apply. Tap once for now, twice for later, again to clear. The board redraws to match.</p>`+
+  `<div class="ropts" role="group" aria-label="Options for: ${esc(st.t)}">${st.o.map(o=>{const v=sel[o[0]]||'';return `<button type="button" class="ropt${v?' '+v:''}" data-step="${esc(st.id)}" data-opt="${esc(o[0])}" aria-label="${esc(o[0])}: ${v?ST_TXT[v]:'not chosen'}">${esc(o[0])}<span class="rst">${ST_TXT[v]}</span></button>`}).join('')}</div>`+
   `<label class="rl">Notes<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
   (st.id==='back-7'?`<p class="rl">This decision is made per flow. List each source, consumer and pattern in the flow sheet.</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet</button> `:'')+
   `<button class="linkbtn" type="button" data-recopen>See the whole session record</button></details>`}
-document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='reco'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.o=t.value;recSave();
-  const s=t.closest('details').querySelector('summary');if(s)s.innerHTML=`Record the room's decision${t.value?`: <b>${esc(t.value)}</b>`:''}`}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('.ropt');if(!b)return;const id=b.dataset.step,o=b.dataset.opt,r=REC.d[id]||(REC.d[id]={});r.sel=r.sel||{};
+  const v=ST_NEXT[r.sel[o]||''];if(v)r.sel[o]=v;else delete r.sel[o];recSave();
+  b.className='ropt'+(v?' '+v:'');b.querySelector('.rst').textContent=ST_TXT[v];b.setAttribute('aria-label',`${o}: ${v?ST_TXT[v]:'not chosen'}`);
+  const sm=b.closest('details').querySelector('.rsum');if(sm)sm.innerHTML=recLabel(r);decOn=true;applyDecisions()});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave()}
   if(t.id==='rect'){REC.t=t.value;recSave()}if(t.id==='recd'){REC.date=t.value;recSave()}});
 document.addEventListener('click',ev=>{const o=ev.target.closest('[data-recopen]');if(o)openRecord(o.dataset.recopen==='flows')});
@@ -169,17 +175,17 @@ function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id)
   return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
 function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any';
   let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nOpen this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.\n`;
-  D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};md+=`\n## ${i+1}. ${s.t}\n\n- Decision: ${r.o||'Not decided yet'}\n`+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
+  D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};const {now,later}=recSum(r);md+=`\n## ${i+1}. ${s.t}\n\n- Now: ${now.length?now.join(', '):'Not decided yet'}\n`+(later.length?`- Later: ${later.join(', ')}\n`:'')+``+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
   const fl=REC.f.filter(r=>r.s||r.c||r.p);if(fl.length){md+=`\n## Flow sheet\n\n| Source | Consumer | Pattern | Freshness | Owner |\n| --- | --- | --- | --- | --- |\n`+fl.map(r=>`| ${[r.s,r.c,r.p,r.fr,r.o].map(x=>(x||'').replace(/\|/g,'/')).join(' | ')} |`).join('\n')+'\n'}
   return md}
 function saveText(name,text,mime){if(window.__viewerSave){window.__viewerSave(name,text).catch(()=>{});return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
-function openRecord(toFlows){const n=Object.values(REC.d).filter(r=>r.o).length;
+function openRecord(toFlows){const n=Object.values(REC.d).filter(r=>r.sel&&Object.keys(r.sel).length).length;
   showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Session record</h3>
   <p class="why">What the room decided at each decision point. It stays in this browser only; download it to keep or share it.</p>
   <p class="reclink">Link to this view: <a href="${esc(viewURL(D.steps[0].id))}" target="_blank" rel="noopener">${esc(viewURL(D.steps[0].id))}</a></p>
   <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
-  <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button><span class="${r.o?'rd':'rnd'}">${esc(r.o||'Not decided yet')}</span>${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
+  <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button>${(()=>{const {now,later}=recSum(r);return now.length||later.length?`<span class="rd">${now.length?'Now: '+esc(now.join(', ')):''}${now.length&&later.length?'<br>':''}${later.length?'Later: '+esc(later.join(', ')):''}</span>`:'<span class="rnd">Not decided yet</span>'})()}${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
   <h4 id="flowsh">Flow sheet</h4><p class="rl">One row per flow: a source, a consumer and how fresh that consumer needs the data. One source can have several rows, one per consumer.</p>${flowLists()}
   <div class="flows"><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th><th></th></tr></thead><tbody id="flowbody">${flowRows()}</tbody></table></div><button class="btn" type="button" id="flowadd">Add a flow</button>
   <div class="row"><button class="btn" type="button" id="recclr">Clear the record</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn pri" type="button" id="recdl">Download (Markdown)</button></div><p class="copied" id="recmsg" aria-live="polite"></p>`);
@@ -191,7 +197,7 @@ function openRecord(toFlows){const n=Object.values(REC.d).filter(r=>r.o).length;
   $('#recdl').onclick=()=>{saveText(`architecture-decisions-${(REC.date||today())}.md`,recMD(),'text/markdown');msg('Download started.')};
   $('#reccp').onclick=()=>{const t=recMD();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Copied.'),()=>msg('Copy is blocked here. Use Download instead.'))};
   $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
-    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Decision:</b> ${esc(r.o||'Not decided yet')}</p>${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
+    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
     dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
   let armed=false;$('#recclr').onclick=()=>{if(!armed){armed=true;$('#recclr').textContent='Click again to clear';return}REC={t:'',date:'',d:{},f:[]};recSave();dlg.close();render(false)}}
 /* where are you now: a short check that opens the matching path */
@@ -212,6 +218,15 @@ function openCheck(){showDlg(`<p class="kick">About one minute</p><h3 id="dlgt" 
     const k=D.journeys.findIndex(x=>x.id===jid),J=D.journeys[k],runName=window.RUN?RUN.modes.find(m=>m[0]===run)[1]:run;
     $('#chkres').innerHTML=`<div class="chkout"><p class="kick">Start here</p><h4>${esc(J.name)}</h4><p>${esc(J.fits)}</p><p><b>Deployment view:</b> ${esc(runName)}.</p></div>`;
     const go=$('#chkgo');go.textContent='Open this path';go.onclick=()=>{dlg.close();if(window.RUN)RUN.set(run);mode=3;idx=k;render(true,true)}}}
+/* decided view: what the room chose redraws the board */
+let decOn=true;
+function decStates(){const st={},touched={};D.steps.forEach(s=>{const sel=(REC.d[s.id]||{}).sel||{};const has=Object.keys(sel).length>0;
+    Object.entries(s.dm||{}).forEach(([o,ids])=>ids.forEach(k=>{const v=sel[o];if(has)touched[k]=1;if(v==='now')st[k]='now';else if(v==='later'&&st[k]!=='now')st[k]='later'}))});
+  Object.keys(touched).forEach(k=>{if(!st[k])st[k]='out'});return st}
+function applyDecisions(){const st=decStates(),any=Object.keys(st).length>0,btn=$('#decview');if(btn){btn.hidden=!any;btn.setAttribute('aria-pressed',String(decOn))}
+  $$('#cam .b').forEach(g=>{const v=decOn?st[g.dataset.k]:null;g.classList.toggle('dnow',v==='now');g.classList.toggle('dlater',v==='later');g.classList.toggle('dout',v==='out')});
+  let k=$('#deckey');const lg=document.querySelector('ul.legend')||document.querySelector('ul.legend2');if(decOn&&any&&lg){if(!k){k=document.createElement('div');k.id='deckey';lg.parentNode.insertBefore(k,lg.nextSibling)}
+    k.innerHTML='<span class="rk"><i class="dk-now"></i>Chosen now</span><span class="rk"><i class="dk-later"></i>Later</span><span class="rk"><i class="dk-out"></i>Not chosen</span><span class="rk dk-note">From the session record</span>'}else if(k)k.remove()}
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
   const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}`;
   let h=`<p class="kick">${kick}</p>`;
@@ -270,7 +285,7 @@ function render(anim=true,focusCard=false){
   card.innerHTML=cardHTML();$('#cprev').onclick=prev;$('#cnext').onclick=next;
   const og=$('#openguide');if(og)og.onclick=()=>openGuide(gIdx());
   $$('.pbtn').forEach(b=>b.onclick=()=>{idx=+b.dataset.j;render(true,true)});
-  hidePop();renderCallouts();runDot();requestAnimationFrame(()=>focusCam(anim));
+  hidePop();renderCallouts();runDot();applyDecisions();requestAnimationFrame(()=>focusCam(anim));
   const h=mode===0?`#back-${idx+1}`:mode===1?`#trust-${idx+1}`:mode===2?`#forward-${D.inds[ind].id}-${idx+1}`:`#path-${list[idx].id}`;
   if(location.hash!==h)history.replaceState(null,'',h);
   if(focusCard){card.scrollTop=0;const t=$('#ctitle');if(t&&!wb.classList.contains('present'))t.focus({preventScroll:true})}}
@@ -326,6 +341,7 @@ function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,parts:null
     if(!partOk(mode)||!okStep(mode,idx))[mode,idx]=firstAllowed();dlg.close();render(true,true)};
   upd()}
 $('#setup').onclick=openSetup;
+{const dv=$('#decview');if(dv)dv.onclick=()=>{decOn=!decOn;applyDecisions()}}
 {const r=$('#record');if(r)r.onclick=openRecord;const c=$('#startchk');if(c)c.onclick=openCheck}
 addEventListener('runchange',()=>render(false));
 {const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}

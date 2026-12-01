@@ -241,3 +241,19 @@ ul.rules{margin:0 0 12px;padding-left:20px;max-width:900px}ul.rules li{margin:0 
 .flows td{padding:4px 4px;vertical-align:top}.flows input,.flows select{font:inherit;font-size:14px;width:100%;min-height:36px;padding:4px 6px;border:1px solid #8d8d8d;background:var(--s0);color:var(--ink)}
 .flows .fx{min-width:36px;min-height:36px;border:0;background:none;color:var(--ink2);font-size:20px;cursor:pointer}
 #recprint table{border-collapse:collapse;width:100%;font-size:11px}#recprint th,#recprint td{border:1px solid #c6c6c6;padding:4px;text-align:left}
+
+.rsum b{font-weight:600}
+.rhelp{font-size:13px;color:var(--ink2);margin:6px 0 8px}
+.ropts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.ropt{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid #8d8d8d;background:var(--s0);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left}
+.ropt:hover{border-color:#0f62fe}.ropt .rst{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.ropt .rst:empty{display:none}
+.ropt.now{background:#defbe6;border-color:#198038;color:#0e6027}.ropt.later{border-style:dashed;border-color:#6f6f6f;background:var(--l1)}
+html[data-theme=dark] .ropt.now{background:#044317;border-color:#42be65;color:#a7f0ba}
+#cam .b.dnow .bx,#cam .b.dnow>rect.bx{stroke:#198038!important;stroke-width:3px!important}#cam .b.dnow .bx{fill:#defbe6}
+html[data-theme=dark] #cam .b.dnow .bx{stroke:#42be65!important;fill:#044317}
+#cam .b.on.dlater:not(.dim){opacity:.75}#cam .b.dlater .bx{stroke-dasharray:6 4!important;stroke:#6f6f6f!important;stroke-width:2px!important}
+#cam .b.on.dout{opacity:.22}
+#deckey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:6px 0 0}#deckey .rk{display:inline-flex;align-items:center;gap:6px}
+#deckey i{display:inline-block;width:26px;height:14px}.dk-now{border:3px solid #198038;background:#defbe6}.dk-later{border:2px dashed #6f6f6f}.dk-out{border:1px solid #c6c6c6;opacity:.35;background:var(--s1)}
+.dk-note{font-style:italic}
+#decview[aria-pressed=true]{background:#defbe6;border-color:#198038}html[data-theme=dark] #decview[aria-pressed=true]{background:#044317}
