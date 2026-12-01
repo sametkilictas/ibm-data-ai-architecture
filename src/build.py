@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Builds index.html: interactive IBM data and AI reference architecture."""
+import sys as _sys
+WB_HREF = _sys.argv[1] if len(_sys.argv) > 1 else "whiteboarding.html"
 import html, json, pathlib
 from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
 from industries import INDUSTRIES, R as REGSRC
@@ -334,12 +336,12 @@ page = f"""<!DOCTYPE html>
 <style>{CSS}{SCR_CSS}</style>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
 </head><body>
-<header class="top"><div class="wrap tb"><span><b>IBM</b> data and AI platform</span><span>Interactive reference architecture</span></div></header>
+<header class="top"><div class="wrap tb"><span><b>IBM</b> data and AI platform</span><span>Interactive reference architecture · <a href="{WB_HREF}">Architecture whiteboarding</a></span></div></header>
 
 <section class="band hero"><div class="wrap hg"><div>
 <h1>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
-<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a><a href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">

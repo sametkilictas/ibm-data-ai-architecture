@@ -2,7 +2,9 @@
 
 An interactive architecture page. It shows how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it.
 
-Live page: https://sametkilictas.github.io/ibm-data-ai-architecture/
+Live pages:
+- Architecture: https://sametkilictas.github.io/ibm-data-ai-architecture/
+- Whiteboarding: https://sametkilictas.github.io/ibm-data-ai-architecture/whiteboarding.html
 
 ## What you can do on the page
 
@@ -11,6 +13,17 @@ Live page: https://sametkilictas.github.io/ibm-data-ai-architecture/
 - Pick a use case and follow its guided tour step by step.
 - Switch the industry reading: banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - Open a regulation card to highlight the parts of the architecture it affects.
+
+## Architecture whiteboarding
+
+`whiteboarding.html` draws the same architecture backwards, starting from the people and systems that use data:
+
+1. **Work back:** eight decisions from consumers to sources, each with options, when to choose them, the IBM product, the mistake to avoid and a question to ask the room.
+2. **Add trust:** data intelligence, security, AI governance, build with IBM Bob, and where to run.
+3. **Walk forward:** one record crosses the board end to end, in each industry reading.
+4. **Choose a path:** start small, start big, modernize an existing estate, or sovereign and regulated, each with its first 90 days.
+
+It also holds an integration pattern catalogue, a repository chooser and a guide for running it as a live session. Each step links into the matching tour on the architecture page.
 
 ## Sources
 
@@ -35,5 +48,7 @@ python3 src/build.py
 | `src/screens.py` | Illustrative screens per connection |
 | `src/tour3.js` | Page behaviour: hover, pan and zoom, tours, industry switch |
 | `src/build.py` | Assembles `index.html` |
+| `src/whiteboarding/wb_content.py` | Whiteboarding steps, industry walks, paths, patterns, repositories and sources |
+| `src/whiteboarding/wb_build.py` | Assembles `whiteboarding.html`: `python3 src/whiteboarding/wb_build.py index.html "" whiteboarding.html` |
 
 Personal project by Samet Kilictas. Not an official IBM publication.
