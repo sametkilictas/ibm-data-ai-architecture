@@ -7,8 +7,20 @@ const NS='http://www.w3.org/2000/svg';
 const MODES=[{name:'Work back',part:'Part 1'},{name:'Add trust',part:'Part 2'},{name:'Walk forward',part:'Part 3'},{name:'Choose a path',part:'Part 4'}];
 const NB=D.steps.filter(s=>s.mode==='back').length;
 let mode=0,idx=0,ind=0;
+const PARTS=['back','trust','forward','path'];
+function readView(){const Q=new URLSearchParams(location.search),L=k=>{const v=Q.get(k);return v?v.split(',').map(x=>x.trim()).filter(Boolean):null};
+  const st=L('steps');return{inds:L('ind'),parts:L('parts'),steps:st?st.map(Number).filter(n=>n>=1&&n<=D.steps.length):null,depth:Q.get('depth')==='exec'?'exec':'arch'}}
+let V=readView(),filterOn=!!(V.inds||V.parts||V.steps);
+const okInd=i=>!filterOn||!V.inds||V.inds.includes(D.inds[i].id);
+const okPart=m=>!filterOn||!V.parts||V.parts.includes(PARTS[m]);
+const okStep=(m,i)=>m>1||!filterOn||!V.steps||V.steps.includes((m===0?i:D.steps.filter(s=>s.mode==='back').length+i)+1);
 const stepsOf=m=>m===0?D.steps.filter(s=>s.mode==='back'):m===1?D.steps.filter(s=>s.mode==='trust'):m===2?D.inds[ind].walk:D.journeys;
 const gIdx=()=>mode===0?idx:mode===1?NB+idx:-1;
+const visIdx=m=>{const l=stepsOf(m),r=[];for(let i=0;i<l.length;i++)if(okStep(m,i))r.push(i);return r};
+const partOk=m=>okPart(m)&&visIdx(m).length>0;
+function nextPos(){const v=visIdx(mode),after=v.filter(i=>i>idx);if(after.length)return[mode,after[0]];for(let m=mode+1;m<4;m++)if(partOk(m))return[m,visIdx(m)[0]];return null}
+function prevPos(){const v=visIdx(mode),before=v.filter(i=>i<idx);if(before.length)return[mode,before[before.length-1]];for(let m=mode-1;m>=0;m--)if(partOk(m)){const w=visIdx(m);return[m,w[w.length-1]]}return null}
+function firstAllowed(){for(let m=0;m<4;m++)if(partOk(m))return[m,visIdx(m)[0]];return[0,0]}
 const cv=$('#cv'),cam=$('#cam'),svg=$('#svg'),card=$('#card'),pop=$('#pop'),dlg=$('#dlg'),wb=$('#wb');
 
 /* what is drawn */
@@ -129,11 +141,18 @@ $('#howto').onclick=openHow;
 
 /* card */
 const srcs=l=>l.length?`<p class="srcs">Sources: ${l.map(s=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join('')}</p>`:'';
-const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}#trace-${esc(h)}">${esc(txt)}</a>`;
+const archQ=()=>V.depth==='exec'?'?depth=exec':'';
+const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}${archQ()}#trace-${esc(h)}">${esc(txt)}</a>`;
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
-  const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${idx+1} of ${list.length}`;
+  const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}`;
   let h=`<p class="kick">${kick}</p>`;
-  if(mode<2){const ex=I.ex[st.id],gi=gIdx();
+  if(mode<2&&V.depth==='exec'){const ex=I.ex[st.id],gi=gIdx();
+    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.why)}</p>`+
+      `<p class="optnames"><b>Options:</b> ${st.o.map(o=>esc(o[0])).join(', ')}</p>`+
+      `<p class="rule"><b>Decide.</b> ${esc(st.r)}</p><h4 class="subh">What follows</h4><ul class="follows">${st.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
+      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+
+      `<button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Compare the options side by side</button>`;
+  }else if(mode<2){const ex=I.ex[st.id],gi=gIdx();
     h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Open the decision guide: compare the options and what each one leads to</button>`+
       `<p class="plain">${esc(st.p)}</p><div class="opts">`+
       st.o.map(o=>`<div class="opt"><b>${esc(o[0])}</b><span>${esc(o[1])}</span>${o[2].length?`<span class="pcs">${o[2].map(c=>`<a class="pc" href="${esc(c[1])}">${esc(c[0])}</a>`).join('')}</span>`:''}</div>`).join('')+'</div>'+
@@ -149,11 +168,20 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
       `<h3 id="ctitle" tabindex="-1">${esc(st.name)}</h3><p class="plain"><b>Fits when.</b> ${esc(st.fits)}</p>`+
       `<ol class="phases">${st.ph.map(p=>`<li><b>${esc(p[0])}</b><ul>${p[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ol>`+
       `<p class="rule"><b>Defer.</b> ${esc(st.defer)}</p><p class="rule"><b>Move on when.</b> ${esc(st.sig)}</p><p class="avoid"><b>Watch for.</b> ${esc(st.watch)}</p>`+
-      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}#reading-government">See the UAE and GCC regulation cards</a>`:'');
+      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}${archQ()}#reading-government">See the UAE and GCC regulation cards</a>`:'');
   }
-  const last=mode===3&&idx===list.length-1,first=mode===0&&idx===0,nxt=idx<list.length-1?'Next':mode<3?`Next: ${MODES[mode+1].name}`:'Next';
+  const np=nextPos(),last=!np,first=!prevPos(),nxt=!np?'Next':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
   return h+`<div class="cnav"><button class="btn" type="button" id="cprev" ${first?'disabled':''}>Back</button><button class="btn pri" type="button" id="cnext" ${last?'disabled':''}>${nxt}</button></div>`}
 
+function posOf(){const v=visIdx(mode);let k=v.indexOf(idx);if(k<0){const w=[...v,idx].sort((a,b)=>a-b);return[w.indexOf(idx)+1,w.length]}return[k+1,v.length]}
+function updateBars(){const st=stepsOf(mode)[idx],I=D.inds[ind],M=MODES[mode],[k,n]=posOf();
+  $('#vsumt').textContent=`${I.name} · ${M.name} · ${mode===3?'Path':'Step'} ${k} of ${n}${V.depth==='exec'?' · Executive view':''}`;
+  $('#plab').innerHTML=`<b>${esc(M.name)}</b> · ${k} of ${n} · ${esc(st.t||st.name)}`;
+  const pp=prevPos(),np=nextPos();$('#pprev').disabled=!pp;$('#pnext').disabled=!np;$('#pnext').textContent=!np||np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
+  const f=$('#filt');f.hidden=!filterOn;if(filterOn){const bits=[];if(V.inds)bits.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.parts)bits.push(`${V.parts.length} of 4 parts`);if(V.steps)bits.push(`${V.steps.length} of ${D.steps.length} decision points`);
+    $('#filtt').textContent=`Starting view from your link: ${bits.join(', ')}.`}
+  $$('.db').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===V.depth));document.body.classList.toggle('exec',V.depth==='exec');
+  $$('a.archl').forEach(x=>x.setAttribute('href',D.arch+archQ()))}
 function render(anim=true,focusCard=false){
   const list=stepsOf(mode);idx=Math.max(0,Math.min(idx,list.length-1));
   const drawn=drawnSet(),foc=new Set(focusList()),cd=curDraw();
@@ -162,9 +190,12 @@ function render(anim=true,focusCard=false){
     el.classList.toggle('on',on);const hl=on&&!isE&&foc.has(k);el.classList.toggle('hl',hl);el.classList.toggle('cur',on&&isE&&cd.has(k));
     let dim=on&&!hl;if(isE)dim=on&&!cd.has(k);if(k==='fresh')dim=false;if(isC&&mode<2)dim=on&&![...foc].some(f=>{let p=D.box[f]&&D.box[f][7];while(p){if(p===k)return true;p=D.box[p][7]}return false});
     el.classList.toggle('dim',dim)});
-  const gi=gIdx();$$('.pin').forEach(p=>{const i=+p.dataset.i;p.classList.toggle('on',mode>=2||i<=gi);p.classList.toggle('cur',i===gi)});
-  $$('.tab').forEach((t,i)=>t.setAttribute('aria-pressed',i===mode));
-  $('#dots').innerHTML=list.map((s,i)=>`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${i+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`).join('');
+  const gi=gIdx();$$('.pin').forEach(p=>{const i=+p.dataset.i,m=i<NB?0:1,ii=i<NB?i:i-NB;p.classList.toggle('on',(mode>=2||i<=gi)&&okStep(m,ii));p.classList.toggle('cur',i===gi)});
+  $$('.tab:not(.db)').forEach((t,i)=>{t.setAttribute('aria-pressed',i===mode);t.hidden=!partOk(i)&&i!==mode});
+  $$('.ib').forEach((b,i)=>{b.hidden=!okInd(i)&&i!==ind});
+  const vis=visIdx(mode),vn=vis.includes(idx)?vis:[...vis,idx].sort((a,b)=>a-b);
+  $('#dots').innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('');
+  updateBars();
   card.innerHTML=cardHTML();$('#cprev').onclick=prev;$('#cnext').onclick=next;
   const og=$('#openguide');if(og)og.onclick=()=>openGuide(gIdx());
   $$('.pbtn').forEach(b=>b.onclick=()=>{idx=+b.dataset.j;render(true,true)});
@@ -172,11 +203,59 @@ function render(anim=true,focusCard=false){
   const h=mode===0?`#back-${idx+1}`:mode===1?`#trust-${idx+1}`:mode===2?`#forward-${D.inds[ind].id}-${idx+1}`:`#path-${list[idx].id}`;
   if(location.hash!==h)history.replaceState(null,'',h);
   if(focusCard){card.scrollTop=0;const t=$('#ctitle');if(t&&!wb.classList.contains('present'))t.focus({preventScroll:true})}}
-function next(){const list=stepsOf(mode);if(idx<list.length-1)idx++;else if(mode<3){mode++;idx=0}else return;render(true,true)}
-function prev(){if(idx>0)idx--;else if(mode>0){mode--;idx=stepsOf(mode).length-1}else return;render(true,true)}
-$$('.tab').forEach((t,i)=>t.onclick=()=>{mode=i;idx=0;render(true,true)});
+function next(){const p=nextPos();if(!p)return;[mode,idx]=p;render(true,true)}
+function prev(){const p=prevPos();if(!p)return;[mode,idx]=p;render(true,true)}
+$$('.tab').forEach((t,i)=>t.onclick=()=>{mode=i;const v=visIdx(i);idx=v.length?v[0]:0;render(true,true)});
 $('#dots').addEventListener('click',ev=>{const b=ev.target.closest('.dot');if(b){idx=+b.dataset.i;render(true,true)}});
 $$('.ib').forEach((b,i)=>b.onclick=()=>{ind=i;applyInd();render(true)});
+$('#pprev').onclick=prev;$('#pnext').onclick=next;
+$('#pzin').onclick=()=>zoomBy(1.25);$('#pzout').onclick=()=>zoomBy(0.8);$('#pzfit').onclick=()=>camTo([0,0,D.W,D.H],true,12);
+$('#pkey').onclick=()=>{const kp=$('#keypop'),o=kp.hidden;kp.hidden=!o;$('#pkey').setAttribute('aria-expanded',o)};
+const vs=$('#vsum'),pick=$('#pick');vs.onclick=()=>{const o=pick.hidden;pick.hidden=!o;vs.setAttribute('aria-expanded',o)};
+(()=>{const row=document.createElement('div');row.className='ctl';row.innerHTML='<span class="il" id="depl">Depth</span><div class="tabs" role="group" aria-labelledby="depl"><button class="tab db" type="button" data-d="exec">Executive</button><button class="tab db" type="button" data-d="arch">Architect</button></div>';
+  pick.insertBefore(row,$('#filt'));row.querySelectorAll('.db').forEach(b=>b.onclick=()=>{V.depth=b.dataset.d;render(false)})})();
+$('#showall').onclick=()=>{filterOn=false;render(false)};
+
+/* session setup */
+const PRE=[{id:'exec',n:'Executive briefing',d:'About 15 minutes: the key decisions and where to start.',v:()=>({inds:null,parts:['back','forward','path'],steps:[1,2,3,5,7],depth:'exec'})},
+  {id:'deep',n:'Architecture deep dive',d:'Every part and decision, in full detail.',v:()=>({inds:null,parts:null,steps:null,depth:'arch'})},
+  {id:'ind',n:'Industry workshop',d:'The current industry only, every part.',v:()=>({inds:[D.inds[ind].id],parts:null,steps:null,depth:'arch'})},
+  {id:'sov',n:'Sovereign and regulated',d:'Location, security and model decisions for regulated sectors.',v:()=>({inds:['government','health','banking'],parts:['back','trust','path'],steps:[4,7,8,9,10,11,13],depth:'arch'})}];
+const baseUrl=()=>location.href.split(/[?#]/)[0];
+function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.parts&&v.parts.length<4)p.set('parts',v.parts.join(','));
+  if(v.steps&&v.steps.length<D.steps.length)p.set('steps',v.steps.join(','));if(v.depth==='exec')p.set('depth','exec');const q=p.toString().replace(/%2C/g,',');return baseUrl()+(q?'?'+q:'')}
+function openSetup(){const cur=filterOn?V:{inds:null,parts:null,steps:null,depth:V.depth};
+  const chk=(name,val,on,label,sub)=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(val)}" ${on?'checked':''}><span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
+  const stepChk=(s,i)=>chk('steps',i+1,!cur.steps||cur.steps.includes(i+1),`${i+1}. ${s.t}`);
+  showDlg(`<p class="kick">Tailor the page to this audience</p><h3 id="dlgt" tabindex="-1">Set up this session</h3>
+  <p class="why">Choose what this audience sees first. The link only sets the starting view: anyone can still open everything else.</p>
+  <h4>Start from a preset</h4><div class="presets">${PRE.map(p=>`<button type="button" class="preset" data-p="${p.id}" aria-pressed="false"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>
+  <h4>Industries</h4><div class="setgrid">${D.inds.map(I=>chk('ind',I.id,!cur.inds||cur.inds.includes(I.id),I.name)).join('')}</div>
+  <h4>Parts</h4><div class="setgrid">${MODES.map((M,m)=>chk('parts',PARTS[m],!cur.parts||cur.parts.includes(PARTS[m]),`${m+1}. ${M.name}`)).join('')}</div>
+  <h4>Decision points</h4><p class="subh">Part 1: Work back</p><div class="setgrid">${D.steps.slice(0,NB).map(stepChk).join('')}</div>
+  <p class="subh">Part 2: Add trust</p><div class="setgrid">${D.steps.slice(NB).map((s,i)=>stepChk(s,i+NB)).join('')}</div>
+  <h4>Depth</h4><div class="setgrid"><label class="chk"><input type="radio" name="depth" value="exec" ${cur.depth==='exec'?'checked':''}><span>Executive<small>Decisions, why they matter and what follows</small></span></label><label class="chk"><input type="radio" name="depth" value="arch" ${cur.depth!=='exec'?'checked':''}><span>Architect<small>Everything, with products and sources</small></span></label></div>
+  <h4>Link for this audience</h4><div class="linkrow"><input type="text" id="slink" readonly aria-label="Link for this audience"><button class="btn" type="button" id="scopy">Copy link</button></div><p class="copied" id="scmsg" aria-live="polite"></p>
+  <div class="row"><button class="btn" type="button" id="dok">Cancel</button><button class="btn pri" type="button" id="sapply">Apply to this page</button></div>`);
+  const box=$('#dlgin'),read=()=>{const g=n=>[...box.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
+    const inds=g('ind'),parts=g('parts'),steps=g('steps').map(Number);return{inds:inds.length===D.inds.length?null:inds,parts:parts.length===4?null:parts,steps:steps.length===D.steps.length?null:steps,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch'}};
+  const upd=()=>{$('#slink').value=linkFor(read());$('#scmsg').textContent=''};
+  box.addEventListener('change',()=>{box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed','false'));upd()});
+  box.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{const v=PRE.find(p=>p.id===b.dataset.p).v();
+    box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=parts]').forEach(x=>x.checked=!v.parts||v.parts.includes(x.value));
+    box.querySelectorAll('input[name=steps]').forEach(x=>x.checked=!v.steps||v.steps.includes(+x.value));box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);
+    box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()});
+  $('#scopy').onclick=()=>{const t=$('#slink');const ok=()=>{$('#scmsg').textContent='Link copied.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();try{document.execCommand('copy');ok()}catch(e){$('#scmsg').textContent='Select the link and copy it.'}});else{t.select();try{document.execCommand('copy');ok()}catch(e){}}};
+  $('#dok').onclick=()=>dlg.close();
+  $('#sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.parts||v.steps);
+    try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
+    if(!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0){ind=i;applyInd()}}
+    if(!partOk(mode)||!okStep(mode,idx))[mode,idx]=firstAllowed();dlg.close();render(true,true)};
+  upd()}
+$('#setup').onclick=openSetup;
+{const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}
+
 
 /* present mode */
 const pb=$('#present'),nb=$('#notes');
@@ -193,7 +272,7 @@ addEventListener('keydown',ev=>{if(dlg.open)return;if(ev.target.closest('input,t
   if(!inWb)return;
   if(ev.key==='ArrowRight'||ev.key==='PageDown'||(ev.key===' '&&wb.classList.contains('present'))){next();ev.preventDefault()}
   else if(ev.key==='ArrowLeft'||ev.key==='PageUp'){prev();ev.preventDefault()}
-  else if(ev.key==='Escape'){if(!pop.hidden)hidePop();else if(wb.classList.contains('present')&&!document.fullscreenElement)setPresent(false)}});
+  else if(ev.key==='Escape'){if(!$('#keypop').hidden){$('#keypop').hidden=true;$('#pkey').setAttribute('aria-expanded','false')}else if(!pop.hidden)hidePop();else if(wb.classList.contains('present')&&!document.fullscreenElement)setPresent(false)}});
 let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>focusCam(false),120)});
 
 function fromHash(){const h=location.hash;let m;
@@ -202,7 +281,8 @@ function fromHash(){const h=location.hash;let m;
   if((m=h.match(/^#path-([a-z-]+)$/))){const i=D.journeys.findIndex(j=>j.id===m[1]);if(i>=0){mode=3;idx=i;return true}}
   if((m=h.match(/^#reading-([a-z]+)$/))){const i=D.inds.findIndex(x=>x.id===m[1]);if(i>=0)ind=i;return true}
   return false}
-fromHash();applyInd();render(false);
+if(!fromHash()&&filterOn){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)ind=i;[mode,idx]=firstAllowed()}
+applyInd();render(false);
 addEventListener('hashchange',()=>{if(fromHash()){applyInd();render(true)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderCallouts();focusCam(false)});
 })();

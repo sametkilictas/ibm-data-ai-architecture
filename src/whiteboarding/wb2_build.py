@@ -5,9 +5,10 @@ import wb2_model as M
 import wb2_content as C
 A = M.A
 
+VIEWER = "--artifact" in sys.argv
+sys.argv = [a for a in sys.argv if a != "--artifact"]
 ARCH = sys.argv[1] if len(sys.argv) > 1 else "index.html"
-WB_URL = sys.argv[2] if len(sys.argv) > 2 else ""
-OUT = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else _here / "whiteboarding.html"
+OUT = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else _here / "whiteboarding.html"
 e = lambda s: html.escape(str(s), quote=True)
 N, E, SRC = M.N, M.E, C.SRC
 FCOL = {"s": "#d02670", "m": "#198038", "h": "#0f62fe", "v": "#6f6f6f", "meta": "#8a3ffc", "pol": "#007d79", "f": "#6f6f6f", "z": "#393939"}
@@ -143,19 +144,68 @@ for v in info.values():
         if t: urls.append((t, v[3])); seen.add(v[3])
 src_html = "".join(f'<li><a href="{e(u)}">{e(t)}</a></li>' for t, u in urls)
 ind_btns = "".join(f'<button class="ib" type="button" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">{e(I["name"])}</button>' for i, I in enumerate(C.INDUSTRIES))
-wb_link = (f'<p class="cta"><a class="btn pri" href="{e(WB_URL)}">Open the blank Whiteboard template</a></p>' if WB_URL else "")
 LEG = [("#d02670", "solid", "Seconds"), ("#198038", "solid", "Minutes"), ("#0f62fe", "solid", "Hours"), ("#6f6f6f", "solid", "Serving"), ("#8a3ffc", "dashed", "Metadata and context"), ("#007d79", "solid;border-top-width:4px", "Policy"), ("#6f6f6f", "dashed", "Query in place"), ("#393939", "dotted", "Same copy, no move")]
 legend = "".join(f'<li><i style="border-color:{c};border-top-style:{s}"></i>{t}</li>' for c, s, t in LEG)
+# blank board for live sessions: the same containers, empty, with the question each one answers
+BLANK_Q = {"p_people": [1, 2], "p_orch": [3], "p_wxd": [3, 4, 5], "p_mdm": [6], "p_int": [7], "p_cf": [7], "p_dint": [9],
+           "p_build": [10, 12], "p_gov": [11], "p_models": [11], "p_infra": [13]}
+def blank_svg():
+    T = {i + 1: st["title"] for i, st in enumerate(C.STEPS)}
+    col = {"ctrl": "#8a3ffc", "data": "#0f62fe", "g": "#525252", "slab": "#da1e28"}
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -96 {M.W} {M.H + 150}" width="{M.W}" height="{M.H + 150}" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif">',
+           f'<rect x="0" y="-96" width="{M.W}" height="{M.H + 150}" fill="#fff"/>',
+           '<text x="20" y="-58" font-size="26" font-weight="300" fill="#161616">Data and AI architecture whiteboard</text>',
+           '<text x="20" y="-28" font-size="14" fill="#525252">Start at People and apps (1) and work back to the sources (8). Then add trust (9 to 13). Draw a part only when a question needs it.</text>']
+    def qs(x, y, nums, wmax):
+        r = []
+        for k, n in enumerate(nums):
+            yy = y + k * 20
+            r.append(f'<circle cx="{x + 9}" cy="{yy - 4}" r="9" fill="#0f62fe"/><text x="{x + 9}" y="{yy}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">{n}</text>'
+                     f'<text x="{x + 24}" y="{yy}" font-size="13" fill="#393939">{e(T[n])}</text>')
+        return "".join(r)
+    for k, n in N.items():
+        if n["p"] is not None or not n["c"]: continue
+        if n["k"] == "slab":
+            S = M.SLAB; x, y, w, h = S["x0"], S["y0"], S["x1"] - S["x0"] + S["skew"], S["y2"] - S["y0"]
+        else:
+            x, y, w, h = n["x"], n["y"], n["w"], n["h"]
+        c = col.get(n["k"], "#525252")
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="{c}" stroke-width="1.5"/><rect x="{x}" y="{y}" width="{w}" height="4" fill="{c}"/>'
+                   f'<text x="{x + 14}" y="{y + 25}" font-size="15" font-weight="600" fill="#161616">{e(n["t"])}</text>' + qs(x + 14, y + 50, BLANK_Q.get(k, []), w))
+    sx = [n for n in N.values() if n["k"] == "src"] + [N["p_cc"]]
+    y0, y1 = min(n["y"] for n in sx) - 46, max(n["y"] + n["h"] for n in sx)
+    out.append(f'<rect x="20" y="{y0}" width="170" height="{y1 - y0}" fill="none" stroke="#6f6f6f" stroke-width="1.5" stroke-dasharray="6 5"/>'
+               f'<text x="34" y="{y0 + 25}" font-size="15" font-weight="600" fill="#161616">Sources</text>'
+               f'<circle cx="43" cy="{y0 + 44}" r="9" fill="#0f62fe"/><text x="43" y="{y0 + 48}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">8</text>'
+               f'<text x="58" y="{y0 + 48}" font-size="13" fill="#393939">Who owns each?</text>')
+    lx, ly = 20, M.H + 24
+    out.append(f'<text x="{lx}" y="{ly}" font-size="13" font-weight="600" fill="#161616">Arrow colours</text>')
+    xx = lx + 110
+    for c, dash, t in LEG:
+        d = ' stroke-dasharray="6 4"' if dash == "dashed" else (' stroke-dasharray="2 4"' if dash == "dotted" else "")
+        out.append(f'<line x1="{xx}" y1="{ly - 4}" x2="{xx + 28}" y2="{ly - 4}" stroke="{c}" stroke-width="3"{d}/><text x="{xx + 36}" y="{ly}" font-size="13" fill="#393939">{e(t)}</text>')
+        xx += 46 + len(t) * 7.2
+    out.append("</svg>")
+    return "".join(out)
+BLANK = blank_svg()
+import urllib.parse as _up
+_blank_uri = "data:image/svg+xml;charset=utf-8," + _up.quote(BLANK)
+wb_link = (f'<figure class="blankfig"><img src="{_blank_uri}" alt="Blank whiteboard: the same containers as the board, empty, each labelled with the numbered question it answers." loading="lazy"></figure>'
+           f'<p class="cta"><a class="btn pri" href="{_blank_uri}" download="data-ai-architecture-whiteboard.svg">Download the blank board (SVG)</a> '
+           f'<button class="btn" type="button" id="printblank">Print the blank board</button></p>'
+           f'<p class="note">The SVG opens in any whiteboard tool that imports images, and prints on A3 landscape.</p><p class="note" id="dlmsg" aria-live="polite"></p>')
 
 CSS = (_here / "wb2.css").read_text()
 JS = (_here / "wb2.js").read_text()
+if VIEWER and (_here / "wb2_viewer_dl.js").exists():  # optional hook for hosts that only allow downloads through their own save prompt
+    JS = JS.replace("{const pbtn=$('#printblank');", (_here / "wb2_viewer_dl.js").read_text() + "{const pbtn=$('#printblank');", 1)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Architecture whiteboarding: from the decision back to the data</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body>
-<header class="top"><div class="wrap tb"><span><b>IBM</b> data and AI platform</span><span>Architecture whiteboarding · <a href="{e(ARCH)}">Full architecture</a></span></div></header>
+<header class="top"><div class="wrap tb"><span class="brand"><b>IBM</b> data and AI platform</span><nav class="switch" aria-label="Switch between the two views"><a href="{e(ARCH)}" class="archl">Full architecture<small>Every part and connection</small></a><a href="#wb" aria-current="page">Architecture whiteboarding<small>Decisions, step by step</small></a></nav></div></header>
 <main>
 <section class="band"><div class="wrap hg"><div>
 <h1>Draw the architecture backwards, from the decision to the data</h1>
@@ -163,16 +213,23 @@ page = f"""<!DOCTYPE html>
 <ol class="parts"><li><b>1. Work back</b>From consumers to sources in eight decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
 </div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="#sources">Sources</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
-<div class="ctl"><div class="tabs" role="group" aria-label="Parts">{''.join(f'<button class="tab" type="button" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
-<div class="dots" id="dots" role="group" aria-label="Steps"></div>
-<div class="acts"><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
+<div class="vbar"><button class="vsum" id="vsum" type="button" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
+<div class="acts"><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
+<div class="pick" id="pick" hidden>
+<div class="ctl"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
+<div class="dots" id="dots" role="group" aria-label="Steps"></div></div>
 <div class="ctl"><span class="il" id="indl">Industry</span><div class="inds" role="group" aria-labelledby="indl">{ind_btns}</div></div>
+<p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="wb"><div class="cwrap"><div class="cv" id="cv">{board()}</div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Details"></div>
 <div class="tools"><ul class="legend">{legend}</ul>
 <div class="zoom"><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zfoc" type="button">This step</button><button class="btn" id="zfit" type="button">Whole board</button></div></div>
 <p class="hint">Drag to move around. Click a box for details, or a numbered pin to open its decision guide. Arrow keys step through.</p></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
+<div class="pbar" id="pbar"><button class="btn" type="button" id="pprev">Back</button><p class="plab" id="plab" aria-live="polite"></p>
+<div class="pzoom"><button class="btn" type="button" id="pkey" aria-expanded="false">Key</button><button class="btn" type="button" id="pzout" aria-label="Zoom out">&minus;</button><button class="btn" type="button" id="pzin" aria-label="Zoom in">+</button><button class="btn" type="button" id="pzfit">Whole board</button></div>
+<button class="btn pri" type="button" id="pnext">Next</button></div>
+<div class="keypop" id="keypop" hidden><ul class="legend2">{legend}</ul></div>
 </div></section>
 <section class="band" id="patterns"><div class="wrap"><h2>Integration and access patterns</h2>
 <p class="lead">Each pattern answers one question from the board. Pick by the consumer's freshness budget and the source type, then map it to the IBM product.</p>
@@ -194,6 +251,7 @@ page = f"""<!DOCTYPE html>
 <p class="lead">Product statements link to IBM, Red Hat, Confluent and HashiCorp pages. Regulations are on the full architecture page, linked to official government sources.</p>
 <ol class="srclist">{src_html}</ol></div></section>
 </main>
+<div id="blankprint" aria-hidden="true"><img src="{_blank_uri}" alt=""></div>
 <footer><div class="wrap">Companion to the <a href="{e(ARCH)}">interactive reference architecture</a>. Industry examples use generic roles, not real organizations.</div></footer>
 <dialog id="dlg" class="dlg" aria-labelledby="dlgt"><div class="dlgin" id="dlgin"></div></dialog>
 <script type="application/json" id="wbdata">{json.dumps(D, ensure_ascii=False).replace("</", "<\\/")}</script>

@@ -6,6 +6,11 @@ const svg=$('dg'),cv=$('cv'),cwrap=$('cwrap'),tip=$('tip'),info=$('info'),infoBo
 const chipRow=$('chips'),indRow=$('inds'),exbar=$('exbar'),tbar=$('tourbar'),tname=$('tname'),tstep=$('tstep');
 const dots=$('dots'),playBtn=$('play'),card=$('tcard'),stage=$('stage');
 const nodeEl={},edgeEl={},kids={};
+function readView(){const Q=new URLSearchParams(location.search),L=k=>{const v=Q.get(k);return v?v.split(',').map(x=>x.trim()).filter(Boolean):null};
+  return{inds:L('ind'),uc:L('uc'),depth:Q.get('depth')==='exec'?'exec':'arch'}}
+let V=readView(),filterOn=!!(V.inds||V.uc);
+const okInd=i=>!filterOn||!V.inds||V.inds.includes(D.inds[i].id);
+function okUc(k){if(!filterOn||!V.uc)return true;const l=ucs();if(!l.some(u=>V.uc.includes(u.id)))return true;return V.uc.includes(l[k].id)}
 svg.querySelectorAll('[data-id]').forEach(el=>nodeEl[el.dataset.id]=el);
 svg.querySelectorAll('[data-e]').forEach(el=>edgeEl[el.dataset.e]=el);
 for(const [id,n] of Object.entries(D.nodes)){if(n.p)(kids[n.p]=kids[n.p]||[]).push(id)}
@@ -147,13 +152,14 @@ function placeCard(){
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
 function renderChips(){
   chipRow.innerHTML='<button type="button" class="chip" data-u="-1">Explore</button>'+ucs().map((u,k)=>`<button type="button" class="chip" data-u="${k}">${esc(u.name)}</button>`).join('');
-  chipRow.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.u===tour)));
+  chipRow.querySelectorAll('.chip').forEach(c=>{const k=+c.dataset.u;c.setAttribute('aria-pressed',String(k===tour));if(k>=0)c.hidden=!okUc(k)&&k!==tour});
+  updSum();
   const ac=chipRow.querySelector(`.chip[data-u="${tour}"]`);if(ac)chipRow.scrollTo({left:ac.offsetLeft-chipRow.clientWidth/2+ac.offsetWidth/2});
 }
 function renderUcCards(){
   const I=D.inds[ind],list=ucs();
   $('uch').textContent=I.id==='cross'?'Seven questions the architecture has to answer':`Questions the ${I.name.toLowerCase()} tours answer`;
-  $('ucs').innerHTML=list.map((u,k)=>`<article class="uc"><p class="who">${esc(u.who)}</p><h3>${esc(u.q)}</h3><p class="meta">${esc(u.name)}, ${u.steps.length} steps</p><button type="button" class="trace" data-u="${k}">Take the tour</button></article>`).join('');
+  $('ucs').innerHTML=list.map((u,k)=>`<article class="uc"${okUc(k)?'':' hidden'}><p class="who">${esc(u.who)}</p><h3>${esc(u.q)}</h3><p class="meta">${esc(u.name)}, ${u.steps.length} steps</p><button type="button" class="trace" data-u="${k}">Take the tour</button></article>`).join('');
 }
 function renderRegs(){
   const I=D.inds[ind];
@@ -171,7 +177,7 @@ function applyLabels(){
 }
 function setInd(k,quiet){
   if(tour>=0)exitTour(true);unpin();regSel=null;ind=k;
-  indRow.querySelectorAll('.ib').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===ind)));
+  indRow.querySelectorAll('.ib').forEach(b=>{const i=+b.dataset.i;b.setAttribute('aria-pressed',String(i===ind));b.hidden=!okInd(i)&&i!==ind});
   const ab=indRow.querySelector(`.ib[data-i="${ind}"]`);if(ab)indRow.scrollTo({left:ab.offsetLeft-indRow.clientWidth/2+ab.offsetWidth/2});
   applyLabels();renderChips();renderUcCards();renderRegs();
   exbar.textContent=D.inds[ind].sum+' Hover or tap a part for what it does, or a connection for an example of what flows through it.';
@@ -205,7 +211,7 @@ function cardHTML(){
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];
     return `<p class="tk">Tour complete</p><h3>What you traced</h3><ol class="recap">${u.steps.map((s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`).join('')}</ol>`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
-  const s=u.steps[ts],parts=[...new Set(s.n)],flows=s.e.filter(e=>samp(e));
+  const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e));
   return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(D.nodes[id].n)}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
@@ -237,7 +243,7 @@ function renderTour(scrollPage){
   if(playing)schedule();
 }
 function startTour(i,k,scrollPage){unpin();regSel=null;document.querySelectorAll('.reg.on').forEach(a=>a.classList.remove('on'));stopPlay();tour=i;ts=(k==null?-1:k);
-  document.body.classList.add('touring');svg.classList.add('tour');buildMarks();buildDots();renderTour(scrollPage!==false)}
+  document.body.classList.add('touring');svg.classList.add('tour');buildMarks();buildDots();renderChips();renderTour(scrollPage!==false)}
 function exitTour(quiet){stopPlay();tour=-1;ts=-1;document.body.classList.remove('touring');svg.classList.remove('tour');clearMarks();card.hidden=true;lastB=null;
   clearPinMark();renderChips();exbar.hidden=false;tbar.hidden=true;restore();applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0;
   if(!quiet)setHash(ind?'reading-'+D.inds[ind].id:'')}
@@ -285,5 +291,52 @@ function fromHash(){
   return false;
 }
 addEventListener('hashchange',fromHash);
-setInd(0,true);fromHash();
+/* collapsible pickers, depth, starting view from the link, session setup */
+const vs=$('vsum'),pick=$('pick');
+function updSum(){const I=D.inds[ind],t=tour>=0?ucs()[tour].name:'Explore';
+  $('vsumt').textContent=`${I.name} reading · ${t}${V.depth==='exec'?' · Executive view':''}`;
+  const f=$('filt');f.hidden=!filterOn;if(filterOn){const b=[];if(V.inds)b.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.uc)b.push(`${V.uc.length} use cases`);$('filtt').textContent=`Starting view from your link: ${b.join(', ')}.`}
+  document.querySelectorAll('.db').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===V.depth)));
+  document.body.classList.toggle('exec',V.depth==='exec');
+  document.querySelectorAll('a.wbl').forEach(a=>{const base=a.getAttribute('href').split('?')[0];a.setAttribute('href',base+(V.depth==='exec'?'?depth=exec':''))})}
+vs.addEventListener('click',()=>{const o=pick.hidden;pick.hidden=!o;vs.setAttribute('aria-expanded',String(o))});
+document.querySelectorAll('.db').forEach(b=>b.addEventListener('click',()=>{V.depth=b.dataset.d;updSum();if(tour>=0)renderTour(false)}));
+$('showall').addEventListener('click',()=>{filterOn=false;setInd(ind,true);if(tour>=0)renderChips()});
+const PRE=[{id:'exec',n:'Executive briefing',d:'Three cross-industry tours, without payload detail.',v:()=>({inds:null,uc:['audit','agents','customer360'],depth:'exec'})},
+  {id:'deep',n:'Architecture deep dive',d:'Every industry and tour, in full detail.',v:()=>({inds:null,uc:null,depth:'arch'})},
+  {id:'ind',n:'Industry workshop',d:'The current industry reading and its tours.',v:()=>({inds:[D.inds[ind].id],uc:null,depth:'arch'})},
+  {id:'sov',n:'Sovereign and regulated',d:'Government, healthcare and banking tours about control and location.',v:()=>({inds:['cross','government','health','banking'],uc:['models','pipeline','govcase','govshare','hlassist','hlresearch','bankcredit','bankkyc'],depth:'arch'})}];
+const sd=$('sdlg'),base=()=>location.href.split(/[?#]/)[0];
+const allUc=()=>{const r=[];D.inds.forEach(I=>(I.tours||D.ucs).forEach(u=>{if(!r.includes(u.id))r.push(u.id)}));return r};
+function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.depth==='exec')p.set('depth','exec');
+  const q=p.toString().replace(/%2C/g,',');return base()+(q?'?'+q:'')}
+function openSetup(){const cur=filterOn?V:{inds:null,uc:null,depth:V.depth};
+  const chk=(n,val,on,lab)=>`<label class="chk"><input type="checkbox" name="${n}" value="${esc(val)}" ${on?'checked':''}><span>${esc(lab)}</span></label>`;
+  const groups=D.inds.map(I=>`<p class="subh">${esc(I.name)}</p><div class="setgrid">${(I.tours||D.ucs).map(u=>chk('uc',u.id,!cur.uc||cur.uc.includes(u.id),u.name)).join('')}</div>`).join('');
+  const box=$('sdlgin');
+  box.innerHTML=`<button class="x" type="button" aria-label="Close">&times;</button><p class="kick">Tailor the page to this audience</p><h3 id="sdlgt" tabindex="-1">Set up this session</h3>
+  <p class="why">Choose what this audience sees first. The link only sets the starting view: anyone can still open everything else.</p>
+  <h4>Start from a preset</h4><div class="presets">${PRE.map(p=>`<button type="button" class="preset" data-p="${p.id}" aria-pressed="false"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>
+  <h4>Industry readings</h4><div class="setgrid">${D.inds.map(I=>chk('ind',I.id,!cur.inds||cur.inds.includes(I.id),I.name)).join('')}</div>
+  <h4>Use case tours</h4>${groups}
+  <h4>Depth</h4><div class="setgrid"><label class="chk"><input type="radio" name="depth" value="exec" ${cur.depth==='exec'?'checked':''}><span>Executive<small>Tours and screens, without payload samples</small></span></label><label class="chk"><input type="radio" name="depth" value="arch" ${cur.depth!=='exec'?'checked':''}><span>Architect<small>Everything, with sample payloads</small></span></label></div>
+  <h4>Link for this audience</h4><div class="linkrow"><input type="text" id="slink" readonly aria-label="Link for this audience"><button class="btn" type="button" id="scopy">Copy link</button></div><p class="copied" id="scmsg" aria-live="polite"></p>
+  <div class="row"><button class="btn" type="button" id="scancel">Cancel</button><button class="btn pri" type="button" id="sapply">Apply to this page</button></div>`;
+  const read=()=>{const g=n=>[...box.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);const inds=g('ind'),uc=g('uc');
+    return{inds:inds.length===D.inds.length?null:inds,uc:uc.length===allUc().length?null:uc,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch'}};
+  const upd=()=>{$('slink').value=linkFor(read());$('scmsg').textContent=''};
+  box.addEventListener('change',()=>{box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed','false'));upd()});
+  box.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{const v=PRE.find(p=>p.id===b.dataset.p).v();
+    box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=uc]').forEach(x=>x.checked=!v.uc||v.uc.includes(x.value));
+    box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()}));
+  box.querySelector('.x').onclick=()=>sd.close();$('scancel').onclick=()=>sd.close();
+  $('scopy').onclick=()=>{const t=$('slink'),ok=()=>{$('scmsg').textContent='Link copied.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();try{document.execCommand('copy');ok()}catch(e){$('scmsg').textContent='Select the link and copy it.'}});else{t.select();try{document.execCommand('copy');ok()}catch(e){}}};
+  $('sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.uc);try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
+    sd.close();let i=ind;if(!okInd(i)){i=D.inds.findIndex((x,k)=>okInd(k));if(i<0)i=0}setInd(i,true);updSum()};
+  upd();try{sd.showModal()}catch(e){sd.setAttribute('open','')}$('sdlgt').focus({preventScroll:true})}
+$('setup').addEventListener('click',openSetup);
+let i0=0;if(filterOn&&V.inds){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)i0=i}
+setInd(i0,true);fromHash();updSum();
+
 }

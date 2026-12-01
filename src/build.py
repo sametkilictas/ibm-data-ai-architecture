@@ -156,6 +156,51 @@ for I in INDUSTRIES:
 src_html = "".join(f'<li><a href="{esc(u)}">{esc(t)}</a></li>' for t, u in SOURCES + _regs)
 
 CSS = r"""
+.top{position:sticky;top:0;z-index:60;background:#fff;padding:8px max(4vw,16px)}.tb{align-items:center}
+.switch{display:flex;border:1px solid #8d8d8d;background:#fff}
+.switch a{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 16px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;line-height:1.25}
+.switch a+a{border-left:1px solid #8d8d8d}
+.switch a small{font-size:12px;font-weight:400;color:var(--ink2)}
+.switch a:hover{background:#edf5ff;color:#0043ce}
+.switch a:focus-visible{outline:2px solid #0f62fe;outline-offset:-2px}
+.switch a[aria-current=page]{background:#0f62fe;color:#fff;cursor:default}.switch a[aria-current=page] small{color:#d0e2ff}
+.switch .swk{align-self:center;font-size:12px;color:var(--ink2);padding:0 12px 0 0;display:none}
+@media (max-width:560px){.top .brand{display:none}.tb{justify-content:center}.switch{width:100%}.switch a{flex:1;padding:4px 10px;text-align:center}.switch a small{display:none}}
+.vbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:4px 0 10px}
+.vsum{font:inherit;font-size:15px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;background:#fff;border:1px solid #8d8d8d;cursor:pointer;text-align:left;color:var(--ink);max-width:100%}
+.vsum:hover{border-color:var(--blue)}.vsum:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.vsum .vk{font-size:13px;color:var(--ink2)}
+#vsumt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translateY(-3px);flex:none;transition:transform .2s}
+.vsum[aria-expanded=true] .chev{transform:rotate(-135deg) translateY(-2px)}
+.vbar .acts{margin-left:auto;display:flex;gap:8px}
+.pick{background:#fff;border:1px solid var(--line);padding:10px 14px 2px;margin-bottom:12px}
+.pick[hidden]{display:none}.pick .indrow{margin:0 0 10px}.pick .chips{flex:1;min-width:0}
+.filt{font-size:14px;color:var(--ink2);margin:0 0 8px}
+.linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:6px 0;min-height:36px;text-decoration:underline}
+.ib[hidden],.chip[hidden],.uc[hidden]{display:none}
+.ib.db[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.exec .tip pre.code,.exec .info pre.code,.exec .tip .fmt,.exec .info .fmt{display:none}
+.dlg{border:0;padding:0;width:min(780px,94vw);max-height:90vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.35);color:var(--ink)}
+.dlg::backdrop{background:rgba(22,22,22,.55)}
+.dlgin{padding:22px 24px 16px;position:relative}
+.dlgin .x{position:absolute;right:8px;top:8px;min-width:44px;min-height:44px;border:0;background:none;font-size:24px;cursor:pointer}
+.dlgin h3{font-size:24px;font-weight:300;margin:0 0 10px;line-height:1.2;padding-right:40px}
+.dlgin .kick{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.dlgin .why{font-size:16px;margin:0 0 14px;border-left:3px solid #0f62fe;padding-left:12px}
+.dlgin h4{font-size:14px;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.dlgin .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;margin:0 0 6px}
+.chk{display:flex;align-items:flex-start;gap:8px;font-size:14.5px;padding:6px 0;cursor:pointer;min-height:36px}
+.chk input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#0f62fe}
+.chk small{display:block;color:var(--ink2);font-size:12.5px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:0 0 6px}
+.preset{font:inherit;text-align:left;background:#fff;border:1px solid #c6c6c6;padding:10px 12px;cursor:pointer;color:var(--ink);min-height:44px}
+.preset:hover{border-color:var(--blue)}.preset b{display:block;font-size:14.5px}.preset span{font-size:13px;color:var(--ink2)}
+.preset[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#edf5ff}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap}.linkrow input{flex:1;min-width:200px;font:13px 'IBM Plex Mono',Menlo,monospace;padding:10px;border:1px solid #8d8d8d;background:#f4f4f4;color:var(--ink)}
+.copied{font-size:13px;color:#198038;margin:6px 0 0;min-height:18px}
+.subh{font-size:13px;font-weight:600;color:var(--ink2);margin:8px 0 0}
 .indrow{display:flex;align-items:center;gap:12px;margin:4px 0 6px;flex-wrap:wrap}
 .il{font-size:14px;font-weight:600}
 .inds{display:flex;overflow-x:auto;scrollbar-width:none;max-width:100%}
@@ -233,7 +278,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex San
 a{color:var(--blue2)}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.top{border-bottom:1px solid var(--line);padding:14px max(5vw,16px);font-size:14px}.tb{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}.top b{font-weight:600}
+.top{border-bottom:1px solid var(--line);padding:8px max(5vw,16px);font-size:14px}html{scroll-padding-top:76px}.tb{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}.top b{font-weight:600}
 h1{font-weight:300;font-size:clamp(34px,5vw,48px);line-height:1.08;margin:0 0 18px;text-wrap:balance;max-width:20ch}
 h2{font-weight:300;font-size:clamp(26px,3.4vw,32px);line-height:1.15;margin:0 0 16px;text-wrap:balance}
 h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
@@ -336,18 +381,22 @@ page = f"""<!DOCTYPE html>
 <style>{CSS}{SCR_CSS}</style>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
 </head><body>
-<header class="top"><div class="wrap tb"><span><b>IBM</b> data and AI platform</span><span>Interactive reference architecture · <a href="{WB_HREF}">Architecture whiteboarding</a></span></div></header>
+<header class="top"><div class="wrap tb"><span class="brand"><b>IBM</b> data and AI platform</span><nav class="switch" aria-label="Switch between the two views"><a href="#architecture" aria-current="page">Full architecture<small>Every part and connection</small></a><a href="{WB_HREF}" class="wbl">Architecture whiteboarding<small>Decisions, step by step</small></a></nav></div></header>
 
 <section class="band hero"><div class="wrap hg"><div>
 <h1>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
-<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a><a href="{WB_HREF}">Whiteboard it step by step</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#sources">Sources</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
+<div class="vbar"><button class="vsum" id="vsum" type="button" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button><div class="acts"><button class="btn" type="button" id="setup">Set up this session</button></div></div>
+<div class="pick" id="pick" hidden>
 <div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
+<div class="indrow"><span class="il" id="clabel">Use case</span><div class="chips" id="chips" role="group" aria-labelledby="clabel"></div></div>
+<div class="indrow"><span class="il" id="dlabel">Depth</span><div class="inds" role="group" aria-labelledby="dlabel"><button class="ib db" type="button" data-d="exec">Executive</button><button class="ib db" type="button" data-d="arch">Architect</button></div></div>
+<p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="stagehead">
-<div class="chips" id="chips" role="group" aria-label="Guided tours"></div>
 <p class="exbar" id="exbar"></p>
 <div class="tourbar" id="tourbar" hidden><p class="tname"><span id="tname"></span><span id="tstep"></span></p>
 <div class="dots" id="dots" role="group" aria-label="Tour steps"></div>
@@ -364,6 +413,7 @@ page = f"""<!DOCTYPE html>
 </div></section>
 
 <div class="tip" id="tip" hidden></div>
+<dialog id="sdlg" class="dlg" aria-labelledby="sdlgt"><div class="dlgin" id="sdlgin"></div></dialog>
 <aside class="info" id="info" hidden aria-live="polite"><button type="button" class="x" id="infox" aria-label="Close details">&times;</button><div id="infobody"></div></aside>
 
 <section class="band" id="problem"><div class="wrap"><div class="prose">
