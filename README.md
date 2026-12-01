@@ -23,6 +23,8 @@ Live pages:
 3. **Walk forward:** one record crosses the board end to end, in each industry reading.
 4. **Choose a path:** start small, start big, modernize an existing estate, or sovereign and regulated, each with its first 90 days.
 
+The board uses the same containers as the architecture, with Red Hat OpenShift AI and the OpenShift infrastructure layer added. Numbered pins open a decision guide that compares the options and what each one leads to, and **Present full screen** steps through it with the arrow keys.
+
 It also holds an integration pattern catalogue, a repository chooser and a guide for running it as a live session. Each step links into the matching tour on the architecture page.
 
 ## Sources
@@ -48,7 +50,10 @@ python3 src/build.py
 | `src/screens.py` | Illustrative screens per connection |
 | `src/tour3.js` | Page behaviour: hover, pan and zoom, tours, industry switch |
 | `src/build.py` | Assembles `index.html` |
-| `src/whiteboarding/wb_content.py` | Whiteboarding steps, industry walks, paths, patterns, repositories and sources |
-| `src/whiteboarding/wb_build.py` | Assembles `whiteboarding.html`: `python3 src/whiteboarding/wb_build.py index.html "" whiteboarding.html` |
+| `src/whiteboarding/wb_content.py` | Whiteboarding step text, industry walks, paths, patterns, repositories and sources |
+| `src/whiteboarding/wb2_model.py` | The whiteboard board: the architecture's containers plus OpenShift AI and the OpenShift infrastructure layer |
+| `src/whiteboarding/wb2_content.py` | What each step draws, its decision pin, pointers and decision guide |
+| `src/whiteboarding/wb2.css`, `wb2.js` | Whiteboard look and behaviour: drawing, camera, decision guides, present mode |
+| `src/whiteboarding/wb2_build.py` | Assembles `whiteboarding.html`: `python3 src/whiteboarding/wb2_build.py index.html "" whiteboarding.html` |
 
 Personal project by Samet Kilictas. Not an official IBM publication.
