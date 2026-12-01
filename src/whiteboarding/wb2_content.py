@@ -74,10 +74,10 @@ NEW = {
    then=["Fields that may not land unmasked push those sources to ETL.", "Curated tables need an owner and a contract before they become data products."]),
  "back-7": dict(draw=["in_rep", "in_batch", "in_stream", "in_udi", "in_obs", "in_remote", "cf_conn", "cf_flink", "cf_tf", "cf_dg", "cf_sr", "e_int_ice", "e_int_milvus", "e_cf1", "e_cf2", "e_cf3", "e_flink_rtce", "e_tf_ext"],
    hl=["in_rep", "in_batch", "in_stream", "in_udi", "cf_conn", "cf_flink", "cf_dg", "in_remote"], pin=(786, 290),
-   co=[("in_remote", "Remote engines run pipelines next to the data.", "t"), ("cf_sr", "Schema Registry enforces event contracts.", "b")],
+   co=[("in_rep", "One source, several paths: changes captured once feed Iceberg tables in minutes and Kafka in seconds.", "b"), ("in_remote", "Remote engines run pipelines next to the data.", "t"), ("cf_sr", "Schema Registry enforces event contracts.", "b")],
    why="The integration style decides freshness, load on the source and what breaks when a schema changes.",
    cmp=(["Style", "Freshness", "Load on the source", "Breaks when", "IBM product"], [["Batch ETL or ELT", "hours", "load window", "volumes spike", "DataStage"], ["Replicate changes", "minutes", "low, reads the log", "log access changes", "Data Replication, Data Gate"], ["Stream events", "seconds", "none, events published", "schemas drift", "StreamSets, Kafka Connect"], ["Prepare documents", "hours", "file reads", "formats change", "Unstructured Data Integration"]]),
-   then=["Run every style from one control plane, so observability and lineage cover all of them.", "Use remote engines when data may not leave its location."]),
+   then=["Write one row per flow in the flow sheet: source, consumer, pattern, freshness and owner.", "Capture each source once and fan out, so no consumer runs its own extract.", "Give every table one writer, and keep one contract and one set of rules across all paths.", "Run every style from one control plane, so observability and lineage cover all of them.", "Use remote engines when data may not leave its location."]),
  "back-8": dict(draw=["src_db", "src_evt", "src_z", "src_crm", "src_partner", "e_db_rep", "e_cc_udi", "e_evt_conn", "e_z_dg", "e_crm_mdm"],
    hl=["src_db", "src_evt", "src_z", "src_crm", "src_partner", "src_legacy", "p_cc"], pin=(176, 300),
    co=[("src_z", "Db2 for z/OS changes stream to Kafka through Data Gate for Confluent.", "r"), ("src_crm", "Name an owner before you integrate.", "r")],
@@ -169,3 +169,27 @@ for j in C.JOURNEYS:
         n["src"] = n["src"] + ["ocp_disc", "ocp_gpu", "rhoai_serve"]
     JOURNEYS.append(n)
 PATTERNS, REPOS = C.PATTERNS, C.REPOS
+
+
+# Common blends: one source or one consumer often needs several patterns at once.
+BLENDS = [
+    ("Snapshot, then changes", "Load the full table once in batch, then keep it current from the change log.", "Any new database source with years of history.",
+     "Gaps or duplicates at the hand-over. Record the log position the snapshot matches and start replication from it.", [["DataStage", "wdi_doc"], ["IBM Data Replication", "dr"]]),
+    ("Capture once, fan out", "One change capture per source, published to Kafka and read by every consumer that needs it.", "Several consumers need the same changes at different speeds.",
+     "Consumers reading the events differently. Keep one schema per topic and version it.", [["IBM Data Replication to Kafka", "drkafka"], ["IBM Confluent", "confluent"]]),
+    ("Stream and keep history", "The same topic serves live consumers in seconds and lands as Iceberg tables for history.", "Decisions need the current state and the record of what came before.",
+     "Two copies drifting apart. Build the history table from the topic, never from a second extract.", [["Tableflow (cloud)", "tableflow"], ["watsonx.data", "wxd"]]),
+    ("Copy what is used, query the rest in place", "Replicate the tables read every day and leave the rest in the source, queried with Presto when needed.", "Large sources where only a few tables are busy.",
+     "Federated queries loading the source at peak hours. Watch query patterns and promote busy tables to replication.", [["watsonx.data", "wxd"], ["IBM Data Replication", "dr"]]),
+    ("Entity plus facts", "Join the master record from master data management with transactions from the lakehouse, on the same entity ID.", "Customer, supplier or asset views for people and agents.",
+     "Facts keyed by source IDs that never get mapped to the master ID.", [["IBM Master Data Management", "mdm"], ["watsonx.data", "wxd"]]),
+    ("Documents, passages and tables in one answer", "Agents read a document, retrieve passages by meaning and check figures in tables for the same answer.", "Answers that quote policies or contracts and numbers together.",
+     "Documents served without the access rules that protect the tables. Apply permissions when passages are retrieved.", [["IBM Content Cortex", "cc"], ["Milvus", "milvus"], ["watsonx.data intelligence", "wdi"]]),
+]
+BLEND_RULES = [
+    "One writer per table: a replication pipeline and a batch job never write the same Iceberg table.",
+    "One contract per stream or table, with the same keys, so live state and history join.",
+    "The same data protection rules on every path, including agent tools and live-state stores, not only SQL.",
+    "A scheduled reconciliation between paths that should agree, such as stream totals and lakehouse totals.",
+    "Lineage from every pipeline into watsonx.data intelligence, so an auditor sees each route.",
+]

@@ -348,7 +348,7 @@ $('setup').addEventListener('click',openSetup);
   const c=svg.cloneNode(true);c.removeAttribute('id');c.removeAttribute('width');c.removeAttribute('height');c.removeAttribute('style');c.setAttribute('viewBox',`0 0 ${W} ${H}`);c.classList.remove('tour');
   c.querySelectorAll('.dim,.lit,.on,.sel,.pin').forEach(x=>x.classList.remove('dim','lit','on','sel','pin'));
   const lg=document.querySelector('.legend'),run=window.RUN&&RUN.mode!=='any'?' · '+RUN.modes.find(m=>m[0]===RUN.mode)[1]:'';
-  p.innerHTML=`<div class="phead"><h1><b>IBM</b> Data and AI Platform Architecture</h1><p>${esc(D.inds[ind].name)} reading${run} · Personal project by Samet Kilictas, not an official IBM publication · Interactive version: sametkilictas.github.io/ibm-data-ai-architecture</p></div>`;
+  p.innerHTML=`<div class="phead"><h1><b>IBM</b> Data and AI Platform Architecture</h1><p>${esc(D.inds[ind].name)} reading${run} · Not an official IBM publication · Interactive version: sametkilictas.github.io/ibm-data-ai-architecture</p></div>`;
   p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
   const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
   const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}

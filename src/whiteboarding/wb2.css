@@ -231,3 +231,13 @@ fieldset.chkq{border:0;padding:0;margin:0 0 12px}fieldset.chkq legend{font-weigh
 @media (max-width:600px){.recmeta{grid-template-columns:1fr}}
 
 .reclink{font-size:13.5px;word-break:break-all;margin:0 0 8px}.reclink a{color:var(--link)}
+
+.subh3{font-size:18px;font-weight:600;margin:22px 0 8px}
+ul.rules{margin:0 0 12px;padding-left:20px;max-width:900px}ul.rules li{margin:0 0 6px;font-size:16px}
+.lead.small{font-size:15px}
+.flows{overflow-x:auto;margin:6px 0}.flows table{border-collapse:collapse;width:100%;min-width:640px}
+.flows table{table-layout:fixed}.flows th:nth-child(1),.flows th:nth-child(2){width:21%}.flows th:nth-child(3){width:25%}.flows th:nth-child(4){width:13%}.flows th:nth-child(5){width:15%}.flows th:nth-child(6){width:5%}
+.flows th{font-size:12.5px;text-align:left;color:var(--ink2);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.flows td{padding:4px 4px;vertical-align:top}.flows input,.flows select{font:inherit;font-size:14px;width:100%;min-height:36px;padding:4px 6px;border:1px solid #8d8d8d;background:var(--s0);color:var(--ink)}
+.flows .fx{min-width:36px;min-height:36px;border:0;background:none;color:var(--ink2);font-size:20px;cursor:pointer}
+#recprint table{border-collapse:collapse;width:100%;font-size:11px}#recprint th,#recprint td{border:1px solid #c6c6c6;padding:4px;text-align:left}

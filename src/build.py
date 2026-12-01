@@ -7,7 +7,7 @@ from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
 from industries import INDUSTRIES, R as REGSRC
 from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -297,7 +297,7 @@ h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
 .toc a{text-decoration:none;padding:6px 0;align-self:flex-start}
 .gray{background:var(--l1)}
 .stagehead{position:sticky;top:var(--hh,0px);z-index:6;background:var(--l1);padding:10px 0 12px;border-bottom:1px solid var(--line)}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}@media (min-width:900px){.chips{flex-wrap:wrap;overflow:visible}}
 .chip,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid #8d8d8d;background:#fff;color:var(--ink);cursor:pointer;border-radius:0;flex:none}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .chip:focus-visible,.btn:focus-visible,.trace:focus-visible,.n:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -384,7 +384,7 @@ CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IBM Data and AI Platform Architecture</title>{meta_tags("arch")}
+<title>{page_title("arch")}</title>{meta_tags("arch")}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>{CSS_ALL}{SCR_CSS}</style>{HEAD_JS}
@@ -393,7 +393,7 @@ page = f"""<!DOCTYPE html>
 {HEADER}
 
 <section class="band hero"><div class="wrap hg"><div>
-<h1>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
+<h1><span class="eyebrow">IBM data and AI platform reference architecture</span>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
 <nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>

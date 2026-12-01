@@ -144,42 +144,56 @@ const srcs=l=>l.length?`<p class="srcs">Sources: ${l.map(s=>`<a href="${esc(s[1]
 const archQ=()=>V.depth==='exec'?'?depth=exec':'';
 const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}${archQ()}#trace-${esc(h)}">${esc(txt)}</a>`;
 /* session record: what the room decided at each decision point */
-const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d)return r}catch(e){}return{t:'',date:'',d:{}}})();
+const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d){if(!Array.isArray(r.f))r.f=[];return r}}catch(e){}return{t:'',date:'',d:{},f:[]}})();
+const FRESH=['Seconds','Minutes','Hours','Days'];
 function recSave(){try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}}
 function recHTML(st){const r=REC.d[st.id]||{},opts=st.o.map(o=>o[0]);
   return `<details class="rec"${r.o||r.n?' open':''}><summary>Record the room's decision${r.o?`: <b>${esc(r.o)}</b>`:''}</summary>`+
   `<label class="rl">Decision<select id="reco" data-step="${esc(st.id)}"><option value="">Not decided yet</option>${opts.map(o=>`<option${r.o===o?' selected':''}>${esc(o)}</option>`).join('')}<option${r.o==='Something else'?' selected':''}>Something else</option></select></label>`+
   `<label class="rl">Notes<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
+  (st.id==='back-7'?`<p class="rl">This decision is made per flow. List each source, consumer and pattern in the flow sheet.</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet</button> `:'')+
   `<button class="linkbtn" type="button" data-recopen>See the whole session record</button></details>`}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='reco'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.o=t.value;recSave();
   const s=t.closest('details').querySelector('summary');if(s)s.innerHTML=`Record the room's decision${t.value?`: <b>${esc(t.value)}</b>`:''}`}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave()}
   if(t.id==='rect'){REC.t=t.value;recSave()}if(t.id==='recd'){REC.date=t.value;recSave()}});
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-recopen]'))openRecord()});
+document.addEventListener('click',ev=>{const o=ev.target.closest('[data-recopen]');if(o)openRecord(o.dataset.recopen==='flows')});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined&&t.tagName==='SELECT'){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
+function flowRows(){return REC.f.map((r,i)=>`<tr><td><input list="dl-src" data-fi="${i}" data-ff="s" value="${esc(r.s||'')}" aria-label="Source, flow ${i+1}"></td><td><input list="dl-con" data-fi="${i}" data-ff="c" value="${esc(r.c||'')}" aria-label="Consumer, flow ${i+1}"></td>`+
+  `<td><input list="dl-pat" data-fi="${i}" data-ff="p" value="${esc(r.p||'')}" aria-label="Pattern, flow ${i+1}"></td><td><select data-fi="${i}" data-ff="fr" aria-label="Freshness, flow ${i+1}"><option value=""></option>${FRESH.map(f=>`<option${r.fr===f?' selected':''}>${f}</option>`).join('')}</select></td>`+
+  `<td><input data-fi="${i}" data-ff="o" value="${esc(r.o||'')}" aria-label="Owner, flow ${i+1}"></td><td><button class="fx" type="button" data-fdel="${i}" aria-label="Remove flow ${i+1}">&times;</button></td></tr>`).join('')}
+function flowLists(){const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;return dl('dl-src',D.flowsrc||[])+dl('dl-con',D.flowcon||[])+dl('dl-pat',D.flowpat||[])}
 const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
 function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
   return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
 function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any';
-  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nOpen this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard, a personal project by Samet Kilictas and not an official IBM publication.\n`;
+  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nOpen this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.\n`;
   D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};md+=`\n## ${i+1}. ${s.t}\n\n- Decision: ${r.o||'Not decided yet'}\n`+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
+  const fl=REC.f.filter(r=>r.s||r.c||r.p);if(fl.length){md+=`\n## Flow sheet\n\n| Source | Consumer | Pattern | Freshness | Owner |\n| --- | --- | --- | --- | --- |\n`+fl.map(r=>`| ${[r.s,r.c,r.p,r.fr,r.o].map(x=>(x||'').replace(/\|/g,'/')).join(' | ')} |`).join('\n')+'\n'}
   return md}
 function saveText(name,text,mime){if(window.__viewerSave){window.__viewerSave(name,text).catch(()=>{});return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
-function openRecord(){const n=Object.values(REC.d).filter(r=>r.o).length;
-  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded</p><h3 id="dlgt" tabindex="-1">Session record</h3>
+function openRecord(toFlows){const n=Object.values(REC.d).filter(r=>r.o).length;
+  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Session record</h3>
   <p class="why">What the room decided at each decision point. It stays in this browser only; download it to keep or share it.</p>
   <p class="reclink">Link to this view: <a href="${esc(viewURL(D.steps[0].id))}" target="_blank" rel="noopener">${esc(viewURL(D.steps[0].id))}</a></p>
   <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
   <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button><span class="${r.o?'rd':'rnd'}">${esc(r.o||'Not decided yet')}</span>${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
+  <h4 id="flowsh">Flow sheet</h4><p class="rl">One row per flow: a source, a consumer and how fresh that consumer needs the data. One source can have several rows, one per consumer.</p>${flowLists()}
+  <div class="flows"><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th><th></th></tr></thead><tbody id="flowbody">${flowRows()}</tbody></table></div><button class="btn" type="button" id="flowadd">Add a flow</button>
   <div class="row"><button class="btn" type="button" id="recclr">Clear the record</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn pri" type="button" id="recdl">Download (Markdown)</button></div><p class="copied" id="recmsg" aria-live="polite"></p>`);
   const msg=t=>{$('#recmsg').textContent=t};
+  const fb=$('#flowbody'),bindDel=()=>$$('[data-fdel]').forEach(b=>b.onclick=()=>{REC.f.splice(+b.dataset.fdel,1);recSave();fb.innerHTML=flowRows();bindDel()});bindDel();
+  $('#flowadd').onclick=()=>{REC.f.push({});recSave();fb.innerHTML=flowRows();bindDel();const ins=fb.querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus()};
+  if(toFlows)setTimeout(()=>{$('#flowsh').scrollIntoView({block:'start'});if(!REC.f.length)$('#flowadd').focus()},60);
   $$('[data-recgo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.recgo;dlg.close();if(i<NB){mode=0;idx=i}else{mode=1;idx=i-NB}render(true,true)});
   $('#recdl').onclick=()=>{saveText(`architecture-decisions-${(REC.date||today())}.md`,recMD(),'text/markdown');msg('Download started.')};
   $('#reccp').onclick=()=>{const t=recMD();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Copied.'),()=>msg('Copy is blocked here. Use Download instead.'))};
   $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
-    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Decision:</b> ${esc(r.o||'Not decided yet')}</p>${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Personal project by Samet Kilictas, not an official IBM publication.</p>`;
+    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Decision:</b> ${esc(r.o||'Not decided yet')}</p>${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
     dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
-  let armed=false;$('#recclr').onclick=()=>{if(!armed){armed=true;$('#recclr').textContent='Click again to clear';return}REC={t:'',date:'',d:{}};recSave();dlg.close();render(false)}}
+  let armed=false;$('#recclr').onclick=()=>{if(!armed){armed=true;$('#recclr').textContent='Click again to clear';return}REC={t:'',date:'',d:{},f:[]};recSave();dlg.close();render(false)}}
 /* where are you now: a short check that opens the matching path */
 const CHK=[['q1','What is in place today?',[['small','Little shared data platform yet'],['modernize','A warehouse, data lake or integration estate to modernize'],['big','Several platforms, and a mandate to build one foundation']]],
   ['q2','Where must data, models and agents run?',[['cloud','Public cloud is fine'],['self','Our own data centres or cloud accounts'],['country','In-country, under our own operational control']]],

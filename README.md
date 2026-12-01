@@ -2,7 +2,7 @@
 
 **An interactive reference architecture and a whiteboarding guide for IBM data and AI.**
 
-> Personal project by Samet Kilictas. Not an official IBM publication. Last updated 1 December 2026.
+> Not an official IBM publication. Last updated 1 December 2026.
 
 Two interactive pages about one data and AI architecture. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. Both pages also show where each part can run: as a managed cloud service, self-managed, or both.
 
@@ -12,7 +12,7 @@ Live pages:
 
 ![The full architecture](docs/architecture.png)
 
-The top bar on both pages carries the title, the line "Personal project by Samet Kilictas · not an official IBM publication", and three controls:
+The top bar on both pages carries the title, the line "Not an official IBM publication", and three controls:
 - A switcher between **Full architecture** and **Architecture whiteboarding**, with the current page highlighted.
 - **GitHub**, a link to this repository.
 - **Dark** or **Light**, which switches the colour theme. Your browser remembers the choice, and both pages use it.
@@ -24,7 +24,7 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 `index.html` shows the whole architecture at once.
 
 - **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects.
-- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour.
+- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour.
 - **Full screen:** the **Full screen** button sits next to the zoom buttons and works while you explore or during a tour. The tours, tour bar, tour card and zoom stay available. **Exit full screen** or Escape returns to the page.
 - **Showing:** the one-line summary above the diagram folds the industry reading, depth and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - **Depth:** **Executive** hides sample payloads and the payload list in each tour step. **Architect** shows everything.
@@ -35,7 +35,7 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 
 `whiteboarding.html` draws the same architecture backwards, starting from the people and systems that use data:
 
-1. **Work back:** eight decisions from consumers to sources, each with options, when to choose them, the IBM product, the mistake to avoid and a question to ask the room.
+1. **Work back:** eight decisions from consumers to sources, each with options, when to choose them, the IBM product, the mistake to avoid and a question to ask the room. Decision 7, how the data gets in, is made per flow (one source, one consumer and its freshness), because one source often needs several patterns.
 2. **Add trust:** data intelligence, security, AI governance, build with IBM Bob, and where to run.
 3. **Walk forward:** one record crosses the board end to end, in each industry reading.
 4. **Choose a path:** start small, start big, modernize an existing estate, or sovereign and regulated, each with its first 90 days.
@@ -47,11 +47,11 @@ The board uses the same containers as the full architecture, with Red Hat OpenSh
 - **Step through:** the part tabs and step dots above the board stay visible. The guide card next to the board has **Back** and **Next**, and the arrow keys step through. Pointers on the board call out what each step adds.
 - **Decision guides:** numbered pins open a guide that compares the options, says what each one leads to, and where the products involved can run. **How to read the board** explains the colours, shapes and pins.
 - **Where to start?** Five questions about what is in place, where things must run, team scope, funding and regulators. The answer opens the matching path with the matching deployment view.
-- **Session record:** each decision card has **Record the room's decision**, with the options as a list and a notes field. **Session record** shows every decision point with what was recorded, and downloads it as Markdown, copies it or prints it. Each export includes a link that opens the same view (industry reading, depth and where it runs) and a link to every step. The record stays in the browser that made it.
+- **Session record:** each decision card has **Record the room's decision**, with the options as a list and a notes field. **Session record** shows every decision point with what was recorded, plus a **flow sheet** with one row per source, consumer, pattern, freshness and owner. It downloads all of it as Markdown, copies it or prints it. Each export includes a link that opens the same view (industry reading, depth and where it runs) and a link to every step. The record stays in the browser that made it.
 - **Showing:** the one-line summary folds the industry, depth and deployment choices away, as on the full architecture.
 - **Depth:** **Executive** gives each decision as why it matters, the options by name, the decision, what follows, an industry example and a question for the room, with a button to open the full comparison. **Architect** adds products, sources and every option in detail.
 - **Present full screen:** shows only the board and the guide. A presenter bar stays at the bottom with **Back**, the current step, the colour key, zoom, the whole-board view and **Next**. Escape leaves full screen.
-- **More on the page:** an integration pattern catalogue, a repository chooser and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3.
+- **More on the page:** an integration pattern catalogue; **Common blends**, six combinations of patterns that one source or one consumer often needs (snapshot then changes, capture once and fan out, stream and keep history, copy what is used and query the rest in place, entity plus facts, documents with passages and tables), with the rules that keep them safe; a repository chooser; and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3.
 
 Each step links into the matching tour on the full architecture.
 
@@ -121,6 +121,21 @@ When you re-check a claim, update the dates: `CHECKED` in `src/deploy.py` for de
 
 Both pages carry share-card tags, so a link pasted into LinkedIn, Slack or Teams shows a title, a summary and a picture of the diagram (`og-architecture.png` and `og-whiteboarding.png`). For the repository's own preview, upload `docs/social-preview.png` under **Settings → General → Social preview**.
 
+## Search
+
+Each page carries the tags search engines use to understand and show it:
+
+- A unique title under 60 characters and a description under 160 characters.
+- A canonical URL, so search engines treat the GitHub Pages address as the original.
+- Robots rules that allow indexing and large image previews.
+- Structured data in JSON-LD: the site, the page as a technical article with the topics it covers and the date it changed, and a breadcrumb on the whiteboarding page.
+- One h1 per page that names the topic.
+- A favicon and an Apple touch icon.
+
+`sitemap.xml` lists both pages with their last-modified date. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
+
+To get the pages indexed sooner, add `https://sametkilictas.github.io/ibm-data-ai-architecture/` as a URL-prefix property in Google Search Console and in Bing Webmaster Tools, then submit `sitemap.xml` in each. When you change `UPDATED_ISO` in `src/theme.py`, regenerate the sitemap with `python3 -c "import sys; sys.path.insert(0, 'src'); import theme; open('sitemap.xml', 'w').write(theme.sitemap())"`.
+
 ## Rebuild
 
 Each page is one self-contained HTML file, generated with Python 3 and no extra packages. Run both from the repository root:
@@ -150,5 +165,6 @@ The first command writes `index.html`. In the second, the first argument is the 
 | `src/whiteboarding/wb2_build.py` | Assembles `whiteboarding.html`, including the blank board |
 | `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly source link check |
 | `docs/` | README screenshots and the repository social preview image |
+| `favicon.svg`, `apple-touch-icon.png`, `sitemap.xml` | Icons and the sitemap for search engines |
 
-Personal project by Samet Kilictas. Not an official IBM publication.
+Not an official IBM publication.

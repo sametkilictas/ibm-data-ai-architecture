@@ -3,7 +3,7 @@ _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
 sys.path.insert(0, str(_here.parent))
 import wb2_model as M
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title
 import wb2_content as C
 A = M.A
 
@@ -127,18 +127,24 @@ for I in C.INDUSTRIES:
 for j in C.JOURNEYS:
     for k in (j["lit"] or []): assert k in N, (j["id"], k)
 from theme import SITE
-D = dict(box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, site=SITE, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"])
+FLOWSRC = [N[k]["t"] for k in N if N[k]["k"] == "src"]
+FLOWCON = [N[k]["t"] for k in N if N[k].get("p") == "p_people"] + ["Agents", "Data scientists", "Models"]
+FLOWPAT = [p[0] for p in C.PATTERNS] + [x[0] for x in C.BLENDS]
+D = dict(flowsrc=FLOWSRC, flowcon=FLOWCON, flowpat=FLOWPAT, box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, site=SITE, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"])
 
 def pchips(lst): return " ".join(f'<a class="pc" href="{e(SRC[k][1])}">{e(lab)}</a>' for lab, k in lst)
 FN = {"s": "Seconds", "m": "Minutes", "h": "Hours", "f": "As fresh as the source"}
 pat_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="What it does">{e(w)}</td><td data-l="Choose when">{e(c)}</td><td data-l="Avoid when">{e(a)}</td><td data-l="IBM products">{pchips(p)}</td>'
                    f'<td data-l="Typical freshness"><span class="fd" style="--c:{FCOL.get(f, "#6f6f6f")}"></span>{FN[f]}</td></tr>' for n, w, c, a, p, f in C.PATTERNS)
+blend_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="What it does">{e(w)}</td><td data-l="Use it when">{e(c)}</td><td data-l="Watch for">{e(r)}</td><td data-l="IBM products">{pchips(p)}</td></tr>' for n, w, c, r, p in C.BLENDS)
+blend_rules = "".join(f'<li>{e(x)}</li>' for x in C.BLEND_RULES)
 repo_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="Use it for">{e(u)}</td><td data-l="Not for">{e(a)}</td><td data-l="IBM option">{pchips(p)}</td></tr>' for n, u, a, p in C.REPOS)
 used = []
 for s in STEPS: used += s["src"]
 for j in C.JOURNEYS: used += j["src"]
 for row in C.PATTERNS: used += [k for _, k in row[4]]
 for row in C.REPOS: used += [k for _, k in row[3]]
+for row in C.BLENDS: used += [k for _, k in row[4]]
 urls = [SRC[k] for k in dict.fromkeys(used)]
 seen = {u for _, u in urls}
 for v in info.values():
@@ -206,14 +212,14 @@ HEADER = header("wb", e(ARCH), "#wb", arch_cls=' class="archl"')
 CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Architecture whiteboarding: IBM Data and AI Platform Architecture</title>{meta_tags("wb")}
+<title>{page_title("wb")}</title>{meta_tags("wb")}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
 <style>{CSS_ALL}</style>{HEAD_JS}</head><body>
 {HEADER}
 <main>
 <section class="band"><div class="wrap hg"><div>
-<h1>Draw the architecture backwards, from the decision to the data</h1>
+<h1><span class="eyebrow">Architecture whiteboarding guide for data and AI</span>Draw the architecture backwards, from the decision to the data</h1>
 <p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then one record walks forward to prove the design holds.</p>
 <ol class="parts"><li><b>1. Work back</b>From consumers to sources in eight decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
 </div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
@@ -239,10 +245,15 @@ page = f"""<!DOCTYPE html>
 <section class="band" id="patterns"><div class="wrap"><h2>Integration and access patterns</h2>
 <p class="lead">Each pattern answers one question from the board. Pick by the consumer's freshness budget and the source type, then map it to the IBM product.</p>
 <div class="tw"><table><thead><tr><th scope="col">Pattern</th><th scope="col">What it does</th><th scope="col">Choose when</th><th scope="col">Avoid when</th><th scope="col">IBM products</th><th scope="col">Typical freshness</th></tr></thead><tbody>{pat_rows}</tbody></table></div></div></section>
-<section class="band gray" id="repos"><div class="wrap"><h2>Repository chooser: when to use which store</h2>
+<section class="band gray" id="blends"><div class="wrap"><h2>Common blends: one source, many paths</h2>
+<p class="lead">A pattern is chosen per flow, not per source. One database can feed analysts in minutes, an agent in seconds and a rare question in place, and one agent can read through four paths in a single answer. These blends come up again and again.</p>
+<div class="tw"><table><thead><tr><th scope="col">Blend</th><th scope="col">What it does</th><th scope="col">Use it when</th><th scope="col">Watch for</th><th scope="col">IBM products</th></tr></thead><tbody>{blend_rows}</tbody></table></div>
+<h3 class="subh3">Rules that keep blends safe</h3><ul class="rules">{blend_rules}</ul>
+<p class="lead small">Record the flows of a session in the flow sheet of the <a href="#wb">session record</a>: one row per source, consumer, pattern, freshness and owner.</p></div></section>
+<section class="band" id="repos"><div class="wrap"><h2>Repository chooser: when to use which store</h2>
 <p class="lead">Store each fact once as the source of truth, in the store that fits how it is read and written. Everything else is a derived view with lineage.</p>
 <div class="tw"><table><thead><tr><th scope="col">Store</th><th scope="col">Use it for</th><th scope="col">Not for</th><th scope="col">IBM option</th></tr></thead><tbody>{repo_rows}</tbody></table></div></div></section>
-<section class="band" id="session"><div class="wrap"><h2>Run it as a live whiteboarding session</h2>
+<section class="band gray" id="session"><div class="wrap"><h2>Run it as a live whiteboarding session</h2>
 <p class="lead">The same board works in a workshop. Use full screen, step with the arrow keys, and open each decision pin when the room debates a choice. Plan for about 90 minutes.</p>
 <ol class="steps">
 <li>Before the session, choose the industry reading and share this page, so attendees can see where the board ends up.</li>

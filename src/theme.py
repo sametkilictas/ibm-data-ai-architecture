@@ -3,7 +3,6 @@ import re
 from deploy import payload_js, CHECKED
 
 UPDATED = "1 December 2026"
-OWNER = "Samet Kilictas"
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
 
@@ -127,6 +126,7 @@ html[data-theme=dark] .dtag.sw{fill:#f1c21b}
 .runb{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 .runnote{border-left:3px solid #b28600;padding:6px 10px;background:var(--sy);font-size:14px;margin:10px 0}
 .foot-upd{font-size:13px;color:var(--ink2)}
+h1 .eyebrow{display:block;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--bt);margin-bottom:12px;line-height:1.3}
 g.swapped>rect:first-of-type,g.swapped>.bx{fill:var(--sy)!important}
 g.cloudonly>rect:first-of-type,g.cloudonly>.bx{stroke:#0f62fe!important;stroke-width:2px}
 
@@ -164,7 +164,7 @@ CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="cu
 def header(current, arch_href, wb_href, arch_cls="", wb_cls=""):
     a = f'<a href="{arch_href}"{arch_cls}' + (' aria-current="page"' if current == "arch" else "") + '>Full architecture<small>Every part and connection</small></a>'
     w = f'<a href="{wb_href}"{wb_cls}' + (' aria-current="page"' if current == "wb" else "") + '>Architecture whiteboarding<small>Decisions, step by step</small></a>'
-    return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Personal project by Samet Kilictas · not an official IBM publication</small></span></span>'
+    return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication</small></span></span>'
             f'<nav class="switch" aria-label="Switch between the two views">{a}{w}</nav>'
             f'<div class="htools"><a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
             f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div></header>')
@@ -272,22 +272,66 @@ PAGE_JS = PAGE_JS + RUN_JS
 
 
 def footer_line():
-    return f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Personal project by {OWNER}; not an official IBM publication.</span>'
+    return f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Not an official IBM publication.</span>'
 
 
 SITE = "https://sametkilictas.github.io/ibm-data-ai-architecture/"
 
 
-def meta_tags(page):
-    """Description and share-card tags. page is "arch" or "wb"."""
-    if page == "arch":
-        title, url, img = "IBM Data and AI Platform Architecture", SITE, SITE + "og-architecture.png"
-        desc = "Interactive reference architecture for watsonx.data, watsonx.data integration and intelligence, IBM Confluent, watsonx.governance and watsonx Orchestrate, with guided tours by industry. Personal project, not an official IBM publication."
-    else:
-        title, url, img = "Architecture whiteboarding: IBM Data and AI Platform Architecture", SITE + "whiteboarding.html", SITE + "og-whiteboarding.png"
-        desc = "Whiteboard the data and AI architecture step by step, from the people who use data back to the sources, with decision guides, deployment options and a session record. Personal project, not an official IBM publication."
-    e = lambda x: x.replace("&", "&amp;").replace('"', "&quot;")
-    return (f'<meta name="description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="IBM Data and AI Platform Architecture">'
-            f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">'
-            f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
-            f'<meta property="og:image:alt" content="{e(title)}"><meta name="twitter:card" content="summary_large_image">')
+UPDATED_ISO = "2026-12-01"
+FAVICON = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='9' fill='#0f62fe'/>"
+           "<path d='M13 33 L24 14 L35 33 Z' fill='none' stroke='#fff' stroke-width='3' stroke-linejoin='round'/>"
+           "<circle cx='13' cy='33' r='5' fill='#fff'/><circle cx='24' cy='14' r='5' fill='#fff'/><circle cx='35' cy='33' r='5' fill='#fff'/></svg>")
+ABOUT = ["watsonx.data", "watsonx.data integration", "watsonx.data intelligence", "IBM Confluent", "Apache Kafka", "Apache Iceberg",
+         "watsonx.governance", "watsonx Orchestrate", "Red Hat OpenShift AI", "data lakehouse", "data governance", "AI agents"]
+PAGES = {
+    "arch": dict(title="IBM Data and AI Platform Architecture | watsonx reference",
+                 url=SITE, img=SITE + "og-architecture.png", type="TechArticle",
+                 desc="Interactive reference architecture for watsonx.data, IBM Confluent, data integration, governance and AI agents, with guided tours by industry.",
+                 og="IBM Data and AI Platform Architecture",
+                 ogdesc="Interactive reference architecture for watsonx.data, watsonx.data integration and intelligence, IBM Confluent, watsonx.governance and watsonx Orchestrate, with guided tours by industry and where each part can run. Not an official IBM publication."),
+    "wb": dict(title="Architecture Whiteboarding Guide | IBM Data and AI Platform",
+               url=SITE + "whiteboarding.html", img=SITE + "og-whiteboarding.png", type="TechArticle",
+               desc="Whiteboard a data and AI architecture step by step: from consumers back to sources, with decision guides, deployment options and a session record.",
+               og="Architecture whiteboarding: IBM Data and AI Platform Architecture",
+               ogdesc="Whiteboard the data and AI architecture step by step, from the people who use data back to the sources, with decision guides, deployment options and a session record. Not an official IBM publication."),
+}
+
+
+def page_title(page):
+    return PAGES[page]["title"]
+
+
+def meta_tags(page, favicon_href="favicon.svg"):
+    """Search and share tags for one page: description, canonical, robots, Open Graph, Twitter, icons and JSON-LD."""
+    import json as _json
+    P = PAGES[page]
+    e = lambda x: x.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    graph = [{"@type": "WebSite", "@id": SITE + "#website", "url": SITE, "name": "IBM Data and AI Platform Architecture", "inLanguage": "en"},
+             {"@type": P["type"], "@id": P["url"] + "#page", "url": P["url"], "headline": P["og"], "name": P["title"], "description": P["desc"],
+              "inLanguage": "en", "isPartOf": {"@id": SITE + "#website"}, "image": P["img"], "dateModified": UPDATED_ISO,
+              "about": [{"@type": "Thing", "name": a} for a in ABOUT], "isAccessibleForFree": True}]
+    if page == "wb":
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Full architecture", "item": SITE},
+            {"@type": "ListItem", "position": 2, "name": "Architecture whiteboarding", "item": P["url"]}]})
+    ld = _json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
+    return (f'<meta name="description" content="{e(P["desc"])}">'
+            f'<link rel="canonical" href="{P["url"]}">'
+            '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'
+            '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">'
+            f'<link rel="icon" href="{favicon_href}" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
+            f'<link rel="sitemap" type="application/xml" href="{SITE}sitemap.xml">'
+            '<meta property="og:type" content="article"><meta property="og:site_name" content="IBM Data and AI Platform Architecture"><meta property="og:locale" content="en_US">'
+            f'<meta property="og:title" content="{e(P["og"])}"><meta property="og:description" content="{e(P["ogdesc"])}"><meta property="og:url" content="{P["url"]}">'
+            f'<meta property="og:image" content="{P["img"]}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">'
+            f'<meta property="og:image:alt" content="{e(P["og"])}: diagram preview"><meta property="article:modified_time" content="{UPDATED_ISO}">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(P["og"])}"><meta name="twitter:description" content="{e(P["desc"])}">'
+            f'<meta name="twitter:image" content="{P["img"]}"><meta name="twitter:image:alt" content="{e(P["og"])}: diagram preview">'
+            f'<script type="application/ld+json">{ld}</script>')
+
+
+def sitemap():
+    urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8")]
+    body = "".join(f"<url><loc>{u}</loc><lastmod>{UPDATED_ISO}</lastmod><changefreq>monthly</changefreq><priority>{p}</priority></url>" for u, p in urls)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
