@@ -1,21 +1,22 @@
 # IBM Data and AI Platform Architecture
 
-**An interactive reference architecture and a whiteboarding guide for IBM data and AI.**
+**An interactive reference architecture, a whiteboarding guide and an architecture designer for IBM data and AI.**
 
-> Not an official IBM publication. Last updated 1 December 2026.
+> Not an official IBM publication. Last updated 2 December 2026.
 
-Two interactive pages about one data and AI architecture. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. Both pages also show where each part can run: as a managed cloud service, self-managed, or both.
+Three interactive pages about one data and AI architecture. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
 
 Live pages:
 - Full architecture: https://sametkilictas.github.io/ibm-data-ai-architecture/
 - Architecture whiteboarding: https://sametkilictas.github.io/ibm-data-ai-architecture/whiteboarding.html
+- Design your own: https://sametkilictas.github.io/ibm-data-ai-architecture/designer.html
 
 ![The full architecture](docs/architecture.png)
 
-The top bar on both pages carries the title, the line "Not an official IBM publication", and three controls:
-- A switcher between **Full architecture** and **Architecture whiteboarding**, with the current page highlighted.
+The top bar on every page carries the title, the line "Not an official IBM publication", and three controls:
+- A switcher between **Full architecture**, **Architecture whiteboarding** and **Design your own**, with the current page highlighted.
 - **GitHub**, a link to this repository.
-- **Dark** or **Light**, which switches the colour theme. Your browser remembers the choice, and both pages use it.
+- **Dark** or **Light**, which switches the colour theme. Your browser remembers the choice, and every page uses it.
 
 On a computer the top bar stays in view while you scroll. The first time the selectors come into view, a short highlight points out where to switch the industry and depth and, on the full architecture, where to pick a use case. It stops showing once you open the selector.
 
@@ -47,7 +48,7 @@ The board uses the same containers as the full architecture, with Red Hat OpenSh
 - **Step through:** the part tabs and step dots above the board stay visible. The guide card next to the board has **Back** and **Next**, and the arrow keys step through. Pointers on the board call out what each step adds.
 - **Decision guides:** numbered pins open a guide that compares the options, says what each one leads to, and where the products involved can run. **How to read the board** explains the colours, shapes and pins.
 - **Where to start?** Five questions about what is in place, where things must run, team scope, funding and regulators. The answer opens the matching path with the matching deployment view.
-- **Session record:** each decision card has **Record the room's decision**. Several options can apply: tap an option once for **Now**, twice for **Later**, again to clear, and add notes. The board redraws to match and keeps the decided view through every later step and part: parts chosen now are outlined in green, later ones are dashed, and parts not chosen fade. **Decisions on board** switches that view off and on. **Session record** shows every decision point with what was recorded, plus a **flow sheet** with one row per source, consumer, pattern, freshness and owner. It downloads all of it as Markdown, copies it or prints it. Each export includes a link that opens the same view (industry reading, depth and where it runs) and a link to every step. The record stays in the browser that made it.
+- **Session record:** each decision card has **Record the room's decision**. Several options can apply: tap an option once for **Now**, twice for **Later**, again to clear, and add notes. The board redraws to match and keeps the decided view through every later step and part: parts chosen now are outlined in green, later ones are dashed, and parts not chosen fade. **Decisions on board** switches that view off and on. **Session record** shows every decision point with what was recorded, plus a **flow sheet** with one row per source, consumer, pattern, freshness and owner. It downloads all of it as Markdown, copies it or prints it. Each export includes a link that opens the same view (industry reading, depth and where it runs) and a link to every step. The record stays in the browser that made it. **Open in the designer** turns the recorded decisions into an editable design: the parts chosen now, the parts planned for later (dashed), and the decisions and notes themselves.
 - **Showing:** the one-line summary folds the industry, depth and deployment choices away, as on the full architecture.
 - **Depth:** **Executive** gives each decision as why it matters, the options by name, the decision, what follows, an industry example and a question for the room, with a button to open the full comparison. **Architect** adds products, sources and every option in detail.
 - **Present full screen:** shows only the board and the guide. A presenter bar stays at the bottom with **Back**, the current step, the colour key, zoom, the whole-board view and **Next**. Escape leaves full screen.
@@ -55,9 +56,39 @@ The board uses the same containers as the full architecture, with Red Hat OpenSh
 
 Each step links into the matching tour on the full architecture.
 
+## Design your own
+
+`designer.html` is a canvas for designing your own architecture, one part at a time, with the same parts, connections and deployment facts as the other two pages.
+
+![Designing with guidance for each part](docs/designer.png)
+
+- **Where will this run?** An empty canvas asks first: managed cloud, self-managed, in-country, or not sure yet. For self-managed and in-country designs it suggests laying down the platform first (Red Hat OpenShift, IBM Software Hub, compute, GPU, storage and network), then building the services on top. For managed cloud, or when you are not sure, it suggests working back from the people who use the data, as on the whiteboard. Switching **Where it runs** to self-managed later makes the same suggestion.
+- **Add parts:** the panel on the left lists every part of the full architecture, grouped by layer, plus shapes for anything else: box, data store, actor, decision, layer or group, note and text. Click a part to place it, or drag it onto the canvas. A part lands inside its own layer when that layer is already there, and never inside another product's layer. Search filters the list.
+- **Arrange and Keep arranged:** **Arrange**, at the top of the canvas, places every part where the full architecture puts it, each in its own layer, with even spacing in one of two settings. **Standard** keeps the design compact: parts in a layer 58 to 84 pixels apart, layers 92 to 132, lines 18 pixels apart. **Spacious** gives everything about half as much room again: parts 92 to 130 pixels apart, layers 146 to 204, lines 26 pixels apart. Picking a setting arranges the design right away; the choice is saved with the design and used by **Keep arranged** and the templates. Parts widen to fit their names. It redraws every line. Your own shapes go next to what they connect to, notes stay beside the part they annotate, and a design made only of your own shapes is laid out left to right along its connections. With **Keep arranged** on, which is the default for a new design and every template, each part you add, including after **Work back from the users**, lands in its place in the full architecture and the layout stays tidy. Moving parts or lines by hand turns it off, so your own layout is kept; new parts then land where the full architecture puts them relative to the parts already there.
+- **Layer hints:** drop a part into another product's layer, or drag it out of its own, and the designer says which layer it belongs to, offers to move it back, or to arrange the whole design. The review lists the same cases with an **Arrange the design** button.
+- **What it depends on:** adding a part shows what it needs and what is worth adding, as one-click chips: Iceberg tables need the shared metastore and object storage, agents need MCP toolkits, a model and content guardrails, Tableflow needs Kafka topics and Schema Registry. **Add all needed** adds them and connects them the way the reference does. The same list, with the reason for each, stays in the **Guide** tab.
+- **Guidance for each part:** select a part and the **Guide** tab shows what it is, why it matters, its official page, what it depends on, where it can run, the parts it usually connects to (**Connect**, **Add and connect**, or **Connect all**), and its layer if that is missing.
+- **Decision points:** each part lists the whiteboarding decisions it belongs to, with the question for the room, the options that bring it in and the mistake to avoid. Mark each option **Now** or **Later**; decisions apply to the whole design. A part itself can be **in this design** or **planned for later**, which draws it dashed. Your own shapes get their own decision points: owner, where it runs and how fresh its data must be, or you can link a shape to a catalogue part to get its guidance.
+- **Connections:** pull one of the blue dots on a selected part to another part, or use **Connect** and click two parts. Every new connection is checked:
+  - **Not possible:** for example, anything other than Kafka topics into Tableflow, Flink or the Real-Time Context Engine, a part to its own layer, or a note. The designer explains why and offers a route that works.
+  - **Not recommended:** for example, dashboards or agents reading a source system directly, agents reaching a database instead of a tool, partners reaching tables instead of data products, BI on raw topics. The designer explains why and offers routes through the reference (Core databases, Replication, Iceberg tables, Presto, Agents). **Connect anyway** asks for a reason, which goes into the decision record and the review.
+  - **Worth a second look:** for example, apps doing single-record lookups on the analytical engine, infrastructure drawn as a data flow (offered as "runs on" instead), or a cloud-only part in a self-managed design (offered the self-managed route).
+  - Drawn the wrong way round, a reference connection is turned to the direction the data flows. A connection that is not in the reference shows the route the reference takes, with **Use that route instead**.
+- **Lines around parts:** each line is drawn around the parts, never through them, keeps clear of layer titles and borders, never runs on top of another line and crosses other lines as little as possible, so you can follow it end to end. Lines that share a stretch run side by side at an even 18 pixel lane, ordered so they do not cross where they split, and Arrange widens any gap that is too narrow for the lines that pass through it. When many lines meet one side of a part, they spread along it, and a crowded side passes some lines to the next side. Labels sit on small tags on a clear stretch of their own line, away from parts, layer titles and other labels. Where no clear path exists, for example when parts are packed tightly by hand, the line is drawn over the part with a halo, so it never looks connected there, and the review names it with an **Arrange** button.
+- **Move lines yourself:** select a line and drag the small squares on it to move that part of the line sideways. **Draw it automatically again** in the Guide hands it back to the designer. Lines you placed travel with their parts when you move both ends together, and the draw.io file keeps every line where it is.
+- **Arrows that explain themselves:** each reference connection arrives with a short label on the arrow (CDC, applies changes, governed SQL, embeddings) and a sentence on what happens from source to target. For your own connections, the designer suggests a sentence from the freshness class. Change the label, the sentence, the freshness, the arrows and the notes in the **Guide**; **Use the suggested text** brings the suggestion back. **Labels on arrows** under the canvas hides or shows the labels.
+- **Design review:** the **Review** tab checks the design as you build and counts what to fix: parts missing what they need, models without an AI inventory, data reaching people without protection rules, cloud-only parts in a self-managed design, connections made against guidance and their reasons, parts sitting in another product's layer, two writers into one store, no lineage, no secrets manager, parts not connected and open decision points. Most findings have a button that adds the missing part.
+- **Where it runs:** the same choice as on the other pages. In a self-managed or in-country design, cloud-only parts are marked, and **Use the self-managed route** swaps them for their route.
+- **Start from:** a blank page, your whiteboard session, one of the four paths (start small, start big, modernize, sovereign and regulated), the platform first, or the full reference architecture. A path also brings the parts its parts need, and says which it added. Starting again keeps the previous design one **Undo** away.
+- **Edit:** move, resize, duplicate, delete, undo and redo; Shift-click or Shift-drag to select several; align and spread them out in the **Style** tab, where you also change names, shapes, colours, sizes and which layer a part sits in. Drag the background to pan; use Ctrl and the wheel, a pinch, or the zoom buttons to zoom.
+- **Save and export:** a draw.io file (`.drawio`) to keep editing in diagrams.net, draw.io desktop, Confluence or VS Code, with layers as containers, connection colours, notes and decision data kept; a draw.io picture (`.drawio.svg`) that is an image and an editable drawing at once; a PNG or SVG picture with a legend; a design file (`.json`); a decision record in Markdown with decisions, parts, connections, review findings and sources; or **Print or save as PDF**. **Open file** reads the design file, `.drawio` files (compressed or not) and `.drawio.svg` files back in.
+- **Share link:** puts the whole design, compressed, into a link. Nothing is stored on a server. Very large designs make long links; send the design file instead.
+
+The design saves in your browser as you work. It is not uploaded anywhere.
+
 ## Where it runs
 
-The **Where it runs** choice in the Showing panel changes the diagram on both pages:
+The **Where it runs** choice in the Showing panel changes the diagram on the full architecture and the whiteboard (the designer marks cloud-only parts and offers the swap instead):
 
 | Choice | What changes |
 | --- | --- |
@@ -109,17 +140,17 @@ Sources sit next to the claims they support. Product details link to IBM, Red Ha
 
 The regulation cards are summaries to guide architecture decisions, not legal advice. Screens and payloads on connections are illustrative, drawn for this page, and not captured from a product.
 
-A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in both pages. When a link is broken, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
+A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in all three pages. When a link is broken, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
 
 ```
-python3 scripts/check_links.py index.html whiteboarding.html
+python3 scripts/check_links.py index.html whiteboarding.html designer.html
 ```
 
 When you re-check a claim, update the dates: `CHECKED` in `src/deploy.py` for deployment facts, and `UPDATED` in `src/theme.py` for the page footer and this README.
 
 ## Sharing
 
-Both pages carry share-card tags, so a link pasted into LinkedIn, Slack or Teams shows a title, a summary and a picture of the diagram (`og-architecture.png` and `og-whiteboarding.png`). For the repository's own preview, upload `docs/social-preview.png` under **Settings → General → Social preview**.
+Every page carries share-card tags, so a link pasted into LinkedIn, Slack or Teams shows a title, a summary and a picture of the diagram (`og-architecture.png`, `og-whiteboarding.png` and `og-designer.png`). For the repository's own preview, upload `docs/social-preview.png` under **Settings → General → Social preview**.
 
 ## Search
 
@@ -128,24 +159,25 @@ Each page carries the tags search engines use to understand and show it:
 - A unique title under 60 characters and a description under 160 characters.
 - A canonical URL, so search engines treat the GitHub Pages address as the original.
 - Robots rules that allow indexing and large image previews.
-- Structured data in JSON-LD: the site, the page as a technical article with the topics it covers and the date it changed, and a breadcrumb on the whiteboarding page.
+- Structured data in JSON-LD: the site, each page with the topics it covers and the date it changed (a technical article for the architecture and the whiteboard, a web application for the designer), and a breadcrumb on the whiteboarding and designer pages.
 - One h1 per page that names the topic.
 - A favicon and an Apple touch icon.
 
-`sitemap.xml` lists both pages with their last-modified date. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
+`sitemap.xml` lists all three pages with their last-modified date. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
 
 To get the pages indexed sooner, add `https://sametkilictas.github.io/ibm-data-ai-architecture/` as a URL-prefix property in Google Search Console and in Bing Webmaster Tools, then submit `sitemap.xml` in each. When you change `UPDATED_ISO` in `src/theme.py`, regenerate the sitemap with `python3 -c "import sys; sys.path.insert(0, 'src'); import theme; open('sitemap.xml', 'w').write(theme.sitemap())"`.
 
 ## Rebuild
 
-Each page is one self-contained HTML file, generated with Python 3 and no extra packages. Run both from the repository root:
+Each page is one self-contained HTML file, generated with Python 3 and no extra packages. Run all three from the repository root:
 
 ```
 python3 src/build.py
 python3 src/whiteboarding/wb2_build.py index.html whiteboarding.html
+python3 src/designer/build.py index.html whiteboarding.html designer.html
 ```
 
-The first command writes `index.html`. In the second, the first argument is the link to the full architecture and the second is the output file.
+The first command writes `index.html`. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
 
 | File | Holds |
 | --- | --- |
@@ -163,6 +195,11 @@ The first command writes `index.html`. In the second, the first argument is the 
 | `src/whiteboarding/wb2_content.py` | What each step draws, its decision pin, pointers and decision guide |
 | `src/whiteboarding/wb2.css`, `wb2.js` | Whiteboard look and behaviour: drawing, camera, decision guides, present mode and presenter bar, pickers, depth, session setup, session record and the starting check |
 | `src/whiteboarding/wb2_build.py` | Assembles `whiteboarding.html`, including the blank board |
+| `src/designer/build.py` | Assembles `designer.html` from the whiteboard model, the step decisions and the deployment facts: the parts catalogue and decision points per part |
+| `src/designer/dz_rules.py` | What connects to what (direction, freshness, arrow label and what happens) and what each part needs or is worth adding, with the reason |
+| `src/designer/dz_core.js` (line drawing) | Lines are drawn in two stages, following the orthogonal connector routing approach of Wybrow, Marriott and Stuckey, as used in the libavoid library. First each line takes the cheapest path by length, bends, parts and layer titles crossed, crossings with other lines and closeness to them, found among candidate paths with up to five segments, with a grid search as a last resort. Then a nudging stage gives every segment a channel (the free space between parts it can slide in), groups segments that overlap, orders each group by where its lines turn at either end, and spreads the group at even lanes inside its channels. Ends slide along the side of their part. Where lanes had to narrow, Arrange inserts the missing width and draws again. A spatial index keeps a full redraw of the reference architecture to about a fifth of a second. |
+| `src/designer/dz_core.js`, `designer.css` | Designer canvas and look: drawing, connection routing, pan and zoom, selection, the Guide, Style and Review tabs, connection checks and suggested routes, dependency tips, the start question, the design review rules and the templates |
+| `src/designer/dz_io.js` | Designer files: draw.io and `.drawio.svg` export and import, PNG and SVG pictures, the decision record, print, share links and saving in the browser |
 | `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly source link check |
 | `docs/` | README screenshots and the repository social preview image |
 | `favicon.svg`, `apple-touch-icon.png`, `sitemap.xml` | Icons and the sitemap for search engines |

@@ -257,3 +257,4 @@ html[data-theme=dark] #cam .b.dnow .bx{stroke:#42be65!important;fill:#044317}
 #deckey i{display:inline-block;width:26px;height:14px}.dk-now{border:3px solid #198038;background:#defbe6}.dk-later{border:2px dashed #6f6f6f}.dk-out{border:1px solid #c6c6c6;opacity:.35;background:var(--s1)}
 .dk-note{font-style:italic}
 #decview[aria-pressed=true]{background:#defbe6;border-color:#198038}html[data-theme=dark] #decview[aria-pressed=true]{background:#044317}
+#recdz{text-decoration:none;display:inline-flex;align-items:center;margin-right:auto}

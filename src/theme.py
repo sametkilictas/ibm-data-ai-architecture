@@ -2,7 +2,7 @@
 import re
 from deploy import payload_js, CHECKED
 
-UPDATED = "1 December 2026"
+UPDATED = "2 December 2026"
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
 
@@ -144,7 +144,7 @@ g.rflash{animation:rflash 1.5s ease-out}
 #runkey .rk-ok{width:auto;height:auto;font-style:normal}#runkey .rk-ok::before{content:"SELF-MANAGED";font-size:9.5px;font-weight:600;color:#198038}
 #runkey .rk-co{border:2px solid #0f62fe}#runkey .rk-sa{width:auto;height:auto;font-style:normal}#runkey .rk-sa::before{content:"SAAS";font-size:9.5px;font-weight:600;color:var(--bt)}
 html[data-theme=dark] #runkey .rk-ok::before{color:#42be65}
-.run-swap a[href*="topics/tableflow"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="real-time-context-engine"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="confluent-intelligence"]:not(.runinfo a):not(.runsrc a)::after{content:" \00b7 cloud only";font-size:.85em;color:#8e6a00}
+.run-swap a[href*="topics/tableflow"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="real-time-context-engine"]:not(.runinfo a):not(.runsrc a)::after,.run-swap a[href*="confluent-intelligence"]:not(.runinfo a):not(.runsrc a)::after{content:" \\00b7 cloud only";font-size:.85em;color:#8e6a00}
 @media (prefers-reduced-motion:reduce){g.rflash{animation:none}}
 
 @page poster{size:A3 landscape;margin:10mm}
@@ -161,11 +161,12 @@ SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.
 CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>'
 
 
-def header(current, arch_href, wb_href, arch_cls="", wb_cls=""):
+def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designer.html"):
     a = f'<a href="{arch_href}"{arch_cls}' + (' aria-current="page"' if current == "arch" else "") + '>Full architecture<small>Every part and connection</small></a>'
     w = f'<a href="{wb_href}"{wb_cls}' + (' aria-current="page"' if current == "wb" else "") + '>Architecture whiteboarding<small>Decisions, step by step</small></a>'
+    z = f'<a href="{dz_href}"' + (' aria-current="page"' if current == "dz" else "") + '>Design your own<small>Add parts, get guidance</small></a>'
     return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication</small></span></span>'
-            f'<nav class="switch" aria-label="Switch between the two views">{a}{w}</nav>'
+            f'<nav class="switch" aria-label="Switch between the views">{a}{w}{z}</nav>'
             f'<div class="htools"><a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
             f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div></header>')
 
@@ -183,9 +184,10 @@ function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp
 function grp(id){return document.querySelector('svg g[data-id="'+id+'"],svg g[data-k="'+id+'"]')}
 function swapOn(){return mode==='self'||mode==='country'}
 function links(keys){var seen={};return keys.filter(function(k){if(seen[k]||!DEP.src[k])return false;seen[k]=1;return true}).map(function(k){var x=DEP.src[k];return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(' · ')}
-function info(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];
-  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&swapOn()?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):'Runs as SaaS or self-managed.')+'</b> '+esc(p.runs==='cloud'&&p.alt&&swapOn()?p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, '):p.text)+'</p>';
-  if(p.alt&&!swapOn())h+='<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(p.alt.text.replace(/^Self-managed route:\s*/,''))+'</p>';
+function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+function info(id,sw){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k],on=sw===undefined?swapOn():!!sw;
+  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&on?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):'Runs as SaaS or self-managed.')+'</b> '+esc(p.runs==='cloud'&&p.alt&&on?cap(p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, ')):p.text)+'</p>';
+  if(p.alt&&!on)h+='<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(cap(p.alt.text.replace(/^Self-managed route:\s*/,'')))+'</p>';
   return h+'<p class="runsrc">'+links(p.src.concat(p.alt?p.alt.src:[]))+' · checked '+esc(DEP.checked)+'</p></div>'}
 function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):'Runs as SaaS or self-managed')+'</p>'}
 function note(ids){if(!swapOn()||!ids)return '';var out=[];ids.forEach(function(id){var k=DEP.node[id],p=k&&DEP.p[k];if(p&&p.alt&&out.indexOf(p)<0)out.push(p)});
@@ -278,7 +280,7 @@ def footer_line():
 SITE = "https://sametkilictas.github.io/ibm-data-ai-architecture/"
 
 
-UPDATED_ISO = "2026-12-01"
+UPDATED_ISO = "2026-12-02"
 FAVICON = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='9' fill='#0f62fe'/>"
            "<path d='M13 33 L24 14 L35 33 Z' fill='none' stroke='#fff' stroke-width='3' stroke-linejoin='round'/>"
            "<circle cx='13' cy='33' r='5' fill='#fff'/><circle cx='24' cy='14' r='5' fill='#fff'/><circle cx='35' cy='33' r='5' fill='#fff'/></svg>")
@@ -295,6 +297,11 @@ PAGES = {
                desc="Whiteboard a data and AI architecture step by step: from consumers back to sources, with decision guides, deployment options and a session record.",
                og="Architecture whiteboarding: IBM Data and AI Platform Architecture",
                ogdesc="Whiteboard the data and AI architecture step by step, from the people who use data back to the sources, with decision guides, deployment options and a session record. Not an official IBM publication."),
+    "dz": dict(title="Architecture Designer | IBM Data and AI Platform",
+               url=SITE + "designer.html", img=SITE + "og-designer.png", type="WebApplication",
+               desc="Design a data and AI architecture part by part, with decision points and guidance for each IBM part, then export to draw.io, PNG and a decision record.",
+               og="Design your own: IBM Data and AI Platform Architecture",
+               ogdesc="Design a data and AI architecture part by part. Each IBM part brings its decision points, guidance and where it can run; export to draw.io, PNG, SVG and a decision record. Not an official IBM publication."),
 }
 
 
@@ -311,10 +318,12 @@ def meta_tags(page, favicon_href="favicon.svg"):
              {"@type": P["type"], "@id": P["url"] + "#page", "url": P["url"], "headline": P["og"], "name": P["title"], "description": P["desc"],
               "inLanguage": "en", "isPartOf": {"@id": SITE + "#website"}, "image": P["img"], "dateModified": UPDATED_ISO,
               "about": [{"@type": "Thing", "name": a} for a in ABOUT], "isAccessibleForFree": True}]
-    if page == "wb":
+    if P["type"] == "WebApplication":
+        graph[1].update(applicationCategory="DesignApplication", operatingSystem="Any, in a web browser")
+    if page in ("wb", "dz"):
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Full architecture", "item": SITE},
-            {"@type": "ListItem", "position": 2, "name": "Architecture whiteboarding", "item": P["url"]}]})
+            {"@type": "ListItem", "position": 2, "name": "Architecture whiteboarding" if page == "wb" else "Design your own", "item": P["url"]}]})
     ld = _json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
     return (f'<meta name="description" content="{e(P["desc"])}">'
             f'<link rel="canonical" href="{P["url"]}">'
@@ -332,6 +341,6 @@ def meta_tags(page, favicon_href="favicon.svg"):
 
 
 def sitemap():
-    urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8")]
+    urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8"), (SITE + "designer.html", "0.8")]
     body = "".join(f"<url><loc>{u}</loc><lastmod>{UPDATED_ISO}</lastmod><changefreq>monthly</changefreq><priority>{p}</priority></url>" for u, p in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'

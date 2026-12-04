@@ -21,7 +21,7 @@ jobs:
         id: links
         run: |
           set +e
-          python3 scripts/check_links.py index.html whiteboarding.html > report.md
+          python3 scripts/check_links.py index.html whiteboarding.html designer.html > report.md
           echo "broken=$?" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open or update the review issue

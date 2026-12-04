@@ -1,6 +1,6 @@
 """Check every source link in the built pages and write a Markdown report.
 
-Usage: python3 scripts/check_links.py index.html whiteboarding.html > report.md
+Usage: python3 scripts/check_links.py index.html whiteboarding.html designer.html > report.md
 Exit code 1 when at least one link is broken, so a workflow can open an issue.
 """
 import concurrent.futures
@@ -68,4 +68,4 @@ def main(paths):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["index.html", "whiteboarding.html"]))
+    sys.exit(main(sys.argv[1:] or ["index.html", "whiteboarding.html", "designer.html"]))
