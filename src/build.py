@@ -60,12 +60,54 @@ def svg():
     parts += [render_node(i, n) for i, n in NODES.items() if n["c"]]
     parts += [render_edge(i, e) for i, e in EDGES.items()]
     parts += [render_node(i, n) for i, n in NODES.items() if not n["c"]]
-    parts.append('<text class="ct" x="20" y="312">Sources</text>')
+    parts.append('<text class="ct" id="srch" x="20" y="312">Sources</text>')
     aria = ("Interactive reference architecture. Sources and IBM Content Cortex feed watsonx.data integration, IBM Confluent "
             "and IBM Master Data Management, which land data in the watsonx.data lakehouse. watsonx.data intelligence governs "
             "data above them. watsonx Orchestrate agents, watsonx.governance, OpenShift AI and third-party models, and build "
             "tools IBM Bob, Concert Secure Coder and HashiCorp Vault sit below.")
     return f'<svg id="dg" class="dg" viewBox="0 0 {W} {H}" role="group" aria-label="{esc(aria)}">' + "".join(parts) + "</svg>"
+
+# ---------- detailed lines: the designer's part-to-part connections, routed when the page is built
+DESIGNER = pathlib.Path(__file__).resolve().with_name("designer")
+_sys.path.insert(0, str(DESIGNER))
+import dz_rules  # noqa: E402
+
+KINDS = {"s": ("Seconds", "Events and changes arrive within seconds."), "m": ("Minutes", "Micro-batches or schedules every few minutes."),
+         "h": ("Hours", "Batch loads every hour or less often."), "v": ("Serving", "Answers queries or requests; data is not copied."),
+         "meta": ("Metadata and context", "Definitions, lineage and context, not the data itself."), "pol": ("Policy", "Rules and policies applied at this hop."),
+         "f": ("Query in place", "The engine reads the data where it lives."), "z": ("Same copy, no move", "Both sides read the same stored copy."),
+         "plain": ("Plain", "No freshness class yet.")}
+# parts the designer splits finer than this page: Red Hat OpenShift AI serves and registers the models here
+DMAP = {"ai_serve": "m_osai", "ai_reg": "m_osai"}
+
+
+def detail_lines():
+    import hashlib, shutil, subprocess
+    nodes = [dict(id=k, x=n["x"], y=n["y"], w=n["w"], h=n["h"], shape="group" if n["c"] else "box", t=n["t"], s=n["s"], p=n["p"]) for k, n in NODES.items()]
+    edges, seen = [], set()
+    for i, c in enumerate(dz_rules.CONN):
+        a, b = DMAP.get(c[0], c[0]), DMAP.get(c[1], c[1])
+        if a not in NODES or b not in NODES or a == b or (a, b) in seen:
+            continue
+        seen.add((a, b))
+        edges.append(dict(id=f"c{i}", a=a, b=b, k=c[2], l=c[3], w=c[4]))
+    inp = json.dumps({"nodes": nodes, "edges": [{k: e[k] for k in ("id", "a", "b", "k", "l")} for e in edges]}, sort_keys=True)
+    key = hashlib.sha256((inp + (DESIGNER / "dz_route.js").read_text(encoding="utf-8") + (DESIGNER / "dz_detail.js").read_text(encoding="utf-8")).encode()).hexdigest()[:16]
+    cache = DESIGNER / "detail_lines.json"
+    old = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+    if old.get("key") != key:
+        node = shutil.which("node")
+        if not node:
+            raise SystemExit("The detailed lines are out of date and Node.js is not installed. Install Node.js and build again.")
+        r = subprocess.run([node, str(DESIGNER / "dz_detail.js")], input=inp, capture_output=True, text=True, check=True)
+        old = {"key": key, "out": json.loads(r.stdout)}
+        cache.write_text(json.dumps(old, separators=(",", ":")) + "\n", encoding="utf-8")
+    out = old["out"]
+    E = {e["id"]: e for e in edges}
+    assert {l["id"] for l in out["lines"]} == set(E), "every detailed line must be routed"
+    return {"W": out["W"], "H": out["H"], "nodes": out["nodes"], "kinds": {k: v[0] for k, v in KINDS.items()},
+            "lines": [{"a": E[l["id"]]["a"], "b": E[l["id"]]["b"], "k": E[l["id"]]["k"], "l": E[l["id"]]["l"], "w": E[l["id"]]["w"], "d": l["d"], "lab": l["lab"]} for l in out["lines"]]}
+
 
 # ---------- data for script
 data = {
@@ -74,6 +116,7 @@ data = {
                       **({"bt": n["t"], "bs": n["s"]} if not n["c"] and n["k"] != "s" else {}))
               for i, n in NODES.items()},
     "edges": {i: {"a": e["ends"], "t": e["title"]} for i, e in EDGES.items()},
+    "detail": detail_lines(),
     "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
              "steps": [{"t": s[0], "x": s[1], "n": s[2], "e": s[3]} for s in u["steps"]]} for u in UCS],
     "samples": GENERIC,
@@ -186,7 +229,7 @@ body.archfull .tip,body.archfull .info{z-index:130}
 .filt{font-size:14px;color:var(--ink2);margin:0 0 8px}
 .linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:6px 0;min-height:36px;text-decoration:underline}
 .ib[hidden],.chip[hidden],.uc[hidden]{display:none}
-.ib.db[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.ib.db[aria-pressed=true],.ib.lnb[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
 .exec .tip pre.code,.exec .info pre.code,.exec .tip .fmt,.exec .info .fmt{display:none}
 .dlg{border:0;padding:0;width:min(780px,94vw);max-height:90vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.35);color:var(--ink)}
 .dlg::backdrop{background:rgba(22,22,22,.55)}
@@ -379,8 +422,41 @@ td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}td:f
 
 JS = pathlib.Path(__file__).with_name("tour3.js").read_text(encoding="utf-8")
 
+USED = {l["k"] for l in data["detail"]["lines"]}
+det_legend = "".join(f'<li class="ld"><i class="lk-{k}"></i>{esc(v[0])}</li>' for k, v in KINDS.items() if k in USED)
 HEADER = header("arch", "#architecture", WB_HREF, wb_cls=' class="wbl"')
-CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
+DET_CSS = """
+/* detailed lines */
+.dg.det g.e{display:none}
+.lnrow .lnote{flex-basis:100%;font-size:13px;color:var(--ink2);margin:0}
+.legend .ld,.capdet{display:none}body.lndet .legend .ld{display:flex}body.lndet .legend .ls{display:none}body.lndet .capdet{display:inline}
+.dle{cursor:pointer;transition:opacity .2s}.dle:focus{outline:none}
+.dle .ln{fill:none;stroke-width:1.6}.dle .hit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke}
+.dle .dlab rect{fill:var(--s0);stroke-opacity:.45;stroke-width:1}.dle .dlab text{font-size:11px;fill:var(--ink2)}
+.dle.on .ln,.dle.pin .ln,.dle:focus-visible .ln{stroke-width:2.8}
+.dg.focus .dle{opacity:.12}.dg.focus .dle.ctx{opacity:.5}.dg.focus .dle.on,.dg.focus .dle.pin{opacity:1}
+.dle.k-meta .ln,.dle.k-f .ln{stroke-dasharray:6 4}.dle.k-z .ln{stroke-dasharray:2 4}
+.legend i.lk-meta,.legend i.lk-f{border-top-style:dashed}.legend i.lk-z{border-top-style:dotted;border-top-width:3px}
+.dle.k-s .ln,.dle.k-s .dlab rect{stroke:#d02670}.dmh.k-s{fill:#d02670}.legend i.lk-s{border-color:#d02670}
+html[data-theme=dark] .dle.k-s .ln,html[data-theme=dark] .dle.k-s .dlab rect{stroke:#ff7eb6}html[data-theme=dark] .dmh.k-s{fill:#ff7eb6}html[data-theme=dark] .legend i.lk-s{border-color:#ff7eb6}
+.dle.k-m .ln,.dle.k-m .dlab rect{stroke:#198038}.dmh.k-m{fill:#198038}.legend i.lk-m{border-color:#198038}
+html[data-theme=dark] .dle.k-m .ln,html[data-theme=dark] .dle.k-m .dlab rect{stroke:#42be65}html[data-theme=dark] .dmh.k-m{fill:#42be65}html[data-theme=dark] .legend i.lk-m{border-color:#42be65}
+.dle.k-h .ln,.dle.k-h .dlab rect{stroke:#0f62fe}.dmh.k-h{fill:#0f62fe}.legend i.lk-h{border-color:#0f62fe}
+html[data-theme=dark] .dle.k-h .ln,html[data-theme=dark] .dle.k-h .dlab rect{stroke:#78a9ff}html[data-theme=dark] .dmh.k-h{fill:#78a9ff}html[data-theme=dark] .legend i.lk-h{border-color:#78a9ff}
+.dle.k-v .ln,.dle.k-v .dlab rect{stroke:#6f6f6f}.dmh.k-v{fill:#6f6f6f}.legend i.lk-v{border-color:#6f6f6f}
+html[data-theme=dark] .dle.k-v .ln,html[data-theme=dark] .dle.k-v .dlab rect{stroke:#a8a8a8}html[data-theme=dark] .dmh.k-v{fill:#a8a8a8}html[data-theme=dark] .legend i.lk-v{border-color:#a8a8a8}
+.dle.k-meta .ln,.dle.k-meta .dlab rect{stroke:#8a3ffc}.dmh.k-meta{fill:#8a3ffc}.legend i.lk-meta{border-color:#8a3ffc}
+html[data-theme=dark] .dle.k-meta .ln,html[data-theme=dark] .dle.k-meta .dlab rect{stroke:#be95ff}html[data-theme=dark] .dmh.k-meta{fill:#be95ff}html[data-theme=dark] .legend i.lk-meta{border-color:#be95ff}
+.dle.k-pol .ln,.dle.k-pol .dlab rect{stroke:#007d79}.dmh.k-pol{fill:#007d79}.legend i.lk-pol{border-color:#007d79}
+html[data-theme=dark] .dle.k-pol .ln,html[data-theme=dark] .dle.k-pol .dlab rect{stroke:#08bdba}html[data-theme=dark] .dmh.k-pol{fill:#08bdba}html[data-theme=dark] .legend i.lk-pol{border-color:#08bdba}
+.dle.k-f .ln,.dle.k-f .dlab rect{stroke:#6f6f6f}.dmh.k-f{fill:#6f6f6f}.legend i.lk-f{border-color:#6f6f6f}
+html[data-theme=dark] .dle.k-f .ln,html[data-theme=dark] .dle.k-f .dlab rect{stroke:#a8a8a8}html[data-theme=dark] .dmh.k-f{fill:#a8a8a8}html[data-theme=dark] .legend i.lk-f{border-color:#a8a8a8}
+.dle.k-z .ln,.dle.k-z .dlab rect{stroke:#393939}.dmh.k-z{fill:#393939}.legend i.lk-z{border-color:#393939}
+html[data-theme=dark] .dle.k-z .ln,html[data-theme=dark] .dle.k-z .dlab rect{stroke:#c6c6c6}html[data-theme=dark] .dmh.k-z{fill:#c6c6c6}html[data-theme=dark] .legend i.lk-z{border-color:#c6c6c6}
+.dle.k-plain .ln,.dle.k-plain .dlab rect{stroke:#525252}.dmh.k-plain{fill:#525252}.legend i.lk-plain{border-color:#525252}
+html[data-theme=dark] .dle.k-plain .ln,html[data-theme=dark] .dle.k-plain .dlab rect{stroke:#c6c6c6}html[data-theme=dark] .dmh.k-plain{fill:#c6c6c6}html[data-theme=dark] .legend i.lk-plain{border-color:#c6c6c6}
+"""
+CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS) + DET_CSS
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -403,6 +479,7 @@ page = f"""<!DOCTYPE html>
 <div class="pick" id="pick" hidden>
 <div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
 <div class="indrow"><span class="il" id="dlabel">Depth</span><div class="inds" role="group" aria-labelledby="dlabel"><button class="ib db" type="button" data-d="exec">Executive</button><button class="ib db" type="button" data-d="arch">Architect</button></div></div>
+<div class="indrow lnrow"><span class="il" id="llabel">Lines</span><div class="inds" role="group" aria-labelledby="llabel"><button class="ib lnb" type="button" data-l="sum" aria-pressed="true">Summary</button><button class="ib lnb" type="button" data-l="det" aria-pressed="false">Detailed</button></div><p class="lnote" id="lnote">One line per flow between layers, as the tours use them.</p></div>
 <p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="stagehead">
 <div class="chips" id="chips" role="group" aria-label="Guided tours" data-hint="Pick a use case to take its guided tour"></div>
@@ -415,8 +492,8 @@ page = f"""<!DOCTYPE html>
 <div class="tools"><p class="hint">Drag to move around. Hover or tap a connection to see what flows through it.</p><div class="zoom"><button type="button" class="btn" id="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zfit">Fit</button><button type="button" class="btn" id="zfull" aria-pressed="false" aria-label="Show the diagram full screen">Full screen</button></div></div>
 <div class="cwrap" id="cwrap"><div class="canvas" id="cv" tabindex="0" aria-label="Architecture diagram. During a tour, use the left and right arrow keys to move between steps.">{svg()}</div>
 <div class="tcard" id="tcard" hidden aria-live="polite"></div></div>
-<ul class="legend"><li><i class="lg-d"></i>Data moves</li><li><i class="lg-m"></i>Metadata, lineage and agent context</li><li><i class="lg-p"></i>Policy enforced</li></ul>
-<figcaption>Data moves left to right through streams, pipelines and master data into watsonx.data. watsonx.data intelligence governs the data from above. watsonx.governance governs the models and agents in the row below. Drag or use the zoom buttons to move around. Hover or tap a part for details, or a connection for a sample of what flows through it.</figcaption>
+<ul class="legend"><li class="ls"><i class="lg-d"></i>Data moves</li><li class="ls"><i class="lg-m"></i>Metadata, lineage and agent context</li><li class="ls"><i class="lg-p"></i>Policy enforced</li>{det_legend}</ul>
+<figcaption>Data moves left to right through streams, pipelines and master data into watsonx.data. watsonx.data intelligence governs the data from above. watsonx.governance governs the models and agents in the row below. Drag or use the zoom buttons to move around. Hover or tap a part for details, or a connection for a sample of what flows through it.<span class="capdet"> Detailed lines: each line is one connection between two parts, coloured by how fresh the data is. Hover or tap a line for what happens along it.</span></figcaption>
 </figure>
 <section class="regs" aria-labelledby="regh"><h3 id="regh"></h3><p class="disc">Summaries to guide architecture decisions, not legal advice. Check the current texts with your compliance and legal teams.</p><div class="reglist" id="regs"></div></section>
 </div></section>

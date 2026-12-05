@@ -107,7 +107,7 @@ D = dict(cat=cat, dec=dec, conn=conn, deps=deps, nei=nei, lit=lit, journeys=jour
 DATA = json.dumps(D, ensure_ascii=False).replace("</", "<\\/")
 
 CSS = (_here / "designer.css").read_text(encoding="utf-8")
-JS = "(()=>{\n" + (_here / "dz_core.js").read_text(encoding="utf-8") + "\n" + (_here / "dz_io.js").read_text(encoding="utf-8") + "\n})();"
+JS = "(()=>{\n" + (_here / "dz_route.js").read_text(encoding="utf-8") + "\n" + (_here / "dz_core.js").read_text(encoding="utf-8") + "\n" + (_here / "dz_io.js").read_text(encoding="utf-8") + "\n})();"
 if VIEWER and (_here / "dz_viewer.js").exists():  # optional hook for hosts that only allow downloads through their own save prompt
     JS = (_here / "dz_viewer.js").read_text(encoding="utf-8") + "\n" + JS
 CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)

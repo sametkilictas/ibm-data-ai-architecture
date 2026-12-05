@@ -27,10 +27,13 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 - **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects.
 - **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour.
 - **Full screen:** the **Full screen** button sits next to the zoom buttons and works while you explore or during a tour. The tours, tour bar, tour card and zoom stay available. **Exit full screen** or Escape returns to the page.
-- **Showing:** the one-line summary above the diagram folds the industry reading, depth and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
+- **Showing:** the one-line summary above the diagram folds the industry reading, depth, lines and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - **Depth:** **Executive** hides sample payloads and the payload list in each tour step. **Architect** shows everything.
+- **Lines:** **Summary** draws one line per flow between layers, the lines the tours and payload samples use. **Detailed** draws every connection the designer knows between two parts on this page, coloured by freshness (seconds, minutes, hours, serving, metadata, policy, query in place, same copy) with a label on each. The diagram opens up so each line has room: rows and columns keep their order, no line crosses a part or a layer title, and no two lines run on top of each other. Hover or tap a line for what happens along it; hover a part to light its lines. Tours work in both views.
 - **Print A3 poster:** prints the diagram on one A3 landscape page, in the current reading and deployment view, with the legend and the disclaimer. Use "Save as PDF" in the print dialog to keep a file.
 - **Use cases:** a section further down lists every tour for the current reading, each with **Take the tour**.
+
+![Detailed lines, with every line of Iceberg tables lit](docs/architecture-detailed.png)
 
 ## Architecture whiteboarding
 
@@ -127,6 +130,7 @@ The same choices work as URL parameters:
 | Both | `depth` | `depth=exec` | Executive depth; the switcher and links between the pages keep it |
 | Both | `run` | `run=self` | Where it runs: `cloud`, `self` or `country` |
 | Full architecture | `uc` | `uc=bankkyc,hlmpi` | Use case tours offered first. An industry with none of its tours listed keeps all of them |
+| Full architecture | `lines` | `lines=detailed` | Opens with the detailed lines |
 | Architecture whiteboarding | `parts` | `parts=back,path` | Parts to step through: `back`, `trust`, `forward`, `path` |
 | Architecture whiteboarding | `steps` | `steps=1,3,5` | Decision points 1 to 13 to step through |
 
@@ -177,7 +181,7 @@ python3 src/whiteboarding/wb2_build.py index.html whiteboarding.html
 python3 src/designer/build.py index.html whiteboarding.html designer.html
 ```
 
-The first command writes `index.html`. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
+The first command writes `index.html`. Its detailed lines are routed with the designer's line drawing and kept in `src/designer/detail_lines.json`, together with a fingerprint of the parts, the connections and the routing code. When any of those change, the build routes the lines again, which needs Node.js; otherwise Python alone is enough. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
 
 | File | Holds |
 | --- | --- |
@@ -187,7 +191,7 @@ The first command writes `index.html`. In the second, the first argument is the 
 | `src/regs.py` | Regulation cards and their official sources |
 | `src/samples.py` | Sample payloads per connection and industry |
 | `src/screens.py` | Illustrative screens per connection |
-| `src/tour3.js` | Full architecture behaviour: hover, pan and zoom, tours, full screen, pickers, depth, session setup and the A3 poster |
+| `src/tour3.js` | Full architecture behaviour: hover, pan and zoom, tours, full screen, pickers, depth, summary or detailed lines, session setup and the A3 poster |
 | `src/theme.py` | Shared top bar and disclaimer, light and dark themes, the selector highlight, the Where it runs choice, share-card tags and footer |
 | `src/build.py` | Assembles `index.html` |
 | `src/whiteboarding/wb_content.py` | Whiteboarding step text, industry walks, paths, patterns, repositories and sources |
@@ -197,8 +201,9 @@ The first command writes `index.html`. In the second, the first argument is the 
 | `src/whiteboarding/wb2_build.py` | Assembles `whiteboarding.html`, including the blank board |
 | `src/designer/build.py` | Assembles `designer.html` from the whiteboard model, the step decisions and the deployment facts: the parts catalogue and decision points per part |
 | `src/designer/dz_rules.py` | What connects to what (direction, freshness, arrow label and what happens) and what each part needs or is worth adding, with the reason |
-| `src/designer/dz_core.js` (line drawing) | Lines are drawn in two stages, following the orthogonal connector routing approach of Wybrow, Marriott and Stuckey, as used in the libavoid library. First each line takes the cheapest path by length, bends, parts and layer titles crossed, crossings with other lines and closeness to them, found among candidate paths with up to five segments, with a grid search as a last resort. Then a nudging stage gives every segment a channel (the free space between parts it can slide in), groups segments that overlap, orders each group by where its lines turn at either end, and spreads the group at even lanes inside its channels. Ends slide along the side of their part. Where lanes had to narrow, Arrange inserts the missing width and draws again. A spatial index keeps a full redraw of the reference architecture to about a fifth of a second. |
-| `src/designer/dz_core.js`, `designer.css` | Designer canvas and look: drawing, connection routing, pan and zoom, selection, the Guide, Style and Review tabs, connection checks and suggested routes, dependency tips, the start question, the design review rules and the templates |
+| `src/designer/dz_route.js` (line drawing) | Lines are drawn in two stages, following the orthogonal connector routing approach of Wybrow, Marriott and Stuckey, as used in the libavoid library. First each line takes the cheapest path by length, bends, parts and layer titles crossed, crossings with other lines and closeness to them, found among candidate paths with up to five segments, with a grid search as a last resort. Then a nudging stage gives every segment a channel (the free space between parts it can slide in), groups segments that overlap, orders each group by where its lines turn at either end, and spreads the group at even lanes inside its channels. Ends slide along the side of their part. Where lanes had to narrow, Arrange inserts the missing width and draws again. Segments also keep a margin from layer borders and titles, and a line always leaves its source outward and enters its target inward. A spatial index keeps a full redraw of the reference architecture to about a fifth of a second. The designer and the detailed lines on the full architecture share this code. |
+| `src/designer/dz_detail.js` | Lays out and routes the detailed lines for the full architecture when the page is built: widens the gaps inside and between layers, opens room where lines are squeezed, routes every line and keeps labels clear of parts. Output: `detail_lines.json` |
+| `src/designer/dz_core.js`, `designer.css` | Designer canvas and look: drawing, pan and zoom, selection, the Guide, Style and Review tabs, connection checks and suggested routes, dependency tips, the start question, the design review rules and the templates |
 | `src/designer/dz_io.js` | Designer files: draw.io and `.drawio.svg` export and import, PNG and SVG pictures, the decision record, print, share links and saving in the browser |
 | `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly source link check |
 | `docs/` | README screenshots and the repository social preview image |

@@ -1,6 +1,6 @@
 {
 const D=JSON.parse(document.getElementById('dgdata').textContent);
-const W=D.W,H=D.H,NS='http://www.w3.org/2000/svg';
+let W=D.W,H=D.H;const NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id);
 const svg=$('dg'),cv=$('cv'),cwrap=$('cwrap'),tip=$('tip'),info=$('info'),infoBody=$('infobody');
 const chipRow=$('chips'),indRow=$('inds'),exbar=$('exbar'),tbar=$('tourbar'),tname=$('tname'),tstep=$('tstep');
@@ -25,21 +25,25 @@ const samp=e=>{const o=D.inds[ind].samp||{};return e in o?o[e]:D.samples[e]};
 function related(id){
   const fam=new Set([id]);if(D.nodes[id].p)fam.add(D.nodes[id].p);(kids[id]||[]).forEach(k=>fam.add(k));
   const es=Object.keys(D.edges).filter(e=>D.edges[e].a.some(a=>fam.has(a)));
-  const ns=new Set([id]);es.forEach(e=>D.edges[e].a.forEach(a=>ns.add(a)));(kids[id]||[]).forEach(k=>ns.add(k));
+  const ns=new Set([id]);(kids[id]||[]).forEach(k=>ns.add(k));
+  if(LN==='det'){const ls=[];D.detail.lines.forEach((l,i)=>{if(fam.has(l.a)||fam.has(l.b)){ls.push(i);ns.add(l.a);ns.add(l.b)}});return {n:[...ns],e:[],l:ls}}
+  es.forEach(e=>D.edges[e].a.forEach(a=>ns.add(a)));
   return {n:[...ns],e:es};
 }
-function focus(on,onE,ctx,ctxE){
+function focus(on,onE,ctx,ctxE,onL){
   const N=new Set(on||[]),E=new Set(onE||[]),C=new Set(ctx||[]),CE=new Set(ctxE||[]);
   svg.classList.toggle('focus',!!(N.size||E.size));
   const par=new Set();N.forEach(i=>{const p=D.nodes[i]&&D.nodes[i].p;if(p)par.add(p)});
   for(const [id,el] of Object.entries(nodeEl)){el.classList.toggle('on',N.has(id));el.classList.toggle('ctx',!N.has(id)&&C.has(id));el.classList.toggle('onp',par.has(id))}
   for(const [id,el] of Object.entries(edgeEl)){el.classList.toggle('on',E.has(id));el.classList.toggle('ctx',!E.has(id)&&CE.has(id))}
+  /* detailed lines: the ones asked for, or else every line whose two parts are lit */
+  if(dlG){const L=onL?new Set(onL):null,both=(S,l)=>S.has(l.a)&&S.has(l.b);D.detail.lines.forEach((l,i)=>{const on=L?L.has(i):both(N,l);dlEl[i].classList.toggle('on',on);dlEl[i].classList.toggle('ctx',!on&&!L&&both(new Set([...N,...C]),l))})}
 }
 function ucAll(i){const n=new Set(),e=new Set();ucs()[i].steps.forEach(s=>{s.n.forEach(x=>n.add(x));s.e.forEach(x=>e.add(x))});return {n:[...n],e:[...e]}}
 function regEdges(ns){const S=new Set(ns);return Object.keys(D.edges).filter(e=>D.edges[e].a.filter(a=>S.has(a)).length>=2)}
 function restore(){
   if(tour>=0){const u=ucs()[tour],all=ucAll(tour);if(ts<0||ts>=u.steps.length)focus(all.n,all.e);else{const s=u.steps[ts];focus(s.n,s.e,all.n,all.e)}return}
-  if(pinned){if(pinned.startsWith('e:')){const e=pinned.slice(2);focus(D.edges[e].a,[e])}else{const r=related(pinned);focus(r.n,r.e)}return}
+  if(pinned){if(pinned.startsWith('e:')){const e=pinned.slice(2);focus(D.edges[e].a,[e])}else if(pinned.startsWith('l:')){const i=+pinned.slice(2),l=D.detail.lines[i];focus([l.a,l.b],[],null,null,[i])}else{const r=related(pinned);focus(r.n,r.e,null,null,r.l)}return}
   if(regSel){focus(regSel,regEdges(regSel));return}
   focus();
 }
@@ -66,14 +70,15 @@ svg.addEventListener('pointerover',ev=>{
   if(ev.pointerType!=='mouse'||dragging)return;
   if(ev.target.closest('.mk')){tip.hidden=true;return}
   const ne=ev.target.closest('[data-id]'),ee=ev.target.closest('[data-e]');
-  if(ne){const id=ne.dataset.id;if(tour<0&&!pinned){const r=related(id);focus(r.n,r.e)}tip.classList.remove('wide');tip.innerHTML=detail(id,false);tip.hidden=false;placeTip(ev)}
+  if(ne){const id=ne.dataset.id;if(tour<0&&!pinned){const r=related(id);focus(r.n,r.e,null,null,r.l)}tip.classList.remove('wide');tip.innerHTML=detail(id,false);tip.hidden=false;placeTip(ev)}
   else if(ee){const id=ee.dataset.e;if(tour<0&&!pinned)focus(D.edges[id].a,[id]);tip.classList.toggle('wide',!!samp(id));tip.innerHTML=edgeDetail(id,true);tip.hidden=false;placeTip(ev)}
+  else{const le=ev.target.closest('[data-dl]');if(le){const i=+le.dataset.dl,l=D.detail.lines[i];if(tour<0&&!pinned)focus([l.a,l.b],[],null,null,[i]);tip.classList.remove('wide');tip.innerHTML=lineDetail(i);tip.hidden=false;placeTip(ev)}}
 });
 svg.addEventListener('pointermove',ev=>{if(!tip.hidden)placeTip(ev)});
-svg.addEventListener('pointerout',ev=>{const to=ev.relatedTarget;if(to&&to.closest&&svg.contains(to)&&(to.closest('[data-id]')||to.closest('[data-e]')))return;tip.hidden=true;if(tour<0)restore()});
+svg.addEventListener('pointerout',ev=>{const to=ev.relatedTarget;if(to&&to.closest&&svg.contains(to)&&(to.closest('[data-id]')||to.closest('[data-e]')||to.closest('[data-dl]')))return;tip.hidden=true;if(tour<0)restore()});
 function clearPinMark(){svg.querySelectorAll('.pin').forEach(e=>e.classList.remove('pin'))}
-function pin(id){pinned=id;clearPinMark();(id.startsWith('e:')?edgeEl[id.slice(2)]:nodeEl[id]).classList.add('pin');
-  info.classList.toggle('wide',id.startsWith('e:'));infoBody.innerHTML=id.startsWith('e:')?edgeDetail(id.slice(2)):detail(id,true);info.hidden=false;tip.hidden=true;restore()}
+function pin(id){pinned=id;clearPinMark();(id.startsWith('e:')?edgeEl[id.slice(2)]:id.startsWith('l:')?dlEl[id.slice(2)]:nodeEl[id]).classList.add('pin');
+  info.classList.toggle('wide',id.startsWith('e:'));infoBody.innerHTML=id.startsWith('e:')?edgeDetail(id.slice(2)):id.startsWith('l:')?lineDetail(+id.slice(2)):detail(id,true);info.hidden=false;tip.hidden=true;restore()}
 function unpin(){clearPinMark();pinned=null;info.hidden=true;restore()}
 function cardDetail(html,el){
   const box=card.querySelector('.tdetail');
@@ -86,15 +91,17 @@ function hideCardDetail(){const box=card.querySelector('.tdetail');if(box){box.h
 svg.addEventListener('click',ev=>{
   if(moved){moved=false;return}
   const mk=ev.target.closest('.mk');if(mk){goStep(+mk.dataset.mark);return}
-  const ne=ev.target.closest('[data-id]'),ee=!ne&&ev.target.closest('[data-e]');
+  const ne=ev.target.closest('[data-id]'),ee=!ne&&ev.target.closest('[data-e]'),le=!ne&&!ee&&ev.target.closest('[data-dl]');
   if(tour>=0){if(ne){if(!cardDetail(detail(ne.dataset.id,true),nodeEl[ne.dataset.id]))pin(ne.dataset.id)}
-    else if(ee){if(!cardDetail(edgeDetail(ee.dataset.e),edgeEl[ee.dataset.e]))pin('e:'+ee.dataset.e)}else hideCardDetail();return}
-  if(ne)pin(ne.dataset.id);else if(ee)pin('e:'+ee.dataset.e);else unpin();
+    else if(ee){if(!cardDetail(edgeDetail(ee.dataset.e),edgeEl[ee.dataset.e]))pin('e:'+ee.dataset.e)}
+    else if(le){if(!cardDetail(lineDetail(+le.dataset.dl),le))pin('l:'+le.dataset.dl)}else hideCardDetail();return}
+  if(ne)pin(ne.dataset.id);else if(ee)pin('e:'+ee.dataset.e);else if(le)pin('l:'+le.dataset.dl);else unpin();
 });
 svg.addEventListener('keydown',ev=>{
   if(ev.key!=='Enter'&&ev.key!==' ')return;
   const mk=ev.target.closest('.mk');if(mk){ev.preventDefault();goStep(+mk.dataset.mark);return}
-  const ne=ev.target.closest('[data-id]');if(ne){ev.preventDefault();if(tour<0||!cardDetail(detail(ne.dataset.id,true),ne))pin(ne.dataset.id)}
+  const ne=ev.target.closest('[data-id]');if(ne){ev.preventDefault();if(tour<0||!cardDetail(detail(ne.dataset.id,true),ne))pin(ne.dataset.id);return}
+  const le=ev.target.closest('[data-dl]');if(le){ev.preventDefault();if(tour<0||!cardDetail(lineDetail(+le.dataset.dl),le))pin('l:'+le.dataset.dl)}
 });
 $('infox').addEventListener('click',unpin);
 
@@ -120,7 +127,7 @@ addEventListener('pointermove',ev=>{if(!d0)return;const dx=ev.clientX-d0.x,dy=ev
 addEventListener('pointerup',()=>{if(dragging)moved=true;dragging=false;d0=null;cv.classList.remove('drag')});
 function bbox(ids,eids){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  [...ids.map(i=>nodeEl[i]),...eids.map(i=>edgeEl[i])].forEach(el=>{if(!el)return;const b=el.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+  [...ids.map(i=>nodeEl[i]),...(LN==='det'?[]:eids.map(i=>edgeEl[i]))].forEach(el=>{if(!el)return;const b=el.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
   return x0<1e9?{x0,y0,x1,y1,w:x1-x0,h:y1-y0,cx:(x0+x1)/2,cy:(y0+y1)/2}:null;
 }
 function camTo(nz,sl,st){
@@ -301,7 +308,7 @@ addEventListener('hashchange',fromHash);
 /* collapsible pickers, depth, starting view from the link, session setup */
 const vs=$('vsum'),pick=$('pick');
 function updSum(){const I=D.inds[ind];
-  $('vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth`;
+  $('vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth${LN==='det'?' · Detailed lines':''}`;
   const f=$('filt');f.hidden=!filterOn;if(filterOn){const b=[];if(V.inds)b.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.uc)b.push(`${V.uc.length} use cases`);$('filtt').textContent=`Starting view from your link: ${b.join(', ')}.`}
   document.querySelectorAll('.db').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.d===V.depth)));
   document.body.classList.toggle('exec',V.depth==='exec');
@@ -315,7 +322,7 @@ const PRE=[{id:'exec',n:'Executive briefing',d:'Three cross-industry tours, with
   {id:'sov',n:'Sovereign and regulated',d:'Government, healthcare and banking tours about control and location.',v:()=>({inds:['cross','government','health','banking'],uc:['models','pipeline','govcase','govshare','hlassist','hlresearch','bankcredit','bankkyc'],depth:'arch',run:'country'})}];
 const sd=$('sdlg'),base=()=>location.href.split(/[?#]/)[0];
 const allUc=()=>{const r=[];D.inds.forEach(I=>(I.tours||D.ucs).forEach(u=>{if(!r.includes(u.id))r.push(u.id)}));return r};
-function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.depth==='exec')p.set('depth','exec');if(v.run&&v.run!=='any')p.set('run',v.run);
+function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.depth==='exec')p.set('depth','exec');if(v.run&&v.run!=='any')p.set('run',v.run);if(LN==='det')p.set('lines','detailed');
   const q=p.toString().replace(/%2C/g,',');return base()+(q?'?'+q:'')}
 function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,uc:null,depth:V.depth},{run:window.RUN?RUN.mode:'any'});
   const chk=(n,val,on,lab)=>`<label class="chk"><input type="checkbox" name="${n}" value="${esc(val)}" ${on?'checked':''}><span>${esc(lab)}</span></label>`;
@@ -361,7 +368,39 @@ function setFull(on){full=on;sec.classList.toggle('full',on);document.body.class
 fb.addEventListener('click',()=>{if(!full){setFull(true);const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{})}
   else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});setFull(false)}});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&full)setFull(false)});
+
+/* ---------- detailed lines: every part-to-part connection, routed when the page was built ---------- */
+let LN=new URLSearchParams(location.search).get('lines')==='detailed'?'det':'sum',dlG=null;
+const dlEl=[],GEO0={},cur={};
+for(const id in nodeEl){const r=nodeEl[id].querySelector('rect');GEO0[id]=['x','y','width','height'].map(a=>+r.getAttribute(a));cur[id]=GEO0[id].slice()}
+const srcH0=(()=>{const t=$('srch');return t?[+t.getAttribute('x'),+t.getAttribute('y')]:null})();
+function lineDetail(i){const l=D.detail.lines[i],A=NN(l.a),B=NN(l.b);
+  return `<p class="k">Connection · ${esc(D.detail.kinds[l.k]||'')}</p><h4>${esc(A)} to ${esc(B)}</h4><p class="c">${esc(l.l)}</p><p>${esc(l.w)}</p>`}
+function buildDL(){const X=D.detail;dlG=document.createElementNS(NS,'g');dlG.id='dl';
+  let h='<defs>'+Object.keys(X.kinds).map(k=>`<marker id="dh-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dmh k-${k}" d="M0 0L10 5L0 10z"/></marker>`).join('')+'</defs>';
+  X.lines.forEach((l,i)=>{h+=`<g class="dle k-${l.k}" data-dl="${i}" tabindex="0" role="button" aria-label="${esc(NN(l.a)+' to '+NN(l.b)+', '+l.l)}"><path class="hit" d="${l.d}"/><path class="ln" d="${l.d}" marker-end="url(#dh-${l.k})"/>`;
+    if(l.lab){const [x,y,w,hh,ls]=l.lab;h+=`<g class="dlab"><rect x="${(x-w/2).toFixed(1)}" y="${(y-hh/2).toFixed(1)}" width="${w}" height="${hh}" rx="4"/><text text-anchor="middle">${ls.map((t,k)=>`<tspan x="${x}" y="${(y-(ls.length-1)*6.5+4+k*13).toFixed(1)}">${esc(t)}</tspan>`).join('')}</text></g>`}
+    h+='</g>'});
+  dlG.innerHTML=h;svg.insertBefore(dlG,svg.querySelector('g.n:not(.ctn)'));dlG.querySelectorAll('[data-dl]').forEach(el=>dlEl[+el.dataset.dl]=el)}
+/* move a part or layer to new geometry: its frame, its text and any tag on it follow */
+function place(id,T){const g=nodeEl[id],C=cur[id],dx=T[0]-C[0],dy=T[1]-C[1],dw=T[2]-C[2],dh=T[3]-C[3];if(!dx&&!dy&&!dw&&!dh)return;const main=g.querySelector('rect');
+  g.querySelectorAll('rect,text').forEach(el=>{const ax=el===main?0:el.closest('.dtagp')?1:el.tagName==='text'?({end:1,middle:.5}[el.getAttribute('text-anchor')]||0):0,X=el.getAttribute('x'),Y=el.getAttribute('y');
+    const f=v=>String(Math.round(v*10)/10);if(X!==null)el.setAttribute('x',f(+X+dx+ax*dw));if(Y!==null)el.setAttribute('y',f(+Y+dy));
+    if(el===main){el.setAttribute('width',f(+el.getAttribute('width')+dw));el.setAttribute('height',f(+el.getAttribute('height')+dh))}});
+  cur[id]=T.slice()}
+function setLines(m,quiet){LN=m==='det'?'det':'sum';const det=LN==='det';if(det&&!dlG)buildDL();
+  const G=det?D.detail.nodes:GEO0;for(const id in nodeEl)if(G[id])place(id,G[id]);
+  const sh=$('srch');if(sh&&srcH0){const a=G.src_db,b=GEO0.src_db;sh.setAttribute('x',srcH0[0]+a[0]-b[0]);sh.setAttribute('y',srcH0[1]+a[1]-b[1])}
+  W=det?D.detail.W:D.W;H=det?D.detail.H:D.H;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.classList.toggle('det',det);document.body.classList.toggle('lndet',det);if(dlG)dlG.style.display=det?'':'none';
+  document.querySelectorAll('.lnb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===LN)));
+  $('lnote').textContent=det?`Every connection between two parts, ${D.detail.lines.length} in all, coloured by how fresh the data is. The diagram opens up to give each line room.`:'One line per flow between layers, as the tours use them.';
+  if(pinned&&pinned.startsWith(det?'e:':'l:'))unpin();
+  if(tour>=0){buildMarks();refit()}else{setZ(z);applyZ(defZ(),false)}
+  restore();updSum();
+  if(!quiet)try{const u=new URL(location.href);if(det)u.searchParams.set('lines','detailed');else u.searchParams.delete('lines');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
+document.querySelectorAll('.lnb').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.l!==LN)setLines(b.dataset.l)}));
 let i0=0;if(filterOn&&V.inds){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)i0=i}
-setInd(i0,true);fromHash();updSum();
+setInd(i0,true);if(LN==='det')setLines('det',true);fromHash();updSum();
 
 }
