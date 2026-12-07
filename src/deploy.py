@@ -31,11 +31,13 @@ S = {
     "osai": ("Red Hat OpenShift AI supported configurations", "https://access.redhat.com/articles/rhoai-supported-configs"),
     "bob": ("Run Bob on your own infrastructure, IBM Bob", "https://bob.ibm.com/blog/september-2026-release/"),
     "concert": ("What's new in IBM Concert, IBM Docs", "https://www.ibm.com/docs/en/concert/3.1.x?topic=notes-whats-new"),
+    "concert_rn": ("IBM Concert 3.1 release notes, IBM Docs", "https://www.ibm.com/docs/en/concert/3.1.x?topic=release-notes"),
     "vault": ("Understand available Vault editions, HashiCorp", "https://developer.hashicorp.com/vault/tutorials/get-started/available-editions"),
     "hcpv": ("HCP Vault Dedicated tiers and features, HashiCorp", "https://developer.hashicorp.com/hcp/docs/vault/get-started/deployment-considerations/tiers-and-features"),
     "gdsc": ("Protect data anywhere with IBM Guardium Data Security Center, IBM", "https://mediacenter.ibm.com/media/Protect+data+anywhere+with+IBM+Guardium+Data+Security+Center/1_m03tzn9j/22693771"),
     "integ": ("IBM Integration", "https://www.ibm.com/products/webmethods-hybrid-integration"),
     "cortex": ("IBM Content Cortex", "https://www.ibm.com/products/content-cortex"),
+    "cortex_saas": ("IBM Content Cortex SaaS, product lifecycle, IBM Support", "https://www.ibm.com/support/pages/node/7287508"),
 }
 
 # Where Confluent Cloud offers Tableflow and Flink near the UAE and Saudi Arabia, read from Confluent's region list on CHECKED.
@@ -80,11 +82,11 @@ P = {
     "orch_cp": dict(runs="both", text="On IBM Cloud and AWS since June 2026, and on premises with IBM Software Hub 5.4.", src=["orchcp", "orchcp_hub"]),
     "osai": dict(runs="both", text="Self-managed on any supported OpenShift, on premises or in the cloud, or as a Red Hat-managed cloud service.", src=["osai"]),
     "bob": dict(runs="both", text="SaaS, or self-hosted on Red Hat OpenShift since 24 September 2026, including air-gapped environments. Self-hosted deployment is sales-led.", src=["bob"]),
-    "sc": dict(runs="both", text="Part of IBM Concert, which supports self-hosted and managed SaaS deployments from version 3.0.1.1.", src=["concert"]),
+    "sc": dict(runs="both", text="Part of IBM Concert, which supports self-hosted and managed SaaS deployments from version 3.0.1.1.", src=["concert_rn", "concert"]),
     "vault": dict(runs="both", text="Vault Enterprise self-managed, or HCP Vault Dedicated, run by HashiCorp on AWS or Azure.", src=["vault", "hcpv"]),
     "guard": dict(runs="both", text="SaaS or client-managed.", src=["gdsc"]),
     "int": dict(runs="both", text="IBM-managed SaaS, or self-managed software on containers and virtual machines.", src=["integ"]),
-    "cortex": dict(runs="both", text="Full capability on premises, in private cloud or in public cloud.", src=["cortex"]),
+    "cortex": dict(runs="both", text="IBM Content Cortex SaaS has been generally available since 15 September 2026. The software offers full capability on premises, in private cloud or in public cloud.", src=["cortex_saas", "cortex"]),
 }
 
 NODE = {}
