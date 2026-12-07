@@ -55,6 +55,8 @@ F("mdm_needs", "IBM lists watsonx.data intelligence as a required service for IB
        ("Troubleshooting IBM Master Data Management, IBM Docs", IBM + "/docs/en/DSXDOC/wsj/troubleshoot/troubleshoot-match360.html")])
 F("cortex", "IBM Content Cortex is generally available.", "ga", since="26 June 2026",
   src=[("GA of IBM Content Cortex 26.0.0, IBM Community", "https://community.ibm.com/community/user/blogs/marel-osterwald/2026/06/26/ga-of-ibm-content-cortex-2600")])
+F("cortex_saas", "IBM Content Cortex SaaS is generally available.", "ga", since="15 September 2026",
+  src=[("IBM Content Cortex SaaS, product lifecycle, IBM Support", IBM + "/support/pages/node/7287508")])
 F("cortex_ai", "Content Cortex extends retention, deletion and permissions to the AI-derived data it manages, and ships MCP servers.", "doc",
   src=[("IBM Content Cortex, IBM", IBM + "/products/content-cortex")])
 F("external_models", "External models enter the watsonx.governance inventory through the API or the Python client.", "doc",
@@ -72,9 +74,10 @@ F("bob_self", "IBM Bob can be self-hosted on Red Hat OpenShift, including air-ga
   src=[("Run Bob on your own infrastructure, IBM Bob", "https://bob.ibm.com/blog/september-2026-release/")])
 F("bob_lineage", "IBM demonstrates Bob querying lineage in watsonx.data intelligence for impact analysis.", "doc",
   src=[("watsonx.data intelligence demo library, IBM", IBM + "/products/watsonx-data-intelligence/demo-library")])
-F("secure_coder", "IBM Concert Secure Coder is generally available. It checks code before commit in the IDE, including IBM Bob and VS Code.", "ga",
-  note="IBM announced the public preview in May 2026. No public announcement of general availability is linked here yet.",
-  src=[("What's new in IBM Concert, IBM Docs", IBM + "/docs/en/concert/3.1.x?topic=notes-whats-new"),
+F("secure_coder", "IBM Concert Secure Coder ships in IBM Concert. IBM's release notes list it from version 3.0.0, and its IDE extension for Visual Studio Code, Cursor and IBM Bob from version 3.0.1.1.", "ga",
+  note="IBM announced it as a public preview in May 2026.",
+  src=[("IBM Concert 3.1 release notes, IBM Docs", IBM + "/docs/en/concert/3.1.x?topic=release-notes"),
+       ("What's new in IBM Concert, IBM Docs", IBM + "/docs/en/concert/3.1.x?topic=notes-whats-new"),
        ("Announcing IBM Concert Secure Coder, IBM", IBM + "/new/announcements/announcing-ibm-concert-secure-coder-bringing-security-to-the-moment-code-is-written")])
 F("vault", "IBM Software Hub reads connection credentials from HashiCorp Vault as an external vault, and an administrator can require secrets for connections.", "doc",
   src=[("Managing secrets and vaults, IBM Software Hub 5.4 Docs", IBM + "/docs/SSNFH6_5.4.x/hub/admin/vaults.html")])
