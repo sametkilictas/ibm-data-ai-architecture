@@ -1,0 +1,134 @@
+/* Walk the built pages in a headless browser and fail when a script error or a dead end turns up.
+
+   Usage, from the repository root, after the three build commands:
+     npm install --no-save playwright
+     node scripts/walk_pages.js
+
+   CHROME_PATH uses a browser that is already installed, and CHROME_ARGS passes it options, for example
+   CHROME_ARGS=--no-sandbox in a container.
+
+   What it does:
+   - Full architecture: follows every tour of every industry reading to its summary, in the default view and in
+     the self-managed view.
+   - Whiteboard: opens the decision guide of every decision point.
+   - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
+   The pages make no network request that they need, so the run works offline; the fonts are the only thing missing. */
+const path = require('path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const url = (page, query) => 'file://' + path.join(root, page) + (query || '');
+const problems = [];
+const wait = (page, ms) => page.waitForTimeout(ms);
+
+async function tours(page, run) {
+  await page.goto(url('index.html', run ? '?run=' + run : ''), { waitUntil: 'domcontentloaded' });
+  await wait(page, 800);
+  await page.click('#vsum');
+  const readings = await page.$$eval('#inds .ib', els => els.length);
+  let walked = 0;
+  for (let i = 0; i < readings; i++) {
+    await page.click(`#inds .ib[data-i="${i}"]`);
+    await wait(page, 120);
+    const reading = await page.$eval(`#inds .ib[data-i="${i}"]`, e => e.textContent.trim());
+    const chips = await page.$$eval('#chips .chip', els => els.filter(e => !e.hidden).length);
+    for (let k = 0; k < chips - 1; k++) {
+      await page.click(`#chips .chip[data-u="${k}"]`);
+      await wait(page, 200);
+      const name = await page.$eval('#tname', e => e.textContent.trim()).catch(() => '');
+      const seen = [];
+      for (let s = 0; s < 20; s++) {
+        const label = await page.$eval('#tstep', e => e.textContent.trim()).catch(() => '');
+        const title = await page.$eval('#tcard h3', e => e.textContent.trim()).catch(() => '');
+        if (seen.length && seen[seen.length - 1] === label + '|' + title) break;
+        if (!title) problems.push(`${reading}, ${name}: the card at "${label}" has no title.`);
+        seen.push(label + '|' + title);
+        await page.focus('#cv');
+        await page.keyboard.press('ArrowRight');
+        await wait(page, 140);
+      }
+      if (!seen.length || !/^Summary/.test(seen[seen.length - 1])) problems.push(`${reading}, ${name} (${run || 'default'} view): the tour did not reach its summary.`);
+      walked++;
+      await page.keyboard.press('Escape');
+      await wait(page, 100);
+    }
+  }
+  return walked;
+}
+
+async function guides(page) {
+  await page.goto(url('whiteboarding.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 900);
+  const steps = await page.evaluate(() => JSON.parse(document.getElementById('wbdata').textContent).steps.map(s => s.mode));
+  let opened = 0;
+  const modes = [...new Set(steps)];
+  for (let part = 0; part < modes.length; part++) {
+    // the decision points fill the first parts of the board, in order: one tab per mode
+    await page.click(`.partrow .tab[data-m="${part}"]`);
+    await wait(page, 300);
+    for (let s = 0; s < steps.filter(m => m === modes[part]).length; s++) {
+      const button = await page.$('#card button:has-text("Open the decision guide")');
+      if (button) {
+        await button.click();
+        await wait(page, 300);
+        if (await page.$eval('#dlg', d => d.open && d.innerText.length > 200)) opened++;
+        await page.keyboard.press('Escape');
+        await wait(page, 150);
+      }
+      await page.focus('#cv');
+      await page.keyboard.press('ArrowRight');
+      await wait(page, 250);
+    }
+  }
+  if (opened !== steps.length) problems.push(`Whiteboard: ${opened} of ${steps.length} decision guides opened.`);
+  return opened;
+}
+
+async function reference(page) {
+  await page.goto(url('designer.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 800);
+  await page.evaluate(() => { try { localStorage.clear(); } catch (e) { /* no storage on file pages in some browsers */ } });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await wait(page, 800);
+  await page.click('#dztpl');
+  await wait(page, 300);
+  await page.click('#dztplmenu button:has-text("Full reference")');
+  await wait(page, 1800);
+  if (await page.$eval('#dzdlg', d => d.open)) {
+    const ok = await page.$('#dzdlg button.pri');
+    if (ok) await ok.click();
+    await wait(page, 1200);
+  }
+  const parts = await page.$$eval('#nL > g', els => els.length);
+  await page.click('#tab-review');
+  await wait(page, 500);
+  const review = await page.$eval('#pan-review', e => e.innerText);
+  const fix = (review.match(/(\d+) to fix/) || [])[1];
+  if (fix !== '0') problems.push(`Designer: the full reference has ${fix === undefined ? 'no review count' : fix + ' to fix'} in its own review.`);
+  if (/is not connected|are not connected/.test(review)) problems.push('Designer: the full reference has parts that are not connected.');
+  return parts;
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || undefined,
+    args: process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ') : [],
+  });
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  page.on('pageerror', e => problems.push('Script error: ' + e.message));
+  page.on('console', m => {
+    if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) problems.push('Console error: ' + m.text().slice(0, 300));
+  });
+  const a = await tours(page, '');
+  const b = await tours(page, 'self');
+  const g = await guides(page);
+  const p = await reference(page);
+  await browser.close();
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, and loaded ${p} parts into the designer.`);
+  if (problems.length) {
+    console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
+    for (const x of problems) console.log(' - ' + x);
+    process.exit(1);
+  }
+  console.log('No script errors, every tour reaches its summary, and the full reference passes its own review.');
+})().catch(e => { console.error(e); process.exit(1); });

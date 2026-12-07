@@ -252,7 +252,7 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
       `<h3 id="ctitle" tabindex="-1">${esc(st.name)}</h3><p class="plain"><b>Fits when.</b> ${esc(st.fits)}</p>`+
       `<ol class="phases">${st.ph.map(p=>`<li><b>${esc(p[0])}</b><ul>${p[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ol>`+
       `<p class="rule"><b>Defer.</b> ${esc(st.defer)}</p><p class="rule"><b>Move on when.</b> ${esc(st.sig)}</p><p class="avoid"><b>Watch for.</b> ${esc(st.watch)}</p>`+
-      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}${archQ()}#reading-government">See the UAE and GCC regulation cards</a>`:'');
+      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}${archQ()}#reading-government">See the UAE and Saudi Arabia regulation cards</a>`:'');
   }
   const np=nextPos(),last=!np,first=!prevPos(),nxt=!np?'Next':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
   if(mode<2)h+=recHTML(st);

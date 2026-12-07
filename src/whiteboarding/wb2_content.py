@@ -5,12 +5,13 @@ import wb_content as C
 
 SRC = dict(C.SRC)
 SRC.update({
- "ocp_platforms": ("OpenShift installation and supported platforms, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.14/html-single/architecture/architecture-installation"),
- "ocp_disc": ("Installing OpenShift on bare metal, including disconnected networks, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html-single/installing_on_bare_metal/index"),
- "ocp_gpu": ("Hardware accelerators on OpenShift, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.18/html-single/hardware_accelerators/index"),
- "rhoai_serve": ("Serving models with vLLM on OpenShift AI, Red Hat docs", "https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/2.23/html-single/serving_models/index"),
+ "ocp_platforms": ("OpenShift installation overview and supported platforms, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html/installation_overview/index"),
+ "ocp_disc": ("Installing OpenShift on bare metal, including disconnected networks, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html-single/installing_on_bare_metal/index"),
+ "ocp_gpu": ("Hardware accelerators on OpenShift, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html/hardware_accelerators/index"),
+ "ocp_net": ("Network security on OpenShift: network policies and egress rules, Red Hat docs", "https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html/network_security/index"),
+ "rhoai_serve": ("Deploying models on OpenShift AI, including the vLLM runtimes, Red Hat docs", "https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.4/html/deploying_models/deploying_models"),
  "rhoai_rn": ("Red Hat OpenShift AI 3.4 release notes: model catalog, registry, workbenches", "https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed/3.4/pdf/release_notes/Red_Hat_OpenShift_AI_Self-Managed-3.4-Release_notes-en-US.pdf"),
- "hub_rhoai": ("IBM Software Hub services that serve foundation models need OpenShift AI, IBM Docs", "https://www.ibm.com/docs/en/software-hub/5.3.x?topic=irhoa-installing-red-hat-openshift-ai-red-hat-openshift-cloud"),
+ "hub_rhoai": ("IBM Software Hub services that serve foundation models need OpenShift AI, IBM Docs", "https://www.ibm.com/docs/en/software-hub/5.4.x?topic=software-installing-red-hat-openshift-ai"),
  "hub_storage": ("Storage classes for Software Hub services, IBM Docs", "https://www.ibm.com/docs/en/software-hub/5.4.x?topic=catalog-installing"),
 })
 
@@ -31,7 +32,7 @@ INFO2 = {
  "inf_cpu": ("Infrastructure", "Worker nodes for pipelines, query engines, agents and applications.", "Scale them per workload, not per product.", SRC["ocp_platforms"][1]),
  "inf_gpu": ("Infrastructure", "OpenShift supports NVIDIA, AMD Instinct and Intel Gaudi accelerators; the NVIDIA GPU Operator manages drivers and device plugins.", "Needed where you serve or tune models yourself.", SRC["ocp_gpu"][1]),
  "inf_sto": ("Infrastructure", "Object storage for lakehouse tables, plus file and block storage classes for the services.", "Size for one copy of the data, not one per engine.", SRC["hub_storage"][1]),
- "inf_net": ("Infrastructure", "Network routes, egress rules and single sign-on for every connection on the board.", "Default-deny egress keeps data from leaving unnoticed.", SRC["wxd_new"][1]),
+ "inf_net": ("Infrastructure", "Network routes, egress rules and single sign-on for every connection on the board.", "Default-deny egress keeps data from leaving unnoticed.", SRC["ocp_net"][1]),
 }
 
 # old id -> new id, for industry labels
@@ -112,7 +113,7 @@ NEW = {
    cmp=(["Option", "Operated by", "Data stays in", "Choose when"], [["SaaS on IBM Cloud or AWS", "IBM", "the provider's region", "speed matters and the data class allows it"], ["Self-managed on OpenShift", "you", "your data center or cloud account", "control or sovereignty"], ["Bring your own cloud", "IBM, in your account", "your cloud account", "managed operations with residency"], ["Disconnected", "you", "a sealed site", "no internet allowed"]]),
    then=["GPU nodes are needed only where you serve or tune models yourself.", "Size storage for one copy of the data, not one per engine.", "Check managed services such as Tableflow against each data class."]),
 }
-EXTRA_SRC = {"trust-3": ["rhoai_serve", "rhoai_rn"], "trust-5": ["ocp_platforms", "ocp_disc", "ocp_gpu", "hub_rhoai"]}
+EXTRA_SRC = {"trust-3": ["rhoai_serve", "rhoai_rn"], "trust-5": ["ocp_platforms", "ocp_disc", "ocp_gpu", "ocp_net", "hub_rhoai"]}
 
 STEPS = []
 for s in C.STEPS:
@@ -133,7 +134,7 @@ for s in STEPS:
         s["title"] = "Run it on one platform, where it must run"
         s["plain"] = "Underneath the board sits Red Hat OpenShift. IBM Software Hub installs the IBM services on it, GPU nodes serve the models, and storage holds one copy of the data. Decide location per data class: SaaS for speed, self-managed for control, remote engines where data must stay."
         s["opts"] = [("Self-managed on OpenShift", "IBM Software Hub installs and upgrades the services; runs on bare metal, VMware or public clouds.", [C.P("Supported platforms", "ocp_platforms")]),
-                     ("Disconnected", "Install from a mirror registry where the site has no internet access.", [C.P("Disconnected installs", "ocp_disc"), C.P("Air-gapped patches", "airgap")]),
+                     ("Disconnected", "Install from a mirror registry where the site has no internet access.", [C.P("Disconnected installs", "ocp_disc"), C.P("Private container registry", "airgap")]),
                      ("GPU nodes", "NVIDIA, AMD Instinct or Intel Gaudi accelerators for model serving.", [C.P("Hardware accelerators", "ocp_gpu")]),
                      ("SaaS or bring your own cloud", "watsonx services on IBM Cloud and AWS, or managed in your own cloud account.", [C.P("Deployment options", "wdi_deploy"), C.P("watsonx.data", "wxd")])]
 

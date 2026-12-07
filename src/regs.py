@@ -12,6 +12,7 @@ U = {
  "aml": "https://rulebook.centralbank.ae/en/rulebook/federal-decree-law-no-10-2025-regarding-anti-money-laundering-and-combating-financing",
  "bo": "https://rulebook.centralbank.ae/en/rulebook/article-1-40",
  "cblaw": "https://rulebook.centralbank.ae/en/rulebook/federal-decree-law-no-6-2025-regarding-central-bank-regulation-financial-institutions-and",
+ "cbout": "https://rulebook.centralbank.ae/en/rulebook/article-6-outsourcing-outside-uae",
  "sama": "https://rulebook.sama.gov.sa/en/cyber-security-framework-2",
  "tdracp": "https://tdra.gov.ae/-/media/About/regulations-and-ruling/EN/CONSUMER-PROTECTION-REGULATIONS-VERSION-20-ISSUED-2572023.ashx",
  "tdrareg": "https://tdra.gov.ae/en/tdra-initiatives/registration-for-mobile-consumers",
@@ -21,6 +22,7 @@ U = {
  "naic": "https://www.gcaa.gov.ae/en/Pages/focus.aspx",
  "dubailaw": "https://dlp.dubai.gov.ae/Legislation%20Reference/2015/Law%20No.%20(26)%20of%202015.html",
  "dubaires": "https://dlp.dubai.gov.ae/Legislation%20Reference/2017/Resolution%20No.%20(2)%20of%202017.html",
+ "desc": "https://dlp.dubai.gov.ae/Legislation%20Reference/2024/Law%20No.%20%2815%29%20of%202024%20Concerning%20the%20Dubai%20Electronic%20Security%20Centre.html",
  "ecc": "https://cdn.nca.gov.sa/api/files/public/upload/86e09090-44e4-481f-bc28-355673607654_ECC--2024-EN.pdf",
  "doe": "https://doe.gov.ae/Legislation-and-Compliance/Laws-and-Regulations",
  "health": "https://elaws.moj.gov.ae/UAE-MOJ_LC-En/00_Health/UAE-LC-En_2019-02-06_00002_Kait.html?val=EL1",
@@ -35,8 +37,16 @@ def reg(sc, t, x, u, n):
 
 SECURE = ["b_vault", "b_sc", "in_remote", "p_ocp"]
 PDPL = reg("UAE", "Personal Data Protection Law (Federal Decree-Law No. 45 of 2021)",
-           "Does not apply to government data, to government entities that process personal data, or to health and banking personal data covered by their own legislation.",
+           "Applies to processing the personal data of people who reside or have a place of business in the UAE, by controllers and processors in the country or abroad. "
+           "It does not apply to government data, to government entities that process personal data, or to health and banking personal data covered by their own legislation.",
            "pdpl", ["di_dpr", "di_cat"])
+# Readings where the law above does not apply get one line that says why, in place of the card.
+_PDPL = "The federal Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) does not apply to "
+NOTES = {
+ "banking": (_PDPL + "personal banking and credit data that has its own legislation.", U["pdpl"]),
+ "government": (_PDPL + "government data, or to government entities that control or process personal data.", U["pdpl"]),
+ "health": (_PDPL + "personal health data that has its own legislation.", U["pdpl"]),
+}
 CIIP = lambda extra: reg("UAE", "Critical Information Infrastructure Protection Policy (Cyber Security Council, September 2025)",
            "Mandatory for government and critical information infrastructure entities. " + extra, "ciip", SECURE)
 IA = reg("UAE", "UAE Information Assurance Standard (Cyber Security Council)",
@@ -59,12 +69,14 @@ REGS = {
   reg("UAE", "Federal Decree-Law No. 10 of 2025 on AML/CFT", "In force since 14 October 2025, covering money laundering, terrorist financing and proliferation financing.", "aml", ["p_mdm", "mdm_match", "src_crm"]),
   reg("UAE", "Cabinet Resolution No. 134 of 2025 (AML executive regulations)", "Defines the beneficial owner as the natural person with ultimate effective control, directly or through a chain of ownership or control.", "bo", ["mdm_match", "mdm_ent"]),
   reg("UAE", "Federal Decree-Law No. 6 of 2025 on the Central Bank", "In force since 16 September 2025. The basis for CBUAE regulation of licensed financial institutions.", "cblaw", ["di_dpr", "p_wxd"]),
+  reg("UAE", "CBUAE Outsourcing Regulation for Banks, Article 6 (Circular 14/2021)", "Banks must keep the master system of record, which includes all confidential data, maintained and stored in the UAE; branches of foreign banks may instead keep a copy there, updated at least daily, with Central Bank approval. Sharing customers' confidential data outside the UAE needs Central Bank approval and the customer's prior written consent.", "cbout", ["p_ocp", "p_wxd", "wx_obj", "in_remote", "m_3p"]),
   reg("KSA", "SAMA Cyber Security Framework", "Financial institutions regulated by the Saudi Central Bank must adopt the framework.", "sama", ["b_vault", "b_sc", "di_dpr"]),
  ],
  "telecom": [
   reg("UAE", "TDRA Consumer Protection Regulations v2.0 (25 July 2023)", "Define subscriber information to include call records, message records and service usage details, and give its privacy a dedicated article.", "tdracp", ["di_dpr", "p_mdm", "mdm_ent", "wx_presto"]),
   reg("UAE", "TDRA Mobile Subscriber Registration Requirements", "Licensed providers must register subscriber data accurately with documentation such as the Emirates ID.", "tdrareg", ["src_crm", "mdm_match", "mdm_ent"]),
   CIIP("Its examples of critical services include telecommunications."),
+  PDPL,
   reg("KSA", "CST Cybersecurity Regulatory Framework for ICT service providers", "Sets cybersecurity requirements and controls for service providers in Saudi Arabia's ICT sector.", "cst", ["b_vault", "b_sc"]),
  ],
  "airport": [
@@ -74,9 +86,9 @@ REGS = {
   PDPL,
  ],
  "government": [
-  PDPL,
   reg("Dubai", "Law No. 26 of 2015 regulating Dubai data", "Classifies Dubai data as open data or shared data and governs how data providers disseminate and exchange it.", "dubailaw", ["di_dph", "wx_gold", "di_cat"]),
   reg("Dubai", "Resolution No. 2 of 2017 (Dubai data policies)", "A government entity must classify the Dubai data it holds, produces or controls as open data or shared data.", "dubaires", ["di_cat", "di_dq", "di_dph"]),
+  reg("Dubai", "Law No. 15 of 2024 concerning the Dubai Electronic Security Centre", "Dubai government entities, and private entities the Centre classifies as critical, must comply with its electronic security regulations, standards and rules. The Centre develops the Information Security Regulation and oversees compliance with it.", "desc", ["b_vault", "b_sc", "b_guard", "p_ocp"]),
   AIDA,
   CIIP("Its examples of critical services include government services."),
   ECC,
@@ -84,13 +96,13 @@ REGS = {
  "energy": [
   CIIP("Its examples of critical services include energy supply and drinking water."),
   IA,
+  PDPL,
   reg("Abu Dhabi", "Department of Energy", "Established by Law No. 11 of 2018 to regulate Abu Dhabi's energy sector, which the law defines to include water and wastewater.", "doe", ["p_ocp", "in_remote"]),
   ECC,
  ],
  "health": [
   reg("UAE", "Federal Law No. 2 of 2019 on ICT in health fields", "Health data for services provided in the UAE may not be stored, processed, generated or transferred outside the country, except in cases set by a decision of the health authority.", "health", ["p_ocp", "p_wxd", "wx_obj", "m_3p"]),
   reg("UAE", "Federal Law No. 2 of 2019, retention of health records", "Health information must be kept for at least 25 years from the last health procedure provided to the person.", "healthret", ["p_cc", "wx_gold"]),
-  PDPL,
   reg("Abu Dhabi", "ADHICS v2 (Department of Health, effective August 2024)", "Applies to any entity in Abu Dhabi that generates, accesses, stores, uses, processes or transmits health information.", "adhics", ["b_vault", "b_sc", "di_dpr"]),
   reg("Abu Dhabi", "DoH Responsible AI Standard (October 2025)", "Sets minimum requirements for operationalizing responsible AI across Abu Dhabi's healthcare ecosystem.", "dohai", ["p_gov", "gv_inv", "gv_eval", "gv_guard"]),
   reg("UAE", "Federal law on AI in health (drafting approved May 2026)", "The UAE Cabinet approved drafting a federal law to regulate smart health applications and the use of AI in the health sector.", "healthai", ["p_gov", "m_osai", "m_3p"]),

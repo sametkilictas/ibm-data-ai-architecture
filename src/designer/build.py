@@ -93,6 +93,17 @@ for a_, b_, k_, l_, w_ in conn:
     nei.setdefault(a_, []).append(dict(to=b_, k=k_, l=l_, t=w_, dir="out"))
     nei.setdefault(b_, []).append(dict(to=a_, k=k_, l=l_, t=w_, dir="in"))
 deps = {k_: [list(d_) for d_ in v_] for k_, v_ in R.DEPS.items()}
+# Some parts take only what the reference connects to them (dz_core.js refuses the rest). Whatever such a part
+# needs, or whatever needs it, must therefore be a reference connection, or the designer would refuse its own advice.
+import re  # noqa: E402
+STRICT = set(re.findall(r"if\(b==='(\w+)'\)return r\('no'", (_here / "dz_core.js").read_text(encoding="utf-8")))
+assert STRICT, "expected the parts with strict inputs in dz_core.js"
+_pairs = {(a_, b_) for a_, b_, *_ in conn} | {(b_, a_) for a_, b_, *_ in conn}
+for k_, v_ in R.DEPS.items():
+    for d_ in v_:
+        for x_ in d_[0].split("|"):
+            if d_[1] == "need" and (k_ in STRICT or x_ in STRICT):
+                assert (k_, x_) in _pairs, f"{N[k_]['t']} needs {N[x_]['t']}, but the designer refuses that connection. Add the pair to CONN in dz_rules.py."
 
 lit = {k: (v if v else [c["id"] for c in cat]) for k, v in C.LIT.items()}
 journeys = [dict(id=j["id"], name=j["name"], fits=j["fits"]) for j in C.JOURNEYS]

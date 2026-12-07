@@ -34,6 +34,8 @@ CONN = [
     ("cf_kafka", "cf_tf", "s", "materializes", "Tableflow turns topics into Iceberg tables, using each topic's schema, without a separate pipeline."),
     ("cf_flink", "cf_tf", "s", "results as tables", "Flink results land on topics that Tableflow keeps as Iceberg tables."),
     ("cf_flink", "cf_rtce", "s", "live state", "Flink results feed the Real-Time Context Engine, which keeps the latest state ready for agents."),
+    ("cf_kafka", "cf_rtce", "s", "serves topics", "The Real-Time Context Engine serves current data from Kafka topics to agents. Add Flink in between when the state has to be derived first."),
+    ("cf_sr", "cf_tf", "meta", "schemas", "Tableflow builds each table from the topic's schema in Schema Registry. It does not support topics without a schema."),
     ("cf_kafka", "cf_conn", "s", "sink connectors", "Sink connectors read topics and write them to other systems."),
     ("cf_conn", "wx_ice", "m", "Iceberg sink", "The Apache Iceberg Sink Connector writes topics into Iceberg tables through the watsonx.data Iceberg REST catalog. This is the self-managed route in place of Tableflow."),
     ("cf_tf", "wx_ext", "z", "zero copy", "watsonx.data reads the Iceberg tables that Tableflow maintains through their catalog. Nothing is copied."),
@@ -99,12 +101,16 @@ CONN = [
     ("m_3p", "gv_inv", "meta", "register", "Third-party models are recorded in the AI inventory before agents use them."),
     ("gv_inv", "gv_eval", "meta", "evaluate", "Each model and agent in the inventory is evaluated before release and monitored after."),
     ("gv_eval", "gv_risk", "meta", "results", "Evaluation results feed the risk and control view."),
+    # build and secure
+    ("b_bob", "b_sc", "pol", "checks before commit", "Concert Secure Coder checks the code that Bob and developers write for vulnerabilities, risky dependencies and exposed secrets before it is committed."),
     # where things run
     ("ai_serve", "inf_gpu", "plain", "runs on", "Model serving runs on the GPU nodes of the OpenShift cluster."),
     ("ai_wb", "inf_gpu", "plain", "runs on", "Training and tuning jobs run on GPU nodes."),
     ("inf_hub", "inf_ocp", "plain", "runs on", "IBM Software Hub installs and upgrades the IBM services on the OpenShift cluster."),
     ("inf_ocp", "inf_cpu", "plain", "schedules on", "OpenShift schedules pipelines, engines and apps on compute nodes."),
     ("inf_ocp", "inf_sto", "plain", "uses", "Stateful services keep their data on the cluster's storage."),
+    ("inf_ocp", "inf_net", "plain", "uses", "Users and services reach the cluster through its network routes and sign in through its identity provider."),
+    ("in_remote", "inf_ocp", "plain", "runs on", "Remote engines run as containers on a cluster you manage, close to the data."),
 ]
 
 DEPS = {
