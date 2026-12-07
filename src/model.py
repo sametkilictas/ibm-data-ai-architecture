@@ -297,7 +297,6 @@ SOURCES = [
  ("watsonx.data intelligence product page, IBM", "https://www.ibm.com/products/watsonx-data-intelligence"),
  ("Agentic Data Intelligence and the managed MCP server, IBM Community", "https://community.ibm.com/community/user/blogs/diana-toma/2026/04/23/ibm-introduces-agentic-data-intelligence"),
  ("Masking watsonx.data assets in watsonx.data intelligence, IBM Docs", "https://www.ibm.com/docs/en/DSXDOC/wsj/governance/wkc-wxd-integration.html"),
- ("Integrating watsonx.data 2.0 with IBM Knowledge Catalog, IBM Docs", "https://www.ibm.com/docs/SSDZ38_2.0.x/lh-console/topics/wxd_wkc.html"),
  ("Data Product Hub and watsonx.data, IBM", "https://www.ibm.com/new/product-blog/data-product-hub-strategy-reusable-data"),
  ("Managing master data with IBM Master Data Management, IBM Docs", "https://www.ibm.com/docs/en/DSXDOC/wsj/mdm/getting-started.html"),
  ("From Match 360 to IBM Master Data Management, IBM Community, February 2026", "https://community.ibm.com/community/user/blogs/lin-alzein/2026/02/06/from-match-360-to-ibm-master-data-management"),
