@@ -7,7 +7,10 @@ from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
 from industries import INDUSTRIES, R as REGSRC
 from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title, write_site_files
+from facts import FACTS, STATUS, links as fact_links
+from changes import CHANGES, human
+from deploy import S as DEPLOY_SRC
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -61,10 +64,11 @@ def svg():
     parts += [render_edge(i, e) for i, e in EDGES.items()]
     parts += [render_node(i, n) for i, n in NODES.items() if not n["c"]]
     parts.append('<text class="ct" id="srch" x="20" y="312">Sources</text>')
+    kids = lambda p: ", ".join(n["t"] for n in NODES.values() if n["p"] == p)
+    below = "; ".join(f'{NODES[p]["t"]} ({kids(p)})' for p in ("p_gov", "p_orch", "p_people", "p_models", "p_build"))
     aria = ("Interactive reference architecture. Sources and IBM Content Cortex feed watsonx.data integration, IBM Confluent "
             "and IBM Master Data Management, which land data in the watsonx.data lakehouse. watsonx.data intelligence governs "
-            "data above them. watsonx Orchestrate agents, watsonx.governance, OpenShift AI and third-party models, and build "
-            "tools IBM Bob, Concert Secure Coder and HashiCorp Vault sit below.")
+            f"data above them. Below them sit {below}.")
     return f'<svg id="dg" class="dg" viewBox="0 0 {W} {H}" role="group" aria-label="{esc(aria)}">' + "".join(parts) + "</svg>"
 
 # ---------- detailed lines: the designer's part-to-part connections, routed when the page is built
@@ -110,6 +114,18 @@ def detail_lines():
 
 
 # ---------- data for script
+def step(s):
+    """A tour step for the page. Its optional fifth field adds sources (f) and the wording, title and parts of the self-managed route (sx, st, sn)."""
+    d = {"t": s[0], "x": s[1], "n": s[2], "e": s[3]}
+    x = s[4] if len(s) > 4 else {}
+    assert set(x) <= {"f", "sx", "st", "sn"}, x
+    if x.get("f"): d["f"] = [[t, u] for t, u in fact_links(x["f"])]
+    for k in ("sx", "st", "sn"):
+        if x.get(k): d[k] = x[k]
+    for n in x.get("sn", []): assert n in NODES, n
+    return d
+
+
 data = {
     "W": W, "H": H,
     "nodes": {i: dict({"n": SHORT.get(i, n["t"]), "p": n["p"], "t": INFO[i][0], "d": INFO[i][1], "r": INFO[i][2], "r0": INFO[i][2], "u": INFO[i][3]},
@@ -118,12 +134,12 @@ data = {
     "edges": {i: {"a": e["ends"], "t": e["title"]} for i, e in EDGES.items()},
     "detail": detail_lines(),
     "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
-             "steps": [{"t": s[0], "x": s[1], "n": s[2], "e": s[3]} for s in u["steps"]]} for u in UCS],
+             "steps": [step(s) for s in u["steps"]]} for u in UCS],
     "samples": GENERIC,
-    "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"],
+    "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"], "note": I.get("regnote"),
               "samp": industry_samples(I["id"]),
               "tours": None if I["tours"] is None else [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
-                        "steps": [{"t": st[0], "x": st[1], "n": st[2], "e": st[3]} for st in u["steps"]]} for u in I["tours"]]}
+                        "steps": [step(st) for st in u["steps"]]} for u in I["tours"]]}
              for I in INDUSTRIES],
 }
 for I in INDUSTRIES:
@@ -170,34 +186,73 @@ ROLES = [
     ("IBM Bob", "Plans and writes pipeline and agent code", "Developers"),
     ("IBM Concert Secure Coder", "Flags and fixes risky code before commit", "Developers, security teams"),
     ("HashiCorp Vault", "Holds the credentials every connection uses", "Security and platform teams"),
+    ("IBM Integration", "Gives applications managed APIs and events, and governs agent calls to models and MCP servers", "Integration and API teams"),
+    ("IBM Guardium", "Watches how data and AI are used, and flags risky access", "Security operations"),
     ("Red Hat OpenShift", "Runs the self-managed stack", "Platform engineering"),
 ]
+# every product on the diagram has a row: the layers that are products, and the products drawn as single parts
+_products = [n["t"] for i, n in NODES.items() if n["c"] and n["k"] in ("ctrl", "data")] + [NODES[i]["t"] for i in ("p_cc", "m_osai", "b_bob", "b_sc", "b_vault", "b_guard", "pe_int")]
+for _p in _products:
+    assert any(_p in r[0] or r[0] in _p for r in ROLES), ("no row in Who does what for", _p)
 roles_html = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in ROLES)
 
+# (what to settle, why, the facts in facts.py that back it)
 DECISIONS = [
     ("Register lakehouse tables through the watsonx.data connection.",
-     "IBM's watsonx.data 2.0 documentation warns that assets added through a plain Presto connector are governed in the catalog but not in watsonx.data. The rules then never reach the query engine."),
+     "IBM documents the watsonx.data Presto connection as required for the integration with watsonx.data intelligence, so that data masking and protection rules apply inside watsonx.data. The generic Presto connection reaches the same engine without that integration.",
+     ["presto_conn"]),
     ("Choose, per topic, whether Tableflow or a pipeline owns the table.",
-     "Tableflow tables stay in Confluent-managed or your own storage, and watsonx.data 2.4.2 queries them as an external catalog with nothing copied. StreamSets flows write tables that watsonx.data manages. Record which path owns each table, or two copies will drift."),
+     "Tableflow tables stay in Confluent-managed or your own storage, and watsonx.data queries them in place with nothing copied. StreamSets flows write tables that watsonx.data manages. Record which path owns each table, or two copies will drift.",
+     ["tableflow", "wxd_tableflow"]),
     ("Buy watsonx.data intelligence with MDM.",
-     "IBM's documentation states that profiling, automapping, data quality workflows and governance in IBM Master Data Management do not work without it."),
+     "IBM lists watsonx.data intelligence as a required service for IBM Master Data Management. Without it, profiling, automapping, data quality workflows and governance do not work; matching and the other capabilities do.",
+     ["mdm_needs"]),
     ("Decide where embeddings live.",
-     "Content Cortex extends retention, deletion and permissions to the AI-derived data it manages. Embeddings that a pipeline copies into Milvus need their own deletion path when a contract is disposed."),
+     "Content Cortex extends retention, deletion and permissions to the AI-derived data it manages. Embeddings that a pipeline copies into Milvus need their own deletion path when a contract is disposed.",
+     ["cortex_ai"]),
     ("Make Vault secrets mandatory for connections.",
-     "IBM Software Hub supports HashiCorp Vault as an external vault, and an OpenShift administrator can require secrets for every connection. The list of services that accept vault secrets changes by release, so check it for your version."),
+     "IBM Software Hub supports HashiCorp Vault as an external vault, and an OpenShift administrator can require secrets for every connection. The list of services that accept vault secrets changes by release, so check it for your version.",
+     ["vault"]),
     ("Make inventory registration a deployment gate.",
-     "Register OpenShift AI model versions and externally hosted models in watsonx.governance, linked to an approved AI use case, before any agent can call them."),
+     "Register OpenShift AI model versions and externally hosted models in watsonx.governance, linked to an approved AI use case, before any agent can call them.",
+     ["external_models"]),
     ("Check preview status before you commit.",
-     "IBM put Concert Secure Coder into public preview in May 2026 and previewed the Orchestrate and watsonx.governance integration at Think 2026. Content Cortex and IBM Bob are generally available."),
+     "IBM previewed the integration between watsonx Orchestrate and watsonx.governance at Think 2026, so check whether it has shipped for your edition. Concert Secure Coder, Content Cortex and IBM Bob are generally available.",
+     ["gov_orch", "secure_coder", "cortex", "bob"]),
     ("Test masking against changing source data.",
-     "IBM documents that after source data in watsonx.data changes, masked assets can appear unmasked until the rules are reapplied. Run that path with production-like change volumes before go-live."),
+     "IBM documents that after source data in watsonx.data changes, masked assets can appear unmasked until the rules are reapplied. Run that path with production-like change volumes before go-live.",
+     ["masking"]),
 ]
-dec_html = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(b)}</p></li>" for t, b in DECISIONS)
+
+
+def src_line(keys):
+    ls = fact_links(keys)
+    checked = max(FACTS[k]["checked"] for k in keys)
+    return (f'<p class="decsrc">{"Sources" if len(ls) > 1 else "Source"}: ' + ", ".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ls) + f'. Checked {human(checked)}.</p>')
+
+
+dec_html = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(b)}</p>{src_line(k)}</li>" for t, b, k in DECISIONS)
+
+
+def fact_row(k, f):
+    st = STATUS[f["status"]] + (f', {f["since"]}' if f["since"] else "")
+    note = f'<small class="fnote">{esc(f["note"])}</small>' if f["note"] else ""
+    srcs = "<br>".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in f["src"])
+    return f'<tr id="fact-{k}"><td>{esc(f["claim"])}{note}</td><td>{esc(st)}</td><td>{human(f["checked"])}</td><td>{human(f["review"])}</td><td>{srcs}</td></tr>'
+
+
+facts_html = "".join(fact_row(k, f) for k, f in FACTS.items())
+chg_html = "".join(f'<li id="changes-{d}"><h3>{human(d)}</h3><ul>' + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul></li>" for d, items in CHANGES)
+NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+count_word = lambda n: NUMW[n] if n < len(NUMW) else str(n)
 _regs = []
 for I in INDUSTRIES:
     for r in I["regs"]:
         if r["u"] not in [u for _, u in _regs]: _regs.append((f'{r["t"]} ({r["sc"]})', r["u"]))
-src_html = "".join(f'<li><a href="{esc(u)}">{esc(t)}</a></li>' for t, u in SOURCES + _regs)
+_all, _seen = [], set()
+for _t, _u in SOURCES + [tuple(v) for v in DEPLOY_SRC.values()] + [s for f in FACTS.values() for s in f["src"]] + _regs:
+    if _u not in _seen: _seen.add(_u); _all.append((_t, _u))
+src_html = "".join(f'<li><a href="{esc(u)}">{esc(n)}</a></li>' for n, u in _all)
 
 CSS = r"""
 
@@ -318,7 +373,7 @@ pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f
 
 /* VOICE: an IBM reference architecture for architects who must defend it to auditors.
    IDEA: a system drawing you can interrogate, like a Redbook figure with a guide beside it.
-   PICTURE: the full stack, every part hoverable, seven use cases traced step by step.
+   PICTURE: the full stack, every part hoverable, use cases traced step by step.
    COLOUR and TYPE: white and Gray 10; Blue 60 data, Purple 60 metadata and context, Teal 60 policy; IBM Plex Sans.
    LAYOUT: question, explorer with sticky guide, problem, use cases, roles, decisions, payoff on Blue 60. */
 :root{color-scheme:light;--bg:#fff;--ink:#161616;--ink2:#525252;--l1:#f4f4f4;--line:#e0e0e0;--blue:#0f62fe;--blue2:#0043ce;--pur:#8a3ffc;--teal:#007d79}
@@ -402,7 +457,11 @@ table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px}
 th{text-align:left;font-weight:600;background:var(--l1);padding:12px 14px;border-bottom:1px solid #c6c6c6}
 td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}
 .dec{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
-.dec li{border-top:1px solid #c6c6c6;padding-top:14px}.dec p{margin:0;font-size:15px}
+.dec li{border-top:1px solid #c6c6c6;padding-top:14px}.dec p{margin:0;font-size:15px}.dec .decsrc{font-size:13px;color:var(--ink2);margin-top:8px}
+.tsrc{font-size:13px!important;color:var(--ink2)}.regnote{font-size:14px;margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--teal);background:#fff}.regnote[hidden]{display:none}
+.facts td:first-child{font-weight:400;white-space:normal;min-width:260px}.facts td{font-size:14px}.facts td:nth-child(3),.facts td:nth-child(4){white-space:nowrap}.fnote{display:block;color:var(--ink2);font-size:13px;margin-top:4px}
+.allsrc{margin-top:20px}.allsrc summary{cursor:pointer;font-size:15px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.chg{list-style:none;padding:0;margin:20px 0 0}.chg>li{border-top:1px solid #c6c6c6;padding:14px 0 6px}.chg ul{margin:0;padding-left:20px;font-size:15px}.chg li li{margin-bottom:4px}
 .pay{background:var(--blue);color:#fff}
 .pay .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 56px;align-items:start}.pay h2{grid-column:1/-1}
 .pay p{font-size:17px;margin:0 0 14px}
@@ -471,7 +530,7 @@ page = f"""<!DOCTYPE html>
 <section class="band hero"><div class="wrap hg"><div>
 <h1><span class="eyebrow">IBM data and AI platform reference architecture</span>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
-<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#facts">Facts and sources</a><a href="#changes">What changed</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
@@ -495,7 +554,7 @@ page = f"""<!DOCTYPE html>
 <ul class="legend"><li class="ls"><i class="lg-d"></i>Data moves</li><li class="ls"><i class="lg-m"></i>Metadata, lineage and agent context</li><li class="ls"><i class="lg-p"></i>Policy enforced</li>{det_legend}</ul>
 <figcaption>Data moves left to right through streams, pipelines and master data into watsonx.data. watsonx.data intelligence governs the data from above. watsonx.governance governs the models and agents in the row below. Drag or use the zoom buttons to move around. Hover or tap a part for details, or a connection for a sample of what flows through it.<span class="capdet"> Detailed lines: each line is one connection between two parts, coloured by how fresh the data is. Hover or tap a line for what happens along it.</span></figcaption>
 </figure>
-<section class="regs" aria-labelledby="regh"><h3 id="regh"></h3><p class="disc">Summaries to guide architecture decisions, not legal advice. Check the current texts with your compliance and legal teams.</p><div class="reglist" id="regs"></div></section>
+<section class="regs" aria-labelledby="regh"><h3 id="regh"></h3><p class="disc">Summaries to guide architecture decisions, not legal advice. Check the current texts with your compliance and legal teams.</p><p class="regnote" id="regnote" hidden></p><div class="reglist" id="regs"></div></section>
 </div></section>
 
 <div class="tip" id="tip" hidden></div>
@@ -505,11 +564,11 @@ page = f"""<!DOCTYPE html>
 <section class="band" id="problem"><div class="wrap"><div class="prose">
 <h2>Where the trail usually breaks</h2>
 <p>Each layer tends to live in its own tool with its own logs. Streams run on one platform and batch jobs on another. Customer records sit in three systems with three IDs. Contracts sit in an archive that no agent can reach safely, and nobody can say which model version an agent called last Tuesday.</p>
-<p>IBM's watsonx.data integration solution brief cites a survey in which 87% of organizations use three or more data integration tools, and that figure counts integration alone. The architecture above splits the work along clearer lines. Streams, pipelines and master data move and shape data. watsonx.data keeps one copy. watsonx.data intelligence governs the data, and watsonx.governance governs the models and agents that use it.</p>
+<p>IBM's <a href="{esc(FACTS["survey"]["src"][0][1])}">watsonx.data integration solution brief</a> cites a survey in which 87% of organizations use three or more data integration tools, and that figure counts integration alone. The architecture above splits the work along clearer lines. Streams, pipelines and master data move and shape data. watsonx.data keeps one copy. watsonx.data intelligence governs the data, and watsonx.governance governs the models and agents that use it.</p>
 </div></div></section>
 
 <section class="band gray" id="usecases"><div class="wrap">
-<h2 id="uch">Seven questions the architecture has to answer</h2>
+<h2 id="uch">{count_word(len(UCS))} questions the architecture has to answer</h2>
 <p class="prose" style="margin:0">Each tour zooms to the parts involved, one step at a time, and ends with a summary of what you traced. Switch the industry above the diagram to change the tours.</p>
 <div class="ucs" id="ucs"></div>
 </div></section>
@@ -527,9 +586,21 @@ page = f"""<!DOCTYPE html>
 
 <section class="band pay"><div class="wrap">
 <h2>Back to the declined loan</h2>
-<div><p>Each part of the agent's answer now has an owner who can show evidence. The customer record came from a master entity in IBM Master Data Management. The transaction pattern came from a Flink job on IBM Confluent, and its history sits in a Tableflow table that watsonx.data queries in place. The contract text came from Content Cortex, which records agent interactions next to the document's retention rules. The tables behind the decision trace back to their sources in the lineage graph.</p>
+<div><p>Each part of the agent's answer now has an owner who can show evidence. The customer record came from a master entity in IBM Master Data Management. The transaction pattern came from a Flink job on IBM Confluent, and its history sits in <span class="run-any">a Tableflow table that watsonx.data queries in place</span><span class="run-self">Iceberg tables that the Apache Iceberg Sink Connector writes into watsonx.data</span>. The contract text came from Content Cortex, which records agent interactions next to the document's retention rules. The tables behind the decision trace back to their sources in the lineage graph.</p>
 <p>The model is a registered asset in watsonx.governance with its evaluations in a factsheet, and the Orchestrate control plane shows which data sources that agent could reach. The trail still breaks wherever data leaves the governed paths, such as an exported file or an unregistered model, so the decisions above matter more than any single product.</p></div>
 <p class="share">Streams and pipelines move the data. watsonx.data keeps one open copy. watsonx.data intelligence governs the data, watsonx.governance governs the models and agents, and both keep a record you can show an auditor.</p>
+</div></section>
+<section class="band" id="facts"><div class="wrap">
+<h2>Facts and sources</h2>
+<p class="prose" style="margin:0">Every dated or versioned claim these pages make, with its source, the day it was last checked and the day to check it again. Products change faster than diagrams, so read the status and the date before you rely on a claim.</p>
+<table class="stack facts"><thead><tr><th>Claim</th><th>Status</th><th>Checked</th><th>Review by</th><th>Source</th></tr></thead><tbody>{facts_html}</tbody></table>
+<details class="allsrc src"><summary>All {len(_all)} sources cited on this page</summary><ol>{src_html}</ol></details>
+</div></section>
+
+<section class="band gray" id="changes"><div class="wrap">
+<h2>What changed</h2>
+<p class="prose" style="margin:0">Corrections and additions, newest first. The same list is available as a <a href="feed.xml">feed</a>.</p>
+<ol class="chg">{chg_html}</ol>
 </div></section>
 <footer class="pfoot"><div class="wrap">{footer_line()} Industry examples use generic roles, not real organizations.</div></footer>
 
@@ -539,4 +610,5 @@ page = f"""<!DOCTYPE html>
 </body></html>
 """
 OUT.write_text(page, encoding="utf-8")
+write_site_files(OUT.parent)
 print("wrote", OUT, len(page), "bytes")

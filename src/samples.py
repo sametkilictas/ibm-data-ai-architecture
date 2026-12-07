@@ -1,5 +1,6 @@
 """Illustrative payloads for each connection. Formats follow public specs where they exist
-(OpenLineage RunEvent, MCP JSON-RPC, Iceberg snapshot summary, OpenAI-compatible API served by vLLM, Flink SQL).
+(OpenLineage RunEvent, MCP JSON-RPC, Iceberg snapshot summary, OpenAI-compatible API served by vLLM for language models,
+Open Inference Protocol for classical models, Flink SQL).
 Product-specific field and tool names are illustrative."""
 import json
 
@@ -31,9 +32,6 @@ GENERIC = {
    "Tool names are illustrative."),
  "e_wxd_people": S("SQL through Presto", "SELECT region, SUM(amount) AS total\nFROM gold.daily_summary\nWHERE day >= current_date - INTERVAL '7' DAY\nGROUP BY region;"),
  "e_orch_wxd": S("Agent query under its own identity", "-- runs as service ID agent:assistant-01\nSELECT status, last_update\nFROM gold.case_status\nWHERE entity_id = 'ent-40921';\n-- masking rules for agent:assistant-01 apply"),
- "e_gov_orch": S("Agent activity linked to risk", j({"agent": "assistant-01", "event": "tool_call", "tool": "score",
-   "model": "risk-model v4.2", "risk": "R-114 unfair outcome", "control": "C-31 human review", "status": "within tolerance"}),
-   "Field names are illustrative."),
  "e_read1": None, "e_read2": None, "e_read3": None,
 }
 
@@ -51,7 +49,9 @@ ING = {
   rule=("mask IBAN unless group fraud_ops", "SELECT iban FROM gold.customers\nWHERE entity_id = 'ent-40921';",
         [("analyst", "AE07 •••• •••• •••• •••• 456"), ("fraud_ops", "AE07 0331 2345 6789 0123 456")]),
   doc={"id": "LN-2026-04471", "cls": "Loan contract", "acl": "credit-ops", "query": "prepayment clause", "passage": "The borrower may prepay all or part of the loan…"},
-  model={"name": "credit-risk", "ver": "4.2", "use": "Retail credit decisions", "risk": "High", "metrics": {"auc": 0.81, "disparate_impact": 0.93}},
+  model={"name": "credit-risk", "ver": "4.2", "use": "Retail credit decisions", "risk": "High", "metrics": {"auc": 0.81, "disparate_impact": 0.93},
+         "kind": "ml", "tool": "score", "rk": "R-114 unfair outcome", "out": ("probability_of_default", 0.07),
+         "feats": [("monthly_income", 18500.0), ("total_exposure", 240000.0), ("years_as_customer", 7.0), ("utilisation", 0.62)]},
   chat=("Why was this payment held?", "Six authorizations in ten minutes from a new device at a foreign merchant. Score 0.91. Sources: fraud alert 07:45, policy FR-12."),
  ),
  "telecom": dict(
@@ -66,7 +66,9 @@ ING = {
   rule=("mask MSISDN unless group care_fraud", "SELECT name, msisdn FROM gold.subscribers\nWHERE entity_id = 'sub-1192';",
         [("analyst", "Omar Haddad | +971 5• ••• ••12"), ("care_fraud", "Omar Haddad | +971 50 000 4512")]),
   doc={"id": "CT-2026-1180", "cls": "Service contract", "acl": "care", "query": "early termination fee", "passage": "If the customer ends the plan before 12 months…"},
-  model={"name": "churn", "ver": "3.1", "use": "Retention offers", "risk": "Medium", "metrics": {"auc": 0.78, "disparate_impact": 0.95}},
+  model={"name": "churn", "ver": "3.1", "use": "Retention offers", "risk": "Medium", "metrics": {"auc": 0.78, "disparate_impact": 0.95},
+         "kind": "ml", "tool": "score", "rk": "R-114 unfair outcome", "out": ("churn_probability", 0.64),
+         "feats": [("tenure_months", 26.0), ("monthly_spend", 189.0), ("complaints_90d", 2.0), ("data_gb", 41.5)]},
   chat=("Is there an outage near me?", "Yes. Cell 0412 has been degraded since 07:35. Engineers expect a fix by 09:30. Source: live network state."),
  ),
  "airport": dict(
@@ -81,7 +83,9 @@ ING = {
   rule=("ops sees counts, not names", "SELECT flight, passenger, document_no\nFROM gold.connections WHERE flight = 'ZZ431';",
         [("ops_center", "ZZ431 | •••••• | P•••••21"), ("prm_service", "ZZ431 | Lina Farouk | P4400121")]),
   doc={"id": "SOP-OPS-112", "cls": "Stand allocation SOP", "acl": "ops", "query": "remote stand for wide-body", "passage": "Wide-body aircraft may use remote stands D01 to D04 when…"},
-  model={"name": "pax-flow", "ver": "2.0", "use": "Security lane staffing", "risk": "Low", "metrics": {"mape": 0.07}},
+  model={"name": "pax-flow", "ver": "2.0", "use": "Security lane staffing", "risk": "Low", "metrics": {"mape": 0.07},
+         "kind": "ml", "tool": "forecast", "rk": "R-207 inaccurate forecast", "out": ("passengers_at_security", 1480.0),
+         "feats": [("hour", 6.0), ("departures", 14.0), ("booked_passengers", 2310.0), ("weekday", 2.0)]},
   chat=("Where should ZZ431 park?", "Stand C16 is free from 08:30 and fits the aircraft. C14 overlaps ZZ208 by 25 minutes. Source: stand plan, SOP-OPS-112."),
  ),
  "government": dict(
@@ -96,7 +100,8 @@ ING = {
   rule=("mask Emirates ID unless group case_officers", "SELECT name, emirates_id FROM gold.residents\nWHERE entity_id = 'res-40921';",
         [("analytics", "Sara Al Ameri | 784-••••-•••••••-1"), ("case_officers", "Sara Al Ameri | 784-1988-0000000-1")]),
   doc={"id": "CS-2026-0210", "cls": "Case file", "acl": "case-officers", "query": "previous decisions", "passage": "The committee approved the variation on condition that…"},
-  model={"name": "case-summary", "ver": "1.4", "use": "Case file summaries", "risk": "High", "metrics": {"faithfulness": 0.92}},
+  model={"name": "case-summary", "ver": "1.4", "use": "Case file summaries", "risk": "High", "metrics": {"faithfulness": 0.92},
+         "kind": "llm", "tool": "summarize", "rk": "R-131 personal data in output"},
   chat=("What is pending on this licence?", "Two documents are missing: the tenancy contract and the NOC. Source: application app-30917."),
  ),
  "energy": dict(
@@ -104,14 +109,16 @@ ING = {
   value={"meter": "mtr-7730021", "event": "POWER_FAIL_LAST_GASP", "feeder": "F-221", "transformer": "T-5518", "ts": "2026-11-30T07:42:09Z"},
   flink="SELECT transformer, COUNT(*) AS meters_out\nFROM TABLE(TUMBLE(TABLE ami_events,\n  DESCRIPTOR(ts), INTERVAL '2' MINUTES))\nWHERE event = 'POWER_FAIL_LAST_GASP'\nGROUP BY transformer, window_start, window_end\nHAVING COUNT(*) >= 5;",
   alert={"alert": "outage", "transformer": "T-5518", "feeder": "F-221", "meters_out": 118, "priority_customers": 3},
-  table="grid.ami_events", state={"transformer": "T-5518", "status": "out", "crew": "unassigned", "customers": 118},
+  table="grid.ami_events", state={"transformer": "T-5518", "status": "out", "crew": "assigned", "eta": "10:15", "customers": 118},
   ztopic="z.billing.accounts", zval={"source": "Db2 for z/OS", "table": "ACCT", "op": "U", "account": "ACC-30122", "tariff": "R2"},
   src={"source": "billing", "source_id": "ACC-30122", "premise": "P-88120", "meter": "mtr-7730021", "phone": "+971 50 000 9988"},
   ent={"entity_id": "prem-88120", "type": "premise", "records": [{"source": "billing", "id": "ACC-30122"}, {"source": "eam", "id": "T-5518"}, {"source": "ami", "id": "mtr-7730021"}], "priority_customer": True},
   rule=("mask phone unless group field_dispatch", "SELECT premise, phone FROM gold.outage_customers\nWHERE transformer = 'T-5518' LIMIT 1;",
         [("analyst", "P-88120 | +971 5• ••• ••88"), ("field_dispatch", "P-88120 | +971 50 000 9988")]),
   doc={"id": "PRM-T5518", "cls": "Work permit", "acl": "field-crews", "query": "isolation procedure", "passage": "Isolate the transformer at switch S-14 before…"},
-  model={"name": "transformer-failure", "ver": "2.3", "use": "Maintenance planning", "risk": "Medium", "metrics": {"recall": 0.84}},
+  model={"name": "transformer-failure", "ver": "2.3", "use": "Maintenance planning", "risk": "Medium", "metrics": {"recall": 0.84},
+         "kind": "ml", "tool": "score", "rk": "R-207 inaccurate forecast", "out": ("failure_probability", 0.31),
+         "feats": [("age_years", 21.0), ("load_factor", 0.93), ("oil_temp_c", 78.0), ("faults_12m", 3.0)]},
   chat=("When is power back on my street?", "A crew is assigned to transformer T-5518. Estimated restoration 10:15. Source: live outage state."),
  ),
  "health": dict(
@@ -126,7 +133,8 @@ ING = {
   rule=("research sees no names and only birth year", "SELECT name, dob, diagnosis FROM gold.encounters\nWHERE entity_id = 'pat-7731';",
         [("research", "••••• | 1961 | E11.9"), ("care_team", "Ahmed Saleh | 1961-07-19 | E11.9")]),
   doc={"id": "DS-2026-88120", "cls": "Discharge summary", "acl": "care-team", "query": "medication changes", "passage": "Metformin dose increased to…"},
-  model={"name": "discharge-summary", "ver": "1.2", "use": "Draft discharge summaries", "risk": "High", "metrics": {"faithfulness": 0.94}},
+  model={"name": "discharge-summary", "ver": "1.2", "use": "Draft discharge summaries", "risk": "High", "metrics": {"faithfulness": 0.94},
+         "kind": "llm", "tool": "summarize", "rk": "R-152 unsafe wording"},
   chat=("Draft the discharge summary", "Draft ready for review. Two medication changes and one follow-up. Sources: notes 28 Nov, lab 29 Nov. Needs clinician sign-off."),
  ),
 }
@@ -135,6 +143,18 @@ ING["cross"] = ING["banking"]
 import screens as _scr
 for _k, _v in _scr.GENERIC.items():
     if GENERIC.get(_k): GENERIC[_k].update(_v)
+
+def model_call(g):
+    """A language model answers a chat request through vLLM; a classical model scores a row of features through KServe."""
+    m = g["model"]
+    if m["kind"] == "llm":
+        return S("OpenAI-compatible request served by vLLM", "POST /v1/chat/completions\n" + j({"model": m["name"] + "-" + m["ver"],
+                 "messages": [{"role": "user", "content": g["chat"][0]}], "max_tokens": 300}))
+    req = {"inputs": [{"name": "features", "shape": [1, len(m["feats"])], "datatype": "FP64", "data": [v for _, v in m["feats"]]}]}
+    res = {"outputs": [{"name": m["out"][0], "shape": [1], "datatype": "FP64", "data": [m["out"][1]]}]}
+    return S("Open Inference Protocol request to a KServe runtime", f"POST /v2/models/{m['name']}/infer\n" + json.dumps(req) + "\n← " + json.dumps(res),
+             "Features, in order: " + ", ".join(k for k, _ in m["feats"]) + ". Names are illustrative.")
+
 
 def industry_samples(ind):
     g = ING[ind]
@@ -161,8 +181,9 @@ def industry_samples(ind):
         f"\n← 3 passages, access checked for role {d['acl']}\n  \"{d['passage']}\"", "Tool names are illustrative."),
      "e_models_gov": S("Inventory and factsheet entry", j({"model": m["name"], "version": m["ver"], "source": "OpenShift AI model registry",
         "use_case": m["use"], "risk_rating": m["risk"], "approved": True, "metrics": m["metrics"]}), "Field names are illustrative."),
-     "e_models_orch": S("OpenAI-compatible request served by vLLM", "POST /v1/chat/completions\n" + j({"model": m["name"] + "-" + m["ver"],
-        "messages": [{"role": "user", "content": g["chat"][0]}], "max_tokens": 300})),
+     "e_models_orch": model_call(g),
+     "e_gov_orch": S("Agent activity linked to risk", j({"agent": "assistant-01", "event": "tool_call", "tool": m["tool"],
+        "model": f"{m['name']} v{m['ver']}", "risk": m["rk"], "control": "C-31 human review", "status": "within tolerance"}), "Field names are illustrative."),
      "e_orch_people": S("Agent answer with sources", f"user:  {g['chat'][0]}\nagent: {g['chat'][1]}"),
     }
     for _k, _v in _scr.industry(ind, g).items():

@@ -18,16 +18,21 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const beh=()=>reduce.matches?'auto':'smooth';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ind=0,tour=-1,ts=-1,pinned=null,regSel=null,z=1,timer=null,playing=false,anim=null,lastB=null,dragging=false,moved=false,d0=null;
-const ucs=()=>D.inds[ind].tours||D.ucs;
+/* in the self-managed views a step that crosses a swapped part uses its own title, text and parts */
+const vstep=s=>(window.RUN&&RUN.swap&&(s.sx||s.sn))?Object.assign({},s,{t:s.st||s.t,x:s.sx||s.x,n:s.sn||s.n,f:null}):s;
+const ucs=()=>(D.inds[ind].tours||D.ucs).map(u=>Object.assign({},u,{steps:u.steps.map(vstep)}));
+/* a swapped connection can end at another part */
+const ends=e=>{const x=window.RUN&&RUN.edgeAlt(e);return (x&&x.ends)||D.edges[e].a};
+const NUMW=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
 const samp=e=>{const o=D.inds[ind].samp||{};return e in o?o[e]:D.samples[e]};
 
 /* ---------- relations and focus ---------- */
 function related(id){
   const fam=new Set([id]);if(D.nodes[id].p)fam.add(D.nodes[id].p);(kids[id]||[]).forEach(k=>fam.add(k));
-  const es=Object.keys(D.edges).filter(e=>D.edges[e].a.some(a=>fam.has(a)));
+  const es=Object.keys(D.edges).filter(e=>ends(e).some(a=>fam.has(a)));
   const ns=new Set([id]);(kids[id]||[]).forEach(k=>ns.add(k));
   if(LN==='det'){const ls=[];D.detail.lines.forEach((l,i)=>{if(fam.has(l.a)||fam.has(l.b)){ls.push(i);ns.add(l.a);ns.add(l.b)}});return {n:[...ns],e:[],l:ls}}
-  es.forEach(e=>D.edges[e].a.forEach(a=>ns.add(a)));
+  es.forEach(e=>ends(e).forEach(a=>ns.add(a)));
   return {n:[...ns],e:es};
 }
 function focus(on,onE,ctx,ctxE,onL){
@@ -40,10 +45,10 @@ function focus(on,onE,ctx,ctxE,onL){
   if(dlG){const L=onL?new Set(onL):null,both=(S,l)=>S.has(l.a)&&S.has(l.b);D.detail.lines.forEach((l,i)=>{const on=L?L.has(i):both(N,l);dlEl[i].classList.toggle('on',on);dlEl[i].classList.toggle('ctx',!on&&!L&&both(new Set([...N,...C]),l))})}
 }
 function ucAll(i){const n=new Set(),e=new Set();ucs()[i].steps.forEach(s=>{s.n.forEach(x=>n.add(x));s.e.forEach(x=>e.add(x))});return {n:[...n],e:[...e]}}
-function regEdges(ns){const S=new Set(ns);return Object.keys(D.edges).filter(e=>D.edges[e].a.filter(a=>S.has(a)).length>=2)}
+function regEdges(ns){const S=new Set(ns);return Object.keys(D.edges).filter(e=>ends(e).filter(a=>S.has(a)).length>=2)}
 function restore(){
   if(tour>=0){const u=ucs()[tour],all=ucAll(tour);if(ts<0||ts>=u.steps.length)focus(all.n,all.e);else{const s=u.steps[ts];focus(s.n,s.e,all.n,all.e)}return}
-  if(pinned){if(pinned.startsWith('e:')){const e=pinned.slice(2);focus(D.edges[e].a,[e])}else if(pinned.startsWith('l:')){const i=+pinned.slice(2),l=D.detail.lines[i];focus([l.a,l.b],[],null,null,[i])}else{const r=related(pinned);focus(r.n,r.e,null,null,r.l)}return}
+  if(pinned){if(pinned.startsWith('e:')){const e=pinned.slice(2);focus(ends(e),[e])}else if(pinned.startsWith('l:')){const i=+pinned.slice(2),l=D.detail.lines[i];focus([l.a,l.b],[],null,null,[i])}else{const r=related(pinned);focus(r.n,r.e,null,null,r.l)}return}
   if(regSel){focus(regSel,regEdges(regSel));return}
   focus();
 }
@@ -55,10 +60,10 @@ function detail(id,full){
     (c.length?`<p class="c">Connects to ${esc(c.join(', '))}</p>`:'')+(full&&n.u?`<a href="${esc(n.u)}">Source</a>`:'')+(window.RUN?(full?RUN.info(id):RUN.brief(id)):'');
 }
 function edgeDetail(e,inTip){
-  const ed=D.edges[e],s=samp(e),ends=[...new Set(ed.a.map(a=>NN(a)))],EA=window.RUN&&RUN.edgeAlt(e);
-  if(EA)return `<p class="k">Connection · self-managed route</p><h4>${esc(EA.title)}</h4><p class="c">Between ${esc(ends.join(', '))}</p><p>${esc(EA.text)}</p><p class="runb">Shown instead of: ${esc(ed.t)}. The sample for the cloud service is hidden in this view.</p>`;
+  const ed=D.edges[e],s=samp(e),en=[...new Set(ends(e).map(a=>NN(a)))],EA=window.RUN&&RUN.edgeAlt(e);
+  if(EA)return `<p class="k">Connection · self-managed route</p><h4>${esc(EA.title)}</h4><p class="c">Between ${esc(en.join(', '))}</p><p>${esc(EA.text)}</p><p class="runb">Shown instead of: ${esc(ed.t)}. The sample for the cloud service is hidden in this view.</p>`;
   const scr=s&&s.h?`<figure class="scr" aria-label="${esc('Illustrative screen: '+s.ht)}"><div class="scrbar">${esc(s.ht)}</div><div class="scrb">${s.h}</div></figure>`:'';
-  return `<p class="k">Connection</p><h4>${esc(ed.t)}</h4><p class="c">Between ${esc(ends.join(', '))}</p>`+
+  return `<p class="k">Connection</p><h4>${esc(ed.t)}</h4><p class="c">Between ${esc(en.join(', '))}</p>`+
     (s?scr+`<p class="fmt">${esc(s.f)}</p><pre class="code${inTip&&scr?' short':''}">${esc(s.c)}</pre><p class="c">${scr?'Illustrative screen and payload, drawn for this page, not captured from a product.':'Illustrative sample.'}${s.n?' '+esc(s.n):''}</p>`+(inTip&&scr?'<p class="pinhint">Click the connection to pin it and read the full payload.</p>':''):'');
 }
 function productOf(id){const p=D.nodes[id].p||id;return D.nodes[p].n}
@@ -71,7 +76,7 @@ svg.addEventListener('pointerover',ev=>{
   if(ev.target.closest('.mk')){tip.hidden=true;return}
   const ne=ev.target.closest('[data-id]'),ee=ev.target.closest('[data-e]');
   if(ne){const id=ne.dataset.id;if(tour<0&&!pinned){const r=related(id);focus(r.n,r.e,null,null,r.l)}tip.classList.remove('wide');tip.innerHTML=detail(id,false);tip.hidden=false;placeTip(ev)}
-  else if(ee){const id=ee.dataset.e;if(tour<0&&!pinned)focus(D.edges[id].a,[id]);tip.classList.toggle('wide',!!samp(id));tip.innerHTML=edgeDetail(id,true);tip.hidden=false;placeTip(ev)}
+  else if(ee){const id=ee.dataset.e;if(tour<0&&!pinned)focus(ends(id),[id]);tip.classList.toggle('wide',!!samp(id));tip.innerHTML=edgeDetail(id,true);tip.hidden=false;placeTip(ev)}
   else{const le=ev.target.closest('[data-dl]');if(le){const i=+le.dataset.dl,l=D.detail.lines[i];if(tour<0&&!pinned)focus([l.a,l.b],[],null,null,[i]);tip.classList.remove('wide');tip.innerHTML=lineDetail(i);tip.hidden=false;placeTip(ev)}}
 });
 svg.addEventListener('pointermove',ev=>{if(!tip.hidden)placeTip(ev)});
@@ -171,12 +176,13 @@ function renderChips(){
 }
 function renderUcCards(){
   const I=D.inds[ind],list=ucs();
-  $('uch').textContent=I.id==='cross'?'Seven questions the architecture has to answer':`Questions the ${I.name.toLowerCase()} tours answer`;
+  $('uch').textContent=I.id==='cross'?`${NUMW[list.length]||list.length} questions the architecture has to answer`:`Questions the ${I.name.toLowerCase()} tours answer`;
   $('ucs').innerHTML=list.map((u,k)=>`<article class="uc"${okUc(k)?'':' hidden'}><p class="who">${esc(u.who)}</p><h3>${esc(u.q)}</h3><p class="meta">${esc(u.name)}, ${u.steps.length} steps</p><button type="button" class="trace" data-u="${k}">Take the tour</button></article>`).join('');
 }
 function renderRegs(){
   const I=D.inds[ind];
   $('regh').textContent=I.id==='cross'?'UAE-wide rules that shape every reading':`What shapes the ${I.name.toLowerCase()} reading`;
+  const rn=$('regnote');rn.hidden=!I.note;rn.innerHTML=I.note?`${esc(I.note[0])} <a href="${esc(I.note[1])}">Source: ${esc(new URL(I.note[1]).hostname.replace(/^www\./,''))}</a>`:'';
   $('regs').innerHTML=I.regs.map((r,k)=>`<article class="reg${regSel&&regSel.k===k?' on':''}"><p class="sc">${esc(r.sc)}</p><h4>${esc(r.t)}</h4><p>${esc(r.x)}</p><div class="ra"><button type="button" class="btn sm" data-r="${k}" aria-pressed="false">Show on the diagram</button><a href="${esc(r.u)}">Source: ${esc(new URL(r.u).hostname.replace(/^www\./,''))}</a></div></article>`).join('');
 }
 function applyLabels(){
@@ -225,7 +231,8 @@ function cardHTML(){
     return `<p class="tk">Tour complete</p><h3>What you traced</h3><ol class="recap">${u.steps.map((s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`).join('')}</ol>`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
-  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+(window.RUN?RUN.note(s.n):'')+
+  const srcs=s.f?`<p class="tsrc">${s.f.length>1?'Sources':'Source'}: ${s.f.map(x=>`<a href="${esc(x[1])}">${esc(x[0])}</a>`).join(', ')}</p>`:'';
+  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+srcs+(window.RUN?RUN.note(s.n):'')+
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
     `<div class="tdetail" hidden></div>`+
@@ -359,7 +366,7 @@ $('setup').addEventListener('click',openSetup);
   p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
   const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
   const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}
-addEventListener('runchange',()=>{if(tour>=0)renderTour(false)});
+addEventListener('runchange',()=>{if(tour>=0){buildMarks();buildDots();renderTour(false)}else restore()});
 const sec=$('architecture'),fb=$('zfull');
 function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}
 function setFull(on){full=on;sec.classList.toggle('full',on);document.body.classList.toggle('archfull',on);document.body.style.overflow=on?'hidden':'';

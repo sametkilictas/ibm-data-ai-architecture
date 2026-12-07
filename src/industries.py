@@ -1,6 +1,6 @@
 """Industry readings: same nodes and edges, different labels, roles, regulations, tours and sample payloads."""
 
-from regs import U as R, REGS, TEXT_FIX, reg, SECURE
+from regs import U as R, REGS, NOTES, TEXT_FIX, reg, SECURE
 
 def T(id, name, q, who, intro, steps):
     return dict(id=id, name=name, q=q, who=who, intro=intro, steps=steps)
@@ -29,10 +29,12 @@ INDUSTRIES.append(dict(id="banking", name="Banking",
  tours=[
   T("bankfraud", "Stop card fraud", "Can we stop a fraudulent card payment before it settles?", "Fraud operations",
     "You will follow a card authorization through Kafka and Flink to an investigator's agent, then into the lakehouse for retraining.", [
-    ("Capture the authorization", "Card authorizations arrive through Kafka Connect, and IBM Data Gate for Confluent streams account changes from Db2 for z/OS on the IBM Z core into Kafka topics, so both sit on the same event log.", ["src_evt", "src_z", "cf_conn", "cf_dg", "cf_kafka"], ["e_evt_conn", "e_z_dg", "e_cf1"]),
+    ("Capture the authorization", "Card authorizations arrive through Kafka Connect, and IBM Data Gate for Confluent streams account changes from Db2 for z/OS on the IBM Z core into Kafka topics on Confluent Platform, so both sit on the same event log. Where later steps use a Confluent Cloud service, Cluster Linking mirrors those topics to the cloud cluster.", ["src_evt", "src_z", "cf_conn", "cf_dg", "cf_kafka"], ["e_evt_conn", "e_z_dg", "e_cf1"], dict(f=["datagate", "clink"])),
     ("Score it in the stream", "Flink joins each authorization with recent account activity and flags patterns, such as a new device and a foreign merchant within minutes, while the payment is still pending.", ["cf_kafka", "cf_flink", "cf_sr"], ["e_cf2"]),
-    ("Brief the investigator", "The Real-Time Context Engine hands the live case state to a watsonx Orchestrate agent over MCP, and the agent drafts the case note for a human investigator.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"]),
-    ("Retrain on history", "Tableflow keeps the topic as an Iceberg table that Spark reads in place. The retrained model enters the watsonx.governance inventory with its risk rating before it scores live payments.", ["cf_tf", "wx_ext", "wx_spark", "gv_inv", "gv_eval"], ["e_cf3", "e_tf_ext", "e_read", "e_read2"]),
+    ("Brief the investigator", "The Real-Time Context Engine hands the live case state to a watsonx Orchestrate agent over MCP, and the agent drafts the case note for a human investigator.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"],
+      dict(sx="Flink keeps the live case state in OpenSearch or Cassandra in watsonx.data. A watsonx Orchestrate agent reads it through MCP tools that you expose, and drafts the case note for a human investigator.")),
+    ("Retrain on history", "Tableflow keeps the topic as an Iceberg table that Spark reads in place. The retrained model enters the watsonx.governance inventory with its risk rating before it scores live payments.", ["cf_tf", "wx_ext", "wx_spark", "gv_inv", "gv_eval"], ["e_cf3", "e_tf_ext", "e_read", "e_read2"],
+      dict(sn=["cf_tf", "wx_ice", "wx_spark", "gv_inv", "gv_eval"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the topic into an Iceberg table in watsonx.data, a copy that Spark reads there. The retrained model enters the watsonx.governance inventory with its risk rating before it scores live payments.")),
   ]),
   T("bankkyc", "Know your customer", "Is this the same person who opened three accounts under different spellings?", "Compliance and onboarding",
     "You will follow customer records from onboarding, CRM and the core into one master entity that KYC checks and agents can rely on.", [
@@ -66,8 +68,10 @@ INDUSTRIES.append(dict(id="telecom", name="Telecom",
     "You will follow network telemetry from the probes through Flink to a care agent who already knows about the outage.", [
     ("Stream the telemetry", "Probes and network elements send events into Kafka through Kafka Connect, and Schema Registry keeps each feed's format stable.", ["src_evt", "cf_conn", "cf_kafka", "cf_sr"], ["e_evt_conn", "e_cf1"]),
     ("Detect the degradation", "Flink correlates alarms and dropped sessions across cells and flags a degradation as it builds.", ["cf_kafka", "cf_flink"], ["e_cf2"]),
-    ("Brief care before the calls", "The Real-Time Context Engine gives care agents in watsonx Orchestrate the live outage state over MCP, so the first caller gets an accurate answer.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"]),
-    ("Review the incident", "Tableflow keeps the telemetry as Iceberg tables that Spark and Presto query in place for the post-incident review.", ["cf_tf", "wx_ext", "wx_presto", "wx_spark", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_read2"]),
+    ("Brief care before the calls", "The Real-Time Context Engine gives care agents in watsonx Orchestrate the live outage state over MCP, so the first caller gets an accurate answer.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"],
+      dict(sx="Flink keeps the live outage state in OpenSearch or Cassandra in watsonx.data. Care agents in watsonx Orchestrate read it through MCP tools that you expose, so the first caller gets an accurate answer.")),
+    ("Review the incident", "Tableflow keeps the telemetry as Iceberg tables that Spark and Presto query in place for the post-incident review.", ["cf_tf", "wx_ext", "wx_presto", "wx_spark", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_read2"],
+      dict(sn=["cf_tf", "wx_ice", "wx_presto", "wx_spark", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the telemetry into Iceberg tables in watsonx.data, a copy that Spark and Presto query there for the post-incident review.")),
   ]),
   T("telsub", "One subscriber", "Are the prepaid line, the home fibre and the business account the same customer?", "Marketing and customer care",
     "You will follow subscriber records from SIM, retail and digital systems into one master entity, with identifiers masked.", [
@@ -102,7 +106,8 @@ INDUSTRIES.append(dict(id="airport", name="Airport",
     ("Stream the milestones", "A-CDM milestones, bag scans and queue sensors arrive through Kafka Connect into Kafka topics.", ["src_evt", "cf_conn", "cf_kafka"], ["e_evt_conn", "e_cf1"]),
     ("See the knock-on effects", "Flink joins delayed arrivals with the stand plan and connection times and flags conflicts as they form.", ["cf_kafka", "cf_flink", "cf_sr"], ["e_cf2"]),
     ("Propose the recovery", "An Orchestrate agent reads the live state over MCP and the stand allocation SOP from Content Cortex, then proposes changes for the duty manager to approve.", ["cf_rtce", "or_mcp", "or_agents", "p_cc", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_cc_orch", "e_orch_people"]),
-    ("Review the day", "Tableflow keeps the events as Iceberg tables, and the ops center reviews the disruption in Presto without a separate export.", ["cf_tf", "wx_ext", "wx_presto", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_wxd_people"]),
+    ("Review the day", "Tableflow keeps the events as Iceberg tables, and the ops center reviews the disruption in Presto without a separate export.", ["cf_tf", "wx_ext", "wx_presto", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_wxd_people"],
+      dict(sn=["cf_tf", "wx_ice", "wx_presto", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the events into Iceberg tables in watsonx.data, and the ops center reviews the disruption in Presto from that copy.")),
   ]),
   T("airflow", "Passenger flow", "How many security lanes do we need at 6 a.m. tomorrow?", "Terminal planning",
     "You will follow flight and queue history into a forecasting model, through registration and evaluation, to the planners who staff the lanes.", [
@@ -185,7 +190,7 @@ INDUSTRIES.append(dict(id="energy", name="Energy and utilities",
     "You will follow the controls that keep a critical infrastructure data platform inside the CIIP and IA baselines.", [
     ("Run near the plant", "Remote engines process data inside the OT network, so analytics jobs do not need direct access to control systems.", ["in_remote", "src_evt"], []),
     ("No stored passwords", "Every connection references a HashiCorp Vault secret, and administrators can make secrets mandatory.", ["b_vault", "p_int", "p_wxd"], []),
-    ("Check code before commit", "IBM Bob writes pipeline code, and Concert Secure Coder flags vulnerable dependencies and misconfigurations before commit.", ["b_bob", "b_sc"], []),
+    ("Check code before commit", "IBM Bob writes pipeline code, and Concert Secure Coder flags vulnerable dependencies and misconfigurations before commit.", ["b_bob", "b_sc"], [], dict(f=["secure_coder"])),
     ("Self-manage on OpenShift", "The stack runs self-managed on Red Hat OpenShift in the utility's own environment, with lineage and observability on every run for audits.", ["p_ocp", "in_obs", "di_lin"], ["e_int_lin"]),
   ]),
  ]))
@@ -228,3 +233,4 @@ INDUSTRIES.append(dict(id="health", name="Healthcare",
 
 for _I in INDUSTRIES:
     _I["regs"] = REGS[_I["id"]]
+    _I["regnote"] = NOTES.get(_I["id"])

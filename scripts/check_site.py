@@ -1,0 +1,118 @@
+"""Check that the built pages agree with their sources, with the README and with each other.
+
+Usage, after the three build commands:  python3 scripts/check_site.py
+Exit code 1 when a check fails. Reminders do not fail the check: claims that are due for review, which the monthly link
+check (scripts/check_links.py) reports, source links that no page uses, and a commit newer than the change log.
+
+The build already refuses to run when the model is inconsistent (a tour names a part that does not exist, a product
+has no row in "Who does what", the designer refuses a connection a part needs, the blank board prints a question in
+the wrong box). This script checks what only shows up after the build: counts, dates and links. It needs Python 3 only.
+"""
+import html
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+import changes  # noqa: E402
+import check_links  # noqa: E402
+import facts  # noqa: E402
+import regs  # noqa: E402
+
+PAGES = ["index.html", "whiteboarding.html", "designer.html"]
+NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+OWN = ("https://sametkilictas.github.io", "https://github.com/sametkilictas", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
+failures, notes, unused = [], [], []
+
+
+def check(ok, message):
+    if not ok:
+        failures.append(message)
+
+
+def embedded(page, element_id):
+    m = re.search(r'<script type="application/json" id="%s">(.*?)</script>' % element_id, page, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+text = {p: (ROOT / p).read_text(encoding="utf-8") for p in PAGES}
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+# ---- counts that the pages state in words
+data = embedded(text["index.html"], "dgdata")
+heading = re.search(r'<h2 id="uch">(.*?)</h2>', text["index.html"]).group(1)
+tours = len(data["ucs"])
+want = NUMW[tours] if tours < len(NUMW) else str(tours)
+check(heading.startswith(want + " "), f'The use case heading says "{heading}" and there are {tours} cross-industry tours.')
+wb = embedded(text["whiteboarding.html"], "wbdata")
+for n in re.findall(r"Decision points? 1 to (\d+)", readme):
+    check(int(n) == len(wb["steps"]), f"The README counts {n} decision points and the whiteboard has {len(wb['steps'])}.")
+for n in re.findall(r"All (\d+) parts", text["designer.html"]):
+    check(int(n) == len(embedded(text["designer.html"], "dzdata")["cat"]), f"The designer says {n} parts and its catalogue has another number.")
+
+# ---- dates: the newest entry in changes.py dates everything
+iso = changes.CHANGES[0][0]
+day = changes.human(iso)
+for p in PAGES:
+    check(f"Last updated {day}." in text[p], f"{p}: the footer does not say Last updated {day}.")
+    check(f'"dateModified": "{iso}"' in text[p], f"{p}: the structured data is not dated {iso}.")
+    check(f'article:modified_time" content="{iso}"' in text[p], f"{p}: the share tags are not dated {iso}.")
+check(f"Last updated {day}." in readme, f"README.md does not say Last updated {day}.")
+sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+check(set(re.findall(r"<lastmod>(.*?)</lastmod>", sitemap)) == {iso}, f"sitemap.xml is not dated {iso}. Run python3 src/build.py.")
+feed = ROOT / "feed.xml"
+check(feed.exists() and f"<updated>{iso}T" in feed.read_text(encoding="utf-8"), f"feed.xml is missing or not dated {iso}. Run python3 src/build.py.")
+try:
+    last = subprocess.run(["git", "log", "-1", "--format=%ad", "--date=short", "--", "src", *PAGES], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()
+    if last and last > iso:
+        # a later commit is not proof that readers see something new (a merge can carry an older change), so this is a reminder
+        notes.append(f"The pages or their sources were last committed on {last}, after the newest entry in src/changes.py ({iso}). If that commit changed what readers see, add an entry.")
+except Exception:
+    notes.append("git is not available, so the commit date was not compared with src/changes.py.")
+
+# ---- links: every source in src/ is on a page, and the link check reads every link whole
+built = html.unescape("".join(text.values()))
+for path in sorted((ROOT / "src").rglob("*")):
+    if path.suffix not in (".py", ".js"):
+        continue
+    for u in check_links.URL.findall(path.read_text(encoding="utf-8")):
+        u = check_links.clean(u)
+        if u.startswith(OWN) or "w3.org" in u or "schema.org" in u or "{" in u:
+            continue
+        if u not in built:
+            unused.append(u)
+if unused:
+    notes.append(f"{len(unused)} source link{'s' if len(unused) != 1 else ''} in src/ {'are' if len(unused) != 1 else 'is'} not used on any page, so the link check does not test {'them' if len(unused) != 1 else 'it'}: " + ", ".join(sorted(set(unused))))
+seen = set(check_links.links([ROOT / p for p in PAGES]))
+for key, u in regs.U.items():
+    check(u in seen, f"The link check does not read the regulation link '{key}' whole: {u}")
+
+# ---- facts: each has its sources on the full architecture; overdue reviews are reminders
+for key, f in facts.FACTS.items():
+    for _, u in f["src"]:
+        check(html.escape(u, quote=True) in text["index.html"], f"The source of fact '{key}' is not on the full architecture: {u}")
+for key, f in facts.due():
+    notes.append(f"Fact '{key}' was due for review on {f['review']}: {f['claim']}")
+
+# ---- ids are unique and links inside a page land on something
+for p in PAGES:
+    static = re.sub(r"<script\b.*?</script>", "", text[p], flags=re.S)
+    static = re.sub(r"<style\b.*?</style>", "", static, flags=re.S)
+    ids = re.findall(r'\sid="([^"]+)"', static)
+    for i in sorted({i for i in ids if ids.count(i) > 1}):
+        check(False, f"{p}: the id {i} is used more than once.")
+    for a in sorted(set(re.findall(r'href="#([^"]+)"', static))):
+        check(a in ids, f"{p}: a link points to #{a}, which is not on the page.")
+
+for n in notes:
+    print("note:", n)
+if failures:
+    print(f"{len(failures)} problem{'s' if len(failures) != 1 else ''}:")
+    for f in failures:
+        print(" -", f)
+    sys.exit(1)
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts and anchors agree. Last updated {day}.")

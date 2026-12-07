@@ -51,7 +51,7 @@ function drawioXML(){const R=routes(doc.nodes,doc.edges),M={};doc.nodes.forEach(
   return `<mxfile host="Data and AI architecture designer" type="device"><diagram id="dz-${today()}" name="${xesc(doc.title||'Architecture')}"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" math="0" shadow="0"><root>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`}
 
 /* ---------- decision record ---------- */
-function where(n){if(!n.cid||!D.dep[n.cid])return '';if(D.dep[n.cid]==='cloud')return n.alt?'self-managed route in place of a cloud-only service':'cloud only';return 'SaaS or self-managed'}
+function where(n){if(!n.cid||!D.dep[n.cid])return '';if(D.dep[n.cid]==='cloud')return n.alt?'self-managed route in place of a cloud-only service':'cloud only';if(D.dep[n.cid]==='self')return 'self-managed software';return 'SaaS or self-managed'}
 function record(){const L=[],parts=doc.nodes.filter(n=>!plainShape(n)),F=review(),link=lastShare;
   L.push('# '+(doc.title||'Data and AI architecture design'),'',`Decision record, ${today()}.`+(doc.run&&doc.run!=='any'?` Where it runs: ${RUNTXT[doc.run]}.`:''),'',
     `Made with the data and AI architecture designer. Not an official IBM publication. Deployment facts checked ${D.checked||''}.`.replace(' checked .','.'),'');

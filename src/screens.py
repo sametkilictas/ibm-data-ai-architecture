@@ -83,10 +83,6 @@ GENERIC = {
    hd("agent:assistant-01", tag("Masking applied", "y")) + qry("SELECT status, last_update FROM gold.case_status …") +
    tbl(["status", "last_update"], [["in review", "2026-11-30 07:10"]]) +
    ft("The agent's own identity, so its access is logged and limited like a person's.")),
- "e_gov_orch": SCR("Agent monitoring: assistant-01",
-   hd("assistant-01", tag("Model risk-model v4.2"), tag("Within tolerance", "g")) +
-   tbl(["Time", "Event", "Risk", "Control"], [["07:44", "tool_call score", "R-114 unfair outcome", "C-31 human review"], ["07:41", "tool_call search", "none", "none"]], hl=0, dim=(1,)) +
-   ft("Each call is tied to a risk and a control in the governance console.")),
 }
 
 # ---------- connections that change with the industry ----------
@@ -163,8 +159,13 @@ def industry(ind, g):
        kv([("Use case", m["use"]), ("Source", "OpenShift AI model registry")]) +
        "".join(bar(k.replace("_", " "), x) for k, x in m["metrics"].items())),
      "e_models_orch": SCR(f"Model endpoint: {m['name']}-{m['ver']}",
-       bub(g["chat"][0], "u") + bub(answer_with_sources(g["chat"][1]), "a") +
-       ft("Served by vLLM on OpenShift AI. 212 tokens, 0.9 s.")),
+       (bub(g["chat"][0], "u") + bub(answer_with_sources(g["chat"][1]), "a") + ft("Served by vLLM on OpenShift AI. 212 tokens, 0.9 s.")) if m["kind"] == "llm" else
+       (hd(f"{m['name']} v{m['ver']}", tag("Prediction", "g")) + tbl(["Input", "Value"], [[k, x] for k, x in m["feats"]]) +
+        kv([(m["out"][0].replace("_", " "), m["out"][1])]) + ft("Served by a KServe runtime on OpenShift AI. 14 ms."))),
+     "e_gov_orch": SCR("Agent monitoring: assistant-01",
+       hd("assistant-01", tag(f"Model {m['name']} v{m['ver']}"), tag("Within tolerance", "g")) +
+       tbl(["Time", "Event", "Risk", "Control"], [["07:44", f"tool_call {m['tool']}", m["rk"], "C-31 human review"], ["07:41", "tool_call search", "none", "none"]], hl=0, dim=(1,)) +
+       ft("Each call is tied to a risk and a control in the governance console.")),
      "e_orch_people": SCR("Assistant chat",
        bub(g["chat"][0], "u") + bub(answer_with_sources(g["chat"][1]), "a")),
     }

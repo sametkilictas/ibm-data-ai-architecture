@@ -2,7 +2,7 @@
 
 **An interactive reference architecture, a whiteboarding guide and an architecture designer for IBM data and AI.**
 
-> Not an official IBM publication. Last updated 2 December 2026.
+> Not an official IBM publication. Last updated 7 December 2026.
 
 Three interactive pages about one data and AI architecture. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
 
@@ -24,14 +24,17 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 
 `index.html` shows the whole architecture at once.
 
-- **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects.
-- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour.
+- **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects. Each industry reading shows the regulations that apply to it; where a general law does not apply to a sector, a note under the cards says why and links the law.
+- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A step that states a dated or versioned fact links its source on the card.
 - **Full screen:** the **Full screen** button sits next to the zoom buttons and works while you explore or during a tour. The tours, tour bar, tour card and zoom stay available. **Exit full screen** or Escape returns to the page.
 - **Showing:** the one-line summary above the diagram folds the industry reading, depth, lines and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - **Depth:** **Executive** hides sample payloads and the payload list in each tour step. **Architect** shows everything.
 - **Lines:** **Summary** draws one line per flow between layers, the lines the tours and payload samples use. **Detailed** draws every connection the designer knows between two parts on this page, coloured by freshness (seconds, minutes, hours, serving, metadata, policy, query in place, same copy) with a label on each. The diagram opens up so each line has room: rows and columns keep their order, no line crosses a part or a layer title, and no two lines run on top of each other. Hover or tap a line for what happens along it; hover a part to light its lines. Tours work in both views.
 - **Print A3 poster:** prints the diagram on one A3 landscape page, in the current reading and deployment view, with the legend and the disclaimer. Use "Save as PDF" in the print dialog to keep a file.
 - **Use cases:** a section further down lists every tour for the current reading, each with **Take the tour**.
+- **Decisions:** the choices the architecture makes, each with the source it rests on and the date that source was checked.
+- **Facts and sources:** one table of every dated or versioned claim on the pages: its status (generally available, preview, vendor documentation or dated event), the day it was checked, the day to check it again and its source. Below it, every source the page cites in one list.
+- **What changed:** corrections and additions by date, newest first. The same list is published as an Atom feed, `feed.xml`.
 
 ![Detailed lines, with every line of Iceberg tables lit](docs/architecture-detailed.png)
 
@@ -55,7 +58,7 @@ The board uses the same containers as the full architecture, with Red Hat OpenSh
 - **Showing:** the one-line summary folds the industry, depth and deployment choices away, as on the full architecture.
 - **Depth:** **Executive** gives each decision as why it matters, the options by name, the decision, what follows, an industry example and a question for the room, with a button to open the full comparison. **Architect** adds products, sources and every option in detail.
 - **Present full screen:** shows only the board and the guide. A presenter bar stays at the bottom with **Back**, the current step, the colour key, zoom, the whole-board view and **Next**. Escape leaves full screen.
-- **More on the page:** an integration pattern catalogue; **Common blends**, six combinations of patterns that one source or one consumer often needs (snapshot then changes, capture once and fan out, stream and keep history, copy what is used and query the rest in place, entity plus facts, documents with passages and tables), with the rules that keep them safe; a repository chooser; and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3.
+- **More on the page:** an integration pattern catalogue; **Common blends**, six combinations of patterns that one source or one consumer often needs (snapshot then changes, capture once and fan out, stream and keep history, copy what is used and query the rest in place, entity plus facts, documents with passages and tables), with the rules that keep them safe; a repository chooser; and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3. A **Sources** section at the end lists every page the board and its decision guides cite.
 
 Each step links into the matching tour on the full architecture.
 
@@ -73,15 +76,15 @@ Each step links into the matching tour on the full architecture.
 - **Guidance for each part:** select a part and the **Guide** tab shows what it is, why it matters, its official page, what it depends on, where it can run, the parts it usually connects to (**Connect**, **Add and connect**, or **Connect all**), and its layer if that is missing.
 - **Decision points:** each part lists the whiteboarding decisions it belongs to, with the question for the room, the options that bring it in and the mistake to avoid. Mark each option **Now** or **Later**; decisions apply to the whole design. A part itself can be **in this design** or **planned for later**, which draws it dashed. Your own shapes get their own decision points: owner, where it runs and how fresh its data must be, or you can link a shape to a catalogue part to get its guidance.
 - **Connections:** pull one of the blue dots on a selected part to another part, or use **Connect** and click two parts. Every new connection is checked:
-  - **Not possible:** for example, anything other than Kafka topics into Tableflow, Flink or the Real-Time Context Engine, a part to its own layer, or a note. The designer explains why and offers a route that works.
+  - **Not possible:** for example, a database or a file wired straight into Tableflow, Flink or the Real-Time Context Engine, which take their data from Kafka topics; a part connected to its own layer; or a note. The designer explains why and offers a route that works.
   - **Not recommended:** for example, dashboards or agents reading a source system directly, agents reaching a database instead of a tool, partners reaching tables instead of data products, BI on raw topics. The designer explains why and offers routes through the reference (Core databases, Replication, Iceberg tables, Presto, Agents). **Connect anyway** asks for a reason, which goes into the decision record and the review.
   - **Worth a second look:** for example, apps doing single-record lookups on the analytical engine, infrastructure drawn as a data flow (offered as "runs on" instead), or a cloud-only part in a self-managed design (offered the self-managed route).
   - Drawn the wrong way round, a reference connection is turned to the direction the data flows. A connection that is not in the reference shows the route the reference takes, with **Use that route instead**.
 - **Lines around parts:** each line is drawn around the parts, never through them, keeps clear of layer titles and borders, never runs on top of another line and crosses other lines as little as possible, so you can follow it end to end. Lines that share a stretch run side by side at an even 18 pixel lane, ordered so they do not cross where they split, and Arrange widens any gap that is too narrow for the lines that pass through it. When many lines meet one side of a part, they spread along it, and a crowded side passes some lines to the next side. Labels sit on small tags on a clear stretch of their own line, away from parts, layer titles and other labels. Where no clear path exists, for example when parts are packed tightly by hand, the line is drawn over the part with a halo, so it never looks connected there, and the review names it with an **Arrange** button.
 - **Move lines yourself:** select a line and drag the small squares on it to move that part of the line sideways. **Draw it automatically again** in the Guide hands it back to the designer. Lines you placed travel with their parts when you move both ends together, and the draw.io file keeps every line where it is.
 - **Arrows that explain themselves:** each reference connection arrives with a short label on the arrow (CDC, applies changes, governed SQL, embeddings) and a sentence on what happens from source to target. For your own connections, the designer suggests a sentence from the freshness class. Change the label, the sentence, the freshness, the arrows and the notes in the **Guide**; **Use the suggested text** brings the suggestion back. **Labels on arrows** under the canvas hides or shows the labels.
-- **Design review:** the **Review** tab checks the design as you build and counts what to fix: parts missing what they need, models without an AI inventory, data reaching people without protection rules, cloud-only parts in a self-managed design, connections made against guidance and their reasons, parts sitting in another product's layer, two writers into one store, no lineage, no secrets manager, parts not connected and open decision points. Most findings have a button that adds the missing part.
-- **Where it runs:** the same choice as on the other pages. In a self-managed or in-country design, cloud-only parts are marked, and **Use the self-managed route** swaps them for their route.
+- **Design review:** the **Review** tab checks the design as you build and counts what to fix: parts missing what they need, models without an AI inventory, data reaching people without protection rules, cloud-only parts in a self-managed design, self-managed software in a managed cloud design, connections made against guidance and their reasons, parts sitting in another product's layer, two writers into one store, no lineage, no secrets manager, parts not connected and open decision points. Most findings have a button that adds the missing part.
+- **Where it runs:** the same choice as on the other pages. In a self-managed or in-country design, cloud-only parts are marked, and **Use the self-managed route** swaps them for their route. In a managed cloud design, a part that is not offered as a service is marked "self-managed".
 - **Start from:** a blank page, your whiteboard session, one of the four paths (start small, start big, modernize, sovereign and regulated), the platform first, or the full reference architecture. A path also brings the parts its parts need, and says which it added. Starting again keeps the previous design one **Undo** away.
 - **Edit:** move, resize, duplicate, delete, undo and redo; Shift-click or Shift-drag to select several; align and spread them out in the **Style** tab, where you also change names, shapes, colours, sizes and which layer a part sits in. Drag the background to pan; use Ctrl and the wheel, a pinch, or the zoom buttons to zoom.
 - **Save and export:** a draw.io file (`.drawio`) to keep editing in diagrams.net, draw.io desktop, Confluence or VS Code, with layers as containers, connection colours, notes and decision data kept; a draw.io picture (`.drawio.svg`) that is an image and an editable drawing at once; a PNG or SVG picture with a legend; a design file (`.json`); a decision record in Markdown with decisions, parts, connections, review findings and sources; or **Print or save as PDF**. **Open file** reads the design file, `.drawio` files (compressed or not) and `.drawio.svg` files back in.
@@ -96,20 +99,22 @@ The **Where it runs** choice in the Showing panel changes the diagram on the ful
 | Choice | What changes |
 | --- | --- |
 | Any | Nothing on the diagram. Each part's details still say where it can run. |
-| Managed cloud | Cloud-only parts are outlined in blue and marked "cloud only". Every other product carries a "SaaS" tag. |
+| Managed cloud | Cloud-only parts are outlined in blue and marked "cloud only". A part that is not offered as a service is marked "self-managed" in green. Every other product carries a "SaaS" tag. |
 | Self-managed | Cloud-only parts are replaced by their self-managed route: an amber, dashed box marked "self-managed route", with its connections drawn in amber and relabelled (for example, "zero copy" becomes "writes Iceberg"). Every other product carries a "self-managed" tag. |
 | In-country | As self-managed, with a reminder to check each provider's regions before relying on a cloud service for in-country data. |
 
-When a part is swapped, everything about it follows: the hover and click details, the connection details, the part names in tours, and the decision guides describe the self-managed route, not the cloud service. A key under the diagram explains the marks, and the parts that change flash briefly when you switch.
+When a part is swapped, everything about it follows: the hover and click details, the connection details, the part names in tours, and the decision guides describe the self-managed route, not the cloud service. Tour steps that depend on a cloud-only service are reworded for the route, and a connection that ends somewhere else is redrawn: the Iceberg sink writes into Iceberg tables, where Tableflow's tables are read in place through External catalogs. A key under the diagram explains the marks, and the parts that change flash briefly when you switch.
 
-Two parts are cloud only today, and each has a self-managed route:
+IBM Confluent runs fully managed as Confluent Cloud or on premises as Confluent Platform, but not every component is available on premises. Two parts are cloud only today, and each has a self-managed route:
 
 | Cloud only | Self-managed route |
 | --- | --- |
-| Confluent Tableflow, not available for Confluent Platform, and not offered in every region (the AWS UAE region, me-central-1, is one without it) | The Apache Iceberg Sink Connector on Kafka Connect, writing into watsonx.data through its Iceberg REST catalog. You take on the schema evolution, type mapping, CDC handling and table maintenance that Tableflow automates. |
+| Confluent Tableflow, not available for Confluent Platform, and not offered in every cloud region. Its details name the regions near the UAE and Saudi Arabia that offered it on the date checked | The Apache Iceberg Sink Connector on Kafka Connect, writing Iceberg tables into watsonx.data through its Iceberg REST catalog. That is a copy you maintain: you take on the schema evolution, type mapping, CDC handling and table maintenance that Tableflow automates. |
 | Confluent Real-Time Context Engine, fully managed in Confluent Cloud | A design option, not a product: Flink on Confluent Platform keeping live state in OpenSearch or Cassandra in watsonx.data, reached by agents through MCP tools in watsonx Orchestrate. |
 
-Every other product with deployment details on the pages runs both as SaaS and self-managed. Some features differ by edition: the managed MCP servers come with the SaaS editions of watsonx.data and watsonx.data intelligence, and the Tableflow and Netezza Nexus integrations in watsonx.data are documented for watsonx.data as a Service. Each deployment fact links to its vendor source and shows the date it was checked.
+One part is self-managed only: IBM Data Gate for Confluent, a Kafka Connect source connector for Confluent Platform. IBM's documentation for version 1.1 says Confluent Cloud deployments are not currently supported, so its topics reach a Confluent Cloud service such as Tableflow through Cluster Linking.
+
+Every other product with deployment details on the pages runs both as SaaS and self-managed. Some features differ by edition, and the part's details say so: the managed MCP servers come with the SaaS editions of watsonx.data and watsonx.data intelligence; reading Tableflow tables in place is documented for the watsonx.data software from version 2.3 and for watsonx.data as a Service; the built-in Confluent data source and the Netezza Nexus integration are documented for watsonx.data as a Service. Each deployment fact links to its vendor source and shows the date it was checked.
 
 ![Dark theme with the self-managed view](docs/dark-self-managed.png)
 
@@ -142,15 +147,17 @@ Examples:
 
 Sources sit next to the claims they support. Product details link to IBM, Red Hat, Confluent and HashiCorp pages. Regulation cards link only to official government and regulator pages for the UAE and Saudi Arabia.
 
+Claims that carry a date, a version or a release status live in one place, `src/facts.py`: the claim, its status, its source, the day it was checked and the day to check it again (90 days later by default, 30 for cloud regions). The pages read their dates and statuses from there, so a date is typed once. The full architecture prints the registry in its **Facts and sources** section.
+
 The regulation cards are summaries to guide architecture decisions, not legal advice. Screens and payloads on connections are illustrative, drawn for this page, and not captured from a product.
 
-A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in all three pages. When a link is broken, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
+A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in all three pages, and lists the claims in `src/facts.py` whose review day has passed. When a link is broken or a claim is due, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
 
 ```
 python3 scripts/check_links.py index.html whiteboarding.html designer.html
 ```
 
-When you re-check a claim, update the dates: `CHECKED` in `src/deploy.py` for deployment facts, and `UPDATED` in `src/theme.py` for the page footer and this README.
+When you re-check the claims, set `CHECK` in `src/facts.py` to that day; it dates the deployment facts as well. A claim checked on another day takes its own `checked` date. When anything on the pages changes, add an entry to `src/changes.py`: its newest date becomes the "Last updated" date in every footer, in the sitemap, in the feed and in the pages' structured data. Then change the date at the top of this README to match.
 
 ## Sharing
 
@@ -167,13 +174,13 @@ Each page carries the tags search engines use to understand and show it:
 - One h1 per page that names the topic.
 - A favicon and an Apple touch icon.
 
-`sitemap.xml` lists all three pages with their last-modified date. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
+`sitemap.xml` lists all three pages with their last-modified date, and `feed.xml` is an Atom feed of the change log that every page links to. The build writes both. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
 
-To get the pages indexed sooner, add `https://sametkilictas.github.io/ibm-data-ai-architecture/` as a URL-prefix property in Google Search Console and in Bing Webmaster Tools, then submit `sitemap.xml` in each. When you change `UPDATED_ISO` in `src/theme.py`, regenerate the sitemap with `python3 -c "import sys; sys.path.insert(0, 'src'); import theme; open('sitemap.xml', 'w').write(theme.sitemap())"`.
+To get the pages indexed sooner, add `https://sametkilictas.github.io/ibm-data-ai-architecture/` as a URL-prefix property in Google Search Console and in Bing Webmaster Tools, then submit `sitemap.xml` in each.
 
 ## Rebuild
 
-Each page is one self-contained HTML file, generated with Python 3 and no extra packages. Run all three from the repository root:
+Each page is a single HTML file with its styles, scripts and data inside, generated with Python 3 and no extra packages. Only the IBM Plex fonts load from Google Fonts; without them the pages use the system's sans-serif font. Run all three from the repository root:
 
 ```
 python3 src/build.py
@@ -181,19 +188,38 @@ python3 src/whiteboarding/wb2_build.py index.html whiteboarding.html
 python3 src/designer/build.py index.html whiteboarding.html designer.html
 ```
 
-The first command writes `index.html`. Its detailed lines are routed with the designer's line drawing and kept in `src/designer/detail_lines.json`, together with a fingerprint of the parts, the connections and the routing code. When any of those change, the build routes the lines again, which needs Node.js; otherwise Python alone is enough. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
+The first command writes `index.html`, `sitemap.xml` and `feed.xml`. Its detailed lines are routed with the designer's line drawing and kept in `src/designer/detail_lines.json`, together with a fingerprint of the parts, the connections and the routing code. When any of those change, the build routes the lines again, which needs Node.js; otherwise Python alone is enough. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
+
+The build stops with a message when the content contradicts itself: a tour or regulation card names a part that does not exist, a product has no row in **Who does what**, the designer would refuse a connection that one of its own parts needs, or the blank board leaves a question out of the box where its pin sits. After building, check that the pages, this README, the sitemap and the feed agree:
+
+```
+python3 scripts/check_site.py
+```
+
+It compares the counts the pages state with the content, the dates in every place they appear, each source link with the pages and with the link check, and the anchors inside each page. It also prints reminders that do not fail the check: claims due for review, source links that no page uses, and a commit to the pages that is newer than the change log.
+
+To try the pages the way a reader does, walk them in a headless browser. This needs Node.js and Playwright, which the build does not:
+
+```
+npm install --no-save playwright
+node scripts/walk_pages.js
+```
+
+It follows every tour of every industry reading to its summary, in the default and the self-managed view, opens every decision guide on the whiteboard, loads the full reference into the designer and reads its review. It stops with a list when a page reports a script error, a tour does not reach its summary or the reference has something to fix. `CHROME_PATH` points it at a browser that is already installed.
 
 | File | Holds |
 | --- | --- |
 | `src/model.py` | Parts, connections, descriptions, cross-industry tours and product sources |
-| `src/deploy.py` | Where each product can run, the self-managed routes for cloud-only parts, their sources and the date they were checked |
+| `src/deploy.py` | Where each product can run (both ways, cloud only or self-managed only), the self-managed routes for cloud-only parts and their sources |
+| `src/facts.py` | Dated and versioned claims: status, source, the day each was checked and the day to check it again |
+| `src/changes.py` | The change log. Its newest date is the "Last updated" date everywhere |
 | `src/industries.py` | Industry labels, roles and tours |
 | `src/regs.py` | Regulation cards and their official sources |
 | `src/samples.py` | Sample payloads per connection and industry |
 | `src/screens.py` | Illustrative screens per connection |
 | `src/tour3.js` | Full architecture behaviour: hover, pan and zoom, tours, full screen, pickers, depth, summary or detailed lines, session setup and the A3 poster |
-| `src/theme.py` | Shared top bar and disclaimer, light and dark themes, the selector highlight, the Where it runs choice, share-card tags and footer |
-| `src/build.py` | Assembles `index.html` |
+| `src/theme.py` | Shared top bar and disclaimer, light and dark themes, the selector highlight, the Where it runs choice, share-card tags, footer, sitemap and feed |
+| `src/build.py` | Assembles `index.html`, and writes `sitemap.xml` and `feed.xml` |
 | `src/whiteboarding/wb_content.py` | Whiteboarding step text, industry walks, paths, patterns, repositories and sources |
 | `src/whiteboarding/wb2_model.py` | The whiteboard board: the architecture's containers plus OpenShift AI and the OpenShift infrastructure layer |
 | `src/whiteboarding/wb2_content.py` | What each step draws, its decision pin, pointers and decision guide |
@@ -205,8 +231,10 @@ The first command writes `index.html`. Its detailed lines are routed with the de
 | `src/designer/dz_detail.js` | Lays out and routes the detailed lines for the full architecture when the page is built: widens the gaps inside and between layers, opens room where lines are squeezed, routes every line and keeps labels clear of parts. Output: `detail_lines.json` |
 | `src/designer/dz_core.js`, `designer.css` | Designer canvas and look: drawing, pan and zoom, selection, the Guide, Style and Review tabs, connection checks and suggested routes, dependency tips, the start question, the design review rules and the templates |
 | `src/designer/dz_io.js` | Designer files: draw.io and `.drawio.svg` export and import, PNG and SVG pictures, the decision record, print, share links and saving in the browser |
-| `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly source link check |
+| `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly check of source links and of claims due for review |
+| `scripts/check_site.py` | Checks after a build that counts, dates, links and anchors agree across the pages, this README, the sitemap and the feed |
+| `scripts/walk_pages.js` | Walks every tour, decision guide and the designer's full reference in a headless browser |
 | `docs/` | README screenshots and the repository social preview image |
-| `favicon.svg`, `apple-touch-icon.png`, `sitemap.xml` | Icons and the sitemap for search engines |
+| `favicon.svg`, `apple-touch-icon.png`, `sitemap.xml`, `feed.xml` | Icons, the sitemap for search engines and the change feed |
 
 Not an official IBM publication.

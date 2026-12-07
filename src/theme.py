@@ -1,8 +1,11 @@
 """Shared header, light and dark themes, and the selector hint for both pages."""
 import re
 from deploy import payload_js, CHECKED
+from changes import CHANGES, human
 
-UPDATED = "2 December 2026"
+# The newest entry in changes.py dates every page, the README, the sitemap and the structured data.
+UPDATED_ISO = CHANGES[0][0]
+UPDATED = human(UPDATED_ISO)
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
 
@@ -125,6 +128,7 @@ html[data-theme=dark] .dtag.sw{fill:#f1c21b}
 .runinfo .runsrc{font-size:12.5px;color:var(--ink2)}.runinfo a{color:var(--link)}
 .runb{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 .runnote{border-left:3px solid #b28600;padding:6px 10px;background:var(--sy);font-size:14px;margin:10px 0}
+.run-self{display:none}.run-swap .run-self{display:inline}.run-swap .run-any{display:none}
 .foot-upd{font-size:13px;color:var(--ink2)}
 h1 .eyebrow{display:block;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--bt);margin-bottom:12px;line-height:1.3}
 g.swapped>rect:first-of-type,g.swapped>.bx{fill:var(--sy)!important}
@@ -185,17 +189,18 @@ function grp(id){return document.querySelector('svg g[data-id="'+id+'"],svg g[da
 function swapOn(){return mode==='self'||mode==='country'}
 function links(keys){var seen={};return keys.filter(function(k){if(seen[k]||!DEP.src[k])return false;seen[k]=1;return true}).map(function(k){var x=DEP.src[k];return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(' · ')}
 function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+function lead(p){return p.lead||(p.runs==='self'?'Self-managed software.':'Runs as SaaS or self-managed.'+(p.ed?' Features differ by edition.':''))}
 function info(id,sw){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k],on=sw===undefined?swapOn():!!sw;
-  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&on?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):'Runs as SaaS or self-managed.')+'</b> '+esc(p.runs==='cloud'&&p.alt&&on?cap(p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, ')):p.text)+'</p>';
+  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&on?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):esc(lead(p)))+'</b> '+esc(p.runs==='cloud'&&p.alt&&on?cap(p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, ')):p.text)+'</p>';
   if(p.alt&&!on)h+='<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(cap(p.alt.text.replace(/^Self-managed route:\s*/,'')))+'</p>';
   return h+'<p class="runsrc">'+links(p.src.concat(p.alt?p.alt.src:[]))+' · checked '+esc(DEP.checked)+'</p></div>'}
-function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):'Runs as SaaS or self-managed')+'</p>'}
+function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):esc(lead(p).replace(/\.$/,'')))+'</p>'}
 function note(ids){if(!swapOn()||!ids)return '';var out=[];ids.forEach(function(id){var k=DEP.node[id],p=k&&DEP.p[k];if(p&&p.alt&&out.indexOf(p)<0)out.push(p)});
   return out.map(function(p){return '<p class="runnote"><b>Self-managed:</b> '+esc(p.name)+' runs only in the cloud, so this shows '+esc(p.alt.name)+' instead.</p>'}).join('')}
 function alt(id){if(!swapOn())return null;var k=DEP.node[id],p=k&&DEP.p[k];if(!p||!p.alt)return null;var a=p.alt,u=DEP.src[a.src[0]];
   var d=a.text.replace(/^Self-managed route:\s*/,'');d=d.charAt(0).toUpperCase()+d.slice(1);
   return {t:'Self-managed route, shown instead of '+p.name,n:a.title,d:d,r:'',u:u?u[1]:null,s:a.s}}
-function edgeAlt(eid){if(!swapOn())return null;for(var k in DEP.p){var p=DEP.p[k];if(p.alt&&p.alt.edges&&p.alt.edges[eid]){var x=p.alt.edges[eid];return {title:x.title,text:x.text,label:x.label,name:p.name}}}return null}
+function edgeAlt(eid){if(!swapOn())return null;for(var k in DEP.p){var p=DEP.p[k];if(p.alt&&p.alt.edges&&p.alt.edges[eid]){var x=p.alt.edges[eid];return {title:x.title,text:x.text,label:x.label,name:p.name,ends:x.ends||null}}}return null}
 function step(id){var x=DEP.step&&DEP.step[id];if(!x)return '';return '<h4>Where it runs</h4><p>'+esc(x[0])+'</p><p class="runsrc">'+links(x[1])+' · checked '+esc(DEP.checked)+'</p>'}
 function tag(g,txt,cls){var old=g.querySelector('.dtagp');if(old)old.parentNode.removeChild(old);if(!txt)return;var b;try{b=g.getBBox()}catch(e){return}
   var NS='http://www.w3.org/2000/svg',w=document.createElementNS(NS,'g');w.setAttribute('class','dtagp '+cls);
@@ -204,16 +209,24 @@ function tag(g,txt,cls){var old=g.querySelector('.dtagp');if(old)old.parentNode.
   var off=(g.hasAttribute('data-k')&&g.classList.contains('ctn'))?44:10,x1=b.x+b.width-off,x0=x1-tw-10;
   r.setAttribute('x',x0);r.setAttribute('y',b.y-7);r.setAttribute('width',tw+10);r.setAttribute('height',14);r.setAttribute('rx',7);
   t.setAttribute('x',x0+5);t.setAttribute('y',b.y+3.4)}
-var STAND={b_bob:1,b_sc:1,b_vault:1,b_guard:1,pe_int:1,m_osai:1,p_cc:1},oedge={},prev=null;
+var STAND={b_bob:1,b_sc:1,b_vault:1,b_guard:1,pe_int:1,m_osai:1,p_cc:1},oedge={},ogeo={},prev=null;
 function egrp(eid){return document.querySelector('svg g[data-e="'+eid+'"],svg g#e-'+eid)}
+/* a swapped connection can end at another part: redraw it along its own points, and put it back when the view changes */
+function geo(g,eid,x,sw){var pl=g.querySelectorAll('polyline'),pa=g.querySelector('path.ln');
+  if(!ogeo[eid])ogeo[eid]=[pl.length?pl[0].getAttribute('points'):'',pa?pa.getAttribute('d'):''];
+  var P=x.pts.map(function(q){return q[0]+','+q[1]});
+  for(var i=0;i<pl.length;i++)pl[i].setAttribute('points',sw?P.join(' '):ogeo[eid][0]);
+  if(pa)pa.setAttribute('d',sw?'M'+P.join(' L'):ogeo[eid][1])}
 function paintEdges(){for(var k in DEP.p){var p=DEP.p[k];if(!p.alt||!p.alt.edges)continue;for(var eid in p.alt.edges){var g=egrp(eid);if(!g)continue;var x=p.alt.edges[eid],sw=swapOn();
     var ti=g.querySelector('title'),lb=g.querySelector('.lb');if(!oedge[eid])oedge[eid]=[ti?ti.textContent:'',lb?lb.textContent:''];
-    if(ti)ti.textContent=sw?x.title:oedge[eid][0];if(lb&&x.label)lb.textContent=sw?x.label:oedge[eid][1];g.classList.toggle('eswap',sw)}}}
+    if(ti)ti.textContent=sw?x.title:oedge[eid][0];if(lb&&x.label)lb.textContent=sw?x.label:oedge[eid][1];if(x.pts)geo(g,eid,x,sw);g.classList.toggle('eswap',sw)}}}
+function selfOnly(){for(var id in DEP.node)if(DEP.p[DEP.node[id]].runs==='self'&&grp(id))return true;return false}
 function paintTags(){Object.keys(DEP.node).forEach(function(id){var p=DEP.p[DEP.node[id]];if(p.runs==='cloud')return;var g=grp(id);if(!g)return;
-    var show=id.indexOf('p_')===0||STAND[id];var txt=!show||mode==='any'?'':mode==='cloud'?'saas':'self-managed';tag(g,txt,mode==='cloud'?'sa':'ok')})}
+    var self=p.runs==='self',saas=mode==='cloud'&&!self,show=id.indexOf('p_')===0||STAND[id]||(self&&mode==='cloud');
+    tag(g,!show||mode==='any'?'':saas?'saas':'self-managed',saas?'sa':'ok')})}
 function key(){var lg=document.querySelector('ul.legend,ul.legend2'),k=document.getElementById('runkey');
   if(mode==='any'){if(k)k.remove();return}if(!lg)return;if(!k){k=document.createElement('div');k.id='runkey';lg.parentNode.insertBefore(k,lg.nextSibling)}
-  k.innerHTML=mode==='cloud'?'<span class="rk"><i class="rk-co"></i>Cloud-only service</span><span class="rk"><i class="rk-sa"></i>Also offered as SaaS</span>'
+  k.innerHTML=mode==='cloud'?'<span class="rk"><i class="rk-co"></i>Cloud-only service</span><span class="rk"><i class="rk-sa"></i>Also offered as SaaS</span>'+(selfOnly()?'<span class="rk"><i class="rk-ok"></i>Not offered as SaaS</span>':'')
     :'<span class="rk"><i class="rk-sw"></i>Self-managed route in place of a cloud-only service</span><span class="rk"><i class="rk-swl"></i>Its data path</span><span class="rk"><i class="rk-ok"></i>Runs self-managed</span>'}
 function flash(){if(prev===null||prev===mode)return;var sel=document.querySelectorAll('svg g.swapped, svg g.cloudonly, svg g.eswap');
   sel.forEach(function(g){g.classList.remove('rflash');void g.getBBox;g.classList.add('rflash')});setTimeout(function(){sel.forEach(function(g){g.classList.remove('rflash')})},1600)}
@@ -227,7 +240,7 @@ function paint(){Object.keys(DEP.node).forEach(function(id){var p=DEP.p[DEP.node
   var vr=document.getElementById('vrun');if(vr)vr.textContent=mode==='any'?'':' · '+MODES.filter(function(m){return m[0]===mode})[0][1]}
 function set(m,push){if(!m)m='any';mode=m;paint();if(push!==false){try{var u=new URL(location.href);if(m==='any')u.searchParams.delete('run');else u.searchParams.set('run',m);history.replaceState(null,'',u.pathname+u.search.replace(/%2C/g,',')+u.hash)}catch(e){}}
   dispatchEvent(new CustomEvent('runchange',{detail:m}))}
-window.RUN={info:info,brief:brief,note:note,step:step,set:set,alt:alt,edgeAlt:edgeAlt,get mode(){return mode},modes:MODES};
+window.RUN={info:info,brief:brief,note:note,step:step,set:set,alt:alt,edgeAlt:edgeAlt,get mode(){return mode},get swap(){return swapOn()},modes:MODES};
 var pick=document.getElementById('pick');
 if(pick){var arch=!!pick.querySelector('.indrow'),row=document.createElement('div');row.id='runrow';row.className=(arch?'indrow':'ctl')+' runrow';
   row.innerHTML='<span class="il" id="runl">Where it runs</span><div class="rbtns" role="group" aria-labelledby="runl">'+MODES.map(function(m){return '<button type="button" class="rbtn" data-run="'+m[0]+'" aria-pressed="false">'+m[1]+'</button>'}).join('')+'</div><p class="rnote"></p>';
@@ -280,7 +293,6 @@ def footer_line():
 SITE = "https://sametkilictas.github.io/ibm-data-ai-architecture/"
 
 
-UPDATED_ISO = "2026-12-02"
 FAVICON = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='9' fill='#0f62fe'/>"
            "<path d='M13 33 L24 14 L35 33 Z' fill='none' stroke='#fff' stroke-width='3' stroke-linejoin='round'/>"
            "<circle cx='13' cy='33' r='5' fill='#fff'/><circle cx='24' cy='14' r='5' fill='#fff'/><circle cx='35' cy='33' r='5' fill='#fff'/></svg>")
@@ -331,6 +343,7 @@ def meta_tags(page, favicon_href="favicon.svg"):
             '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">'
             f'<link rel="icon" href="{favicon_href}" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
             f'<link rel="sitemap" type="application/xml" href="{SITE}sitemap.xml">'
+            f'<link rel="alternate" type="application/atom+xml" title="Changes to the IBM Data and AI Platform Architecture" href="{SITE}feed.xml">'
             '<meta property="og:type" content="article"><meta property="og:site_name" content="IBM Data and AI Platform Architecture"><meta property="og:locale" content="en_US">'
             f'<meta property="og:title" content="{e(P["og"])}"><meta property="og:description" content="{e(P["ogdesc"])}"><meta property="og:url" content="{P["url"]}">'
             f'<meta property="og:image" content="{P["img"]}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">'
@@ -344,3 +357,22 @@ def sitemap():
     urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8"), (SITE + "designer.html", "0.8")]
     body = "".join(f"<url><loc>{u}</loc><lastmod>{UPDATED_ISO}</lastmod><changefreq>monthly</changefreq><priority>{p}</priority></url>" for u, p in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
+
+
+def feed():
+    """Atom feed of changes.py, one entry per day, for readers who want to know when a claim changes."""
+    x = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    entries = "".join(
+        f'<entry><title>Changes on {human(d)}</title><id>{SITE}#changes-{d}</id><link href="{SITE}#changes"/><updated>{d}T00:00:00Z</updated>'
+        f'<content type="html">{x("<ul>" + "".join("<li>" + x(i) + "</li>" for i in items) + "</ul>")}</content></entry>' for d, items in CHANGES)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>IBM Data and AI Platform Architecture: changes</title>'
+            f'<subtitle>Not an official IBM publication.</subtitle><id>{SITE}</id><link href="{SITE}"/><link rel="self" href="{SITE}feed.xml"/>'
+            f'<updated>{UPDATED_ISO}T00:00:00Z</updated><author><name>IBM Data and AI Platform Architecture</name></author>{entries}</feed>\n')
+
+
+def write_site_files(root):
+    """sitemap.xml and feed.xml follow the dates in changes.py, so the build writes them with the pages."""
+    import pathlib
+    root = pathlib.Path(root)
+    (root / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    (root / "feed.xml").write_text(feed(), encoding="utf-8")

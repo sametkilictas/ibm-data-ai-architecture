@@ -1,0 +1,44 @@
+"""What changed on the pages, newest first.
+
+The newest date is the "Last updated" date in every page footer, in the README, in sitemap.xml and in the pages'
+structured data, so add an entry here whenever a claim, a part or a page changes. The build also writes these
+entries to feed.xml.
+"""
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def human(iso):
+    y, m, d = (int(x) for x in iso.split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+CHANGES = [
+    ("2026-12-07", [
+        "Agentic control plane in watsonx Orchestrate: on premises with IBM Software Hub 5.4, as well as on IBM Cloud and AWS.",
+        "IBM Data Gate for Confluent: now shows where it runs. It publishes to Confluent Platform; Cluster Linking mirrors its topics to Confluent Cloud.",
+        "IBM Confluent: its details say that it runs on premises as Confluent Platform, and which components are Confluent Cloud only.",
+        "Tableflow near the UAE: the region note now names where Confluent Cloud offers Tableflow and Flink, and where it does not.",
+        "Zero-copy access to Tableflow tables: documented for the watsonx.data software from version 2.3 as well as for watsonx.data as a Service.",
+        "Self-managed view: the Iceberg sink route now ends at Iceberg tables, and the tour steps describe the route they show.",
+        "IBM Bob: the whiteboard uses the mode names of Bob 2, Plan and Agent.",
+        "IBM Concert Secure Coder: shown as generally available.",
+        "Regulations: added the CBUAE rule on where banks keep their master system of record, and Dubai's Law No. 15 of 2024 on the Dubai Electronic Security Centre. The Personal Data Protection Law card now appears only on the readings it applies to.",
+        "IBM Master Data Management: the pages say which capabilities need watsonx.data intelligence and which work without it.",
+        "Decisions: the first decision now rests on the watsonx.data Presto connection that the integration with watsonx.data intelligence requires.",
+        "Designer: Kafka topics connect to the Real-Time Context Engine, and Schema Registry connects to Tableflow. A managed cloud design marks parts that are not offered as a service.",
+        "Whiteboard: added a Sources section. Red Hat links point to OpenShift 4.21 and OpenShift AI 3.4.",
+        "Sample payloads: the model call in each industry reading matches the kind of model that reading names.",
+        "Every decision and dated tour step now links its source, and the full architecture lists its facts with the date each was checked.",
+    ]),
+    ("2026-12-05", ["Full architecture: added the detailed lines view, with every connection between two parts."]),
+    ("2026-12-04", ["Added the Design your own page."]),
+    ("2026-12-01", [
+        "Added the Architecture whiteboarding page, with the blank board and the session record.",
+        "Added the Where it runs view, the dark theme and the monthly source link check.",
+    ]),
+    ("2026-11-30", ["Published the interactive full architecture."]),
+]
+for _d, _items in CHANGES:
+    assert len(_d) == 10 and _items, _d
+assert [d for d, _ in CHANGES] == sorted((d for d, _ in CHANGES), reverse=True), "newest first"

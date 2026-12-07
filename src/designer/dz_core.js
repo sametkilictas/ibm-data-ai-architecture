@@ -52,7 +52,8 @@ function tspans(ls,x,y,lh){return ls.map((l,i)=>`<tspan x="${x}" y="${(y+i*lh).t
 /* ---------- drawing ---------- */
 function pal(dark){return dark?{ink:'#f4f4f4',ink2:'#c6c6c6',bg:'#161616',st:c=>(COLS[c]||COLS.gray)[2],fi:c=>(COLS[c]||COLS.gray)[3],ek:k=>(EK[k]||EK.plain)[2],go:.55}
   :{ink:'#161616',ink2:'#525252',bg:'#ffffff',st:c=>(COLS[c]||COLS.gray)[0],fi:c=>(COLS[c]||COLS.gray)[1],ek:k=>(EK[k]||EK.plain)[1],go:.45}}
-function pills(n){const a=[];if(n.st==='later')a.push(['later','gray']);if(n.cid&&D.dep[n.cid]==='cloud'){if(n.alt)a.push(['self-managed route','green']);else if(doc.run!=='any')a.push(['cloud only','yellow'])}return a}
+function pills(n){const a=[];if(n.st==='later')a.push(['later','gray']);if(n.cid&&D.dep[n.cid]==='cloud'){if(n.alt)a.push(['self-managed route','green']);else if(doc.run!=='any')a.push(['cloud only','yellow'])}
+  else if(n.cid&&D.dep[n.cid]==='self'&&doc.run==='cloud')a.push(['self-managed','green']);return a}
 function pillSVG(n,P){let x1=n.x+n.w-(isGroup(n)?12:8),out='';pills(n).forEach(p=>{const w=p[0].length*5.6+12,x0=x1-w;
   out+=`<g class="dz-tag"><rect x="${x0}" y="${n.y-8}" width="${w}" height="15" rx="7.5" fill="${P.fi(p[1])}" stroke="${P.st(p[1])}"/><text x="${x0+6}" y="${n.y+3}" font-size="8.5" font-weight="600" fill="${P.st(p[1])}" letter-spacing=".02em">${esc(p[0].toUpperCase())}</text></g>`;x1=x0-4});return out}
 function nodeSVG(n,P,live){const st=P.st(n.col),fi=P.fi(n.col),x=n.x,y=n.y,w=n.w,h=n.h,cx=x+w/2,dash=n.st==='later'?' stroke-dasharray="6 4"':'';
@@ -394,6 +395,7 @@ function review(){const ids=new Set(doc.nodes.filter(n=>n.cid).map(n=>n.cid)),ha
   if(has(...SRCS)&&has(...USERS)&&!has('di_dpr'))W('warn','Data reaches people without protection rules','Mask and restrict sensitive fields where data is queried, so every engine, tool and agent applies the same rules.',['di_dpr'],nodesOf(...USERS));
   if(doc.run==='self'||doc.run==='country')doc.nodes.filter(n=>n.cid&&D.dep[n.cid]==='cloud'&&!n.alt).forEach(n=>{const A=D.alt[n.cid];
     F.push({l:'warn',t:n.t+' runs only in Confluent Cloud',d:A?`This design is ${RUNTXT[doc.run].toLowerCase()}. Use the self-managed route, ${A.name}, or record why a managed service is acceptable.`:'Record why a managed service is acceptable.',fix:[],ids:[n.id],swap:A?n.id:''})});
+  if(doc.run==='cloud')doc.nodes.filter(n=>n.cid&&D.dep[n.cid]==='self').forEach(n=>W('info',n.t+' is self-managed software','This design is managed cloud, and '+n.t+' is not offered as a service. Plan who runs it and how it reaches the managed services.',[],[n.id]));
   doc.nodes.filter(n=>(n.shape==='cyl'||STORES.includes(n.cid))&&n.cid!=='cf_kafka').forEach(s=>{const w=new Set(doc.edges.filter(e=>e.b===s.id&&['s','m','h','plain'].includes(e.k)).map(e=>e.a));
     if(w.size>1)W('info','Two or more writers into '+s.t,'Agree which writer owns each table, or give each its own zone, so loads do not overwrite each other.',[],[s.id,...w])});
   if(has(...MOVERS)&&!has('di_lin'))W('info','No lineage','Data moves between systems. Add the lineage graph so people can trace where a number came from.',['di_lin'],nodesOf(...MOVERS));
