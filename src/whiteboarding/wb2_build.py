@@ -3,7 +3,7 @@ _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
 sys.path.insert(0, str(_here.parent))
 import wb2_model as M
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, footer_line, meta_tags, page_title
 import wb2_content as C
 A = M.A
 
@@ -139,19 +139,7 @@ pat_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="What it does">{e
 blend_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="What it does">{e(w)}</td><td data-l="Use it when">{e(c)}</td><td data-l="Watch for">{e(r)}</td><td data-l="IBM products">{pchips(p)}</td></tr>' for n, w, c, r, p in C.BLENDS)
 blend_rules = "".join(f'<li>{e(x)}</li>' for x in C.BLEND_RULES)
 repo_rows = "".join(f'<tr><th scope="row">{e(n)}</th><td data-l="Use it for">{e(u)}</td><td data-l="Not for">{e(a)}</td><td data-l="IBM option">{pchips(p)}</td></tr>' for n, u, a, p in C.REPOS)
-used = []
-for s in STEPS: used += s["src"]
-for j in C.JOURNEYS: used += j["src"]
-for row in C.PATTERNS: used += [k for _, k in row[4]]
-for row in C.REPOS: used += [k for _, k in row[3]]
-for row in C.BLENDS: used += [k for _, k in row[4]]
-urls = [SRC[k] for k in dict.fromkeys(used)]
-seen = {u for _, u in urls}
-for v in info.values():
-    if v[3] and v[3] not in seen:
-        t = next((A_t for A_t, A_u in A.SOURCES if A_u == v[3]), None) or next((t for t, u in SRC.values() if u == v[3]), None)
-        if t: urls.append((t, v[3])); seen.add(v[3])
-src_html = "".join(f'<li><a href="{e(u)}">{e(t)}</a></li>' for t, u in urls)
+# The sources the board cites are listed on the facts page: see used_sources() in wb2_content.py.
 ind_btns = "".join(f'<button class="ib" type="button" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">{e(I["name"])}</button>' for i, I in enumerate(C.INDUSTRIES))
 LEG = [("#d02670", "solid", "Seconds"), ("#198038", "solid", "Minutes"), ("#0f62fe", "solid", "Hours"), ("#6f6f6f", "solid", "Serving"), ("#8a3ffc", "dashed", "Metadata and context"), ("#007d79", "solid;border-top-width:4px", "Policy"), ("#6f6f6f", "dashed", "Query in place"), ("#393939", "dotted", "Same copy, no move")]
 legend = "".join(f'<li><i style="border-color:{c};border-top-style:{s}"></i>{t}</li>' for c, s, t in LEG)
@@ -218,8 +206,7 @@ CSS_ALL = theme_vars() + themify(CSS + HEADER_CSS)
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{page_title("wb")}</title>{meta_tags("wb")}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+{FONT_HEAD}
 <style>{CSS_ALL}</style>{HEAD_JS}</head><body>
 {HEADER}
 <main>
@@ -227,7 +214,7 @@ page = f"""<!DOCTYPE html>
 <h1><span class="eyebrow">Architecture whiteboarding guide for data and AI</span>Draw the architecture backwards, from the decision to the data</h1>
 <p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then one record walks forward to prove the design holds.</p>
 <ol class="parts"><li><b>1. Work back</b>From consumers to sources in eight decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
-</div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="#sources">Sources</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
+</div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
 <div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
 <div class="acts"><button class="btn" type="button" id="startchk">Where to start?</button><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="record">Session record</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
@@ -268,9 +255,6 @@ page = f"""<!DOCTYPE html>
 <li>Add trust: data intelligence, security, models and the OpenShift platform, then walk one real record forward to find gaps.</li>
 <li>Close by choosing a path (start small, start big, modernize or sovereign) and agreeing on the first 90 days and their owners.</li>
 </ol>{wb_link}</div></section>
-<section class="band" id="sources"><div class="wrap"><h2>Sources</h2>
-<p class="lead small">Every page and document the board and its decision guides cite. Each decision guide also lists its own sources.</p>
-<ol class="srclist">{src_html}</ol></div></section>
 </main>
 <div id="blankprint" aria-hidden="true"><img src="{_blank_uri}" alt=""></div>
 <footer><div class="wrap">{footer_line()} Companion to the <a href="{e(ARCH)}">interactive reference architecture</a>. Industry examples use generic roles, not real organizations.</div></footer>

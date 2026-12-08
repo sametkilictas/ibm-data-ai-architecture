@@ -6,7 +6,8 @@ check (scripts/check_links.py) reports, source links that no page uses, and a co
 
 The build already refuses to run when the model is inconsistent (a tour names a part that does not exist, a product
 has no row in "Who does what", the designer refuses a connection a part needs, the blank board prints a question in
-the wrong box). This script checks what only shows up after the build: counts, dates and links. It needs Python 3 only.
+the wrong box). This script checks what only shows up after the build: counts, dates, links, fonts and how much each page holds.
+It needs Python 3 only.
 """
 import html
 import json
@@ -23,7 +24,12 @@ import check_links  # noqa: E402
 import facts  # noqa: E402
 import regs  # noqa: E402
 
-PAGES = ["index.html", "whiteboarding.html", "designer.html"]
+PAGES = ["index.html", "whiteboarding.html", "designer.html", "sources.html"]
+# How much a working page may hold before reference material has to move to sources.html: the words a reader can
+# see without opening anything, and the sections on the page. The word budgets are about a tenth above the pages as they
+# stood on 8 December 2026 (1,917, 2,141 and 384 words); the section budgets are the counts of that day, with room for
+# one more on the designer. Raise a budget on purpose, not to make a failing check pass.
+BUDGET = {"index.html": dict(words=2100, sections=8), "whiteboarding.html": dict(words=2350, sections=6), "designer.html": dict(words=450, sections=2)}
 NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 OWN = ("https://sametkilictas.github.io", "https://github.com/sametkilictas", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
 failures, notes, unused = [], [], []
@@ -91,10 +97,43 @@ seen = set(check_links.links([ROOT / p for p in PAGES]))
 for key, u in regs.U.items():
     check(u in seen, f"The link check does not read the regulation link '{key}' whole: {u}")
 
-# ---- facts: each has its sources on the full architecture; overdue reviews are reminders
+# ---- facts: each has its claim and its sources on the facts page; overdue reviews are reminders
 for key, f in facts.FACTS.items():
+    check(f'id="fact-{key}"' in text["sources.html"], f"The fact '{key}' has no entry on sources.html.")
     for _, u in f["src"]:
-        check(html.escape(u, quote=True) in text["index.html"], f"The source of fact '{key}' is not on the full architecture: {u}")
+        check(html.escape(u, quote=True) in text["sources.html"], f"The source of fact '{key}' is not on sources.html: {u}")
+for n in re.findall(r"(\d+) claims, grouped by product", text["sources.html"]):
+    check(int(n) == len(facts.FACTS), f"sources.html says {n} claims and src/facts.py has {len(facts.FACTS)}.")
+# every Source link on the other pages opens a claim that exists
+for p in PAGES:
+    keys = re.findall(r"sources\.html#fact-([a-z0-9_]+)", text[p])
+    for group in re.findall(r"sources\.html#f=([a-z0-9_,]+)", text[p]):
+        keys += group.split(",")
+    for group in re.findall(r'"f": \[([^\]]*)\]', text[p]):
+        keys += re.findall(r'"([a-z0-9_]+)"', group)
+    for k in sorted(set(keys)):
+        check(k in facts.FACTS, f"{p}: a Source link points to the fact '{k}', which src/facts.py does not have.")
+
+# ---- nothing loads from another site, and the fonts the pages name are in the repository
+for p in PAGES:
+    for found in re.findall(r'<(?:script|img|iframe)[^>]+src="(https?://[^"]+)"|<link[^>]+rel="(?:stylesheet|preload|preconnect)"[^>]+href="(https?://[^"]+)"|url\((https?://[^)]+)\)|@import', text[p]):
+        check(False, f"{p} loads from another site: {next((x for x in found if x), '@import')}")
+    for f in sorted(set(re.findall(r"url\((fonts/[^)]+)\)", text[p]))):
+        check((ROOT / f).exists(), f"{p} names the font file {f}, which is not in the repository.")
+
+# ---- density: a working page stays within its budget
+def visible(page):
+    """Words and sections a reader meets without opening anything: no scripts, styles, closed details or dialogs."""
+    t = re.sub(r"<(script|style|dialog|template)\b.*?</\1>", " ", page, flags=re.S)
+    t = re.sub(r"<details(?![^>]*\bopen\b)[^>]*>.*?</details>", " ", t, flags=re.S)
+    sections = len(re.findall(r"<section\b", t))
+    return len(re.findall(r"\S+", html.unescape(re.sub(r"<[^>]+>", " ", t)))), sections
+
+
+for p, b in BUDGET.items():
+    words, sections = visible(text[p])
+    check(words <= b["words"], f"{p} shows {words} words, over its budget of {b['words']}. Move reference material to sources.html, or raise the budget in this script on purpose.")
+    check(sections <= b["sections"], f"{p} has {sections} sections, over its budget of {b['sections']}. Move reference material to sources.html, or raise the budget in this script on purpose.")
 for key, f in facts.due():
     notes.append(f"Fact '{key}' was due for review on {f['review']}: {f['claim']}")
 
@@ -115,4 +154,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts and anchors agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors and page budgets agree. Last updated {day}.")

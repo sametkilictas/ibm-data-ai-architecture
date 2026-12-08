@@ -143,7 +143,6 @@ tbody th{font-weight:600;width:16%}
 .steps li{counter-increment:s;background:#fff;border:1px solid var(--line);padding:14px 16px;font-size:15px}
 .steps li::before{content:counter(s);display:block;font-size:28px;font-weight:300;color:var(--blue);line-height:1;margin-bottom:6px}
 .cta{margin:18px 0 0}
-.srclist{columns:2 360px;font-size:14px;padding-left:18px}.srclist li{margin:0 0 6px;break-inside:avoid}
 footer{border-top:1px solid var(--line);padding:18px max(4vw,16px);font-size:14px;color:var(--ink2)}
 /* present mode */
 #wb.present{position:fixed;inset:0;z-index:100;overflow:hidden;padding:10px 14px;background:#f4f4f4}

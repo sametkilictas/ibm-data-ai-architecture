@@ -12,6 +12,7 @@
      the self-managed view.
    - Whiteboard: opens the decision guide of every decision point.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
+   - Facts and sources: follows every Source link on the full architecture and expects it to show its claims.
    The pages make no network request that they need, so the run works offline; the fonts are the only thing missing. */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -109,6 +110,38 @@ async function reference(page) {
   return parts;
 }
 
+async function sources(page) {
+  await page.goto(url('index.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 600);
+  const links = await page.evaluate(() => {
+    const out = new Set([...document.querySelectorAll('a.srcl')].map(a => a.getAttribute('href')));
+    const data = JSON.parse(document.getElementById('dgdata').textContent);
+    const tours = [...data.ucs];
+    for (const ind of data.inds) for (const tour of ind.tours || []) tours.push(tour);
+    for (const tour of tours) for (const step of tour.steps) if (step.f) out.add(data.srcpage + (step.f.length > 1 ? '#f=' + step.f.join(',') : '#fact-' + step.f[0]));
+    return [...out];
+  });
+  if (!links.length) problems.push('Full architecture: no Source links were found.');
+  for (const href of links) {
+    await page.goto(url(href.split('#')[0], '#' + href.split('#')[1]), { waitUntil: 'domcontentloaded' });
+    await wait(page, 250);
+    const want = href.includes('#f=') ? href.split('#f=')[1].split(',').length : 1;
+    const got = await page.evaluate(h => h.startsWith('f=')
+      ? document.querySelectorAll('details.fact:not([hidden])[open]').length
+      : (document.getElementById(h) && document.getElementById(h).open ? 1 : 0), href.split('#')[1]);
+    if (got !== want) problems.push(`Facts and sources: ${href} shows ${got} claim${got === 1 ? '' : 's'}, not ${want}.`);
+  }
+  await page.goto(url('sources.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 400);
+  const all = await page.$$eval('details.fact', els => els.length);
+  const first = await page.$eval('#fp option:nth-child(2)', o => o.value);
+  await page.selectOption('#fp', first);
+  await wait(page, 150);
+  const some = await page.$$eval('details.fact:not([hidden])', els => els.length);
+  if (!(some > 0 && some < all)) problems.push(`Facts and sources: the product filter shows ${some} of ${all} claims.`);
+  return links.length;
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined,
@@ -123,12 +156,13 @@ async function reference(page) {
   const b = await tours(page, 'self');
   const g = await guides(page);
   const p = await reference(page);
+  const s = await sources(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, and loaded ${p} parts into the designer.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, loaded ${p} parts into the designer, and followed ${s} Source links.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);
     process.exit(1);
   }
-  console.log('No script errors, every tour reaches its summary, and the full reference passes its own review.');
+  console.log('No script errors, every tour reaches its summary, the full reference passes its own review, and every Source link shows its claims.');
 })().catch(e => { console.error(e); process.exit(1); });

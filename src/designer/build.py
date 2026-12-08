@@ -21,7 +21,7 @@ import model as A  # noqa: E402
 import wb2_model as M  # noqa: E402
 import wb2_content as C  # noqa: E402
 import deploy as DP  # noqa: E402
-from theme import (themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title, SITE)  # noqa: E402
+from theme import (themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, footer_line, meta_tags, page_title, SITE)  # noqa: E402
 
 N = M.N
 info = {k: list(v) for k, v in A.INFO.items() if k in N}
@@ -129,9 +129,7 @@ legend = "".join(f'<li><i class="lk-{k}"></i>{e(t)}</li>' for k, t in [("s", "Se
 page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{page_title("dz")}</title>{meta_tags("dz")}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+{FONT_HEAD}
 <style>{CSS_ALL}</style>{HEAD_JS}</head><body class="dzpage">
 {HEADER}
 <main id="dz">

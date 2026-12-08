@@ -3,14 +3,12 @@
 import sys as _sys
 WB_HREF = _sys.argv[1] if len(_sys.argv) > 1 else "whiteboarding.html"
 import html, json, pathlib
-from model import W, H, NODES, EDGES, INFO, UCS, SOURCES
+from model import W, H, NODES, EDGES, INFO, UCS
 from industries import INDUSTRIES, R as REGSRC
 from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, footer_line, meta_tags, page_title, write_site_files
-from facts import FACTS, STATUS, links as fact_links
-from changes import CHANGES, human
-from deploy import S as DEPLOY_SRC
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, SOURCES_PAGE, footer_line, meta_tags, page_title, write_site_files
+from facts import FACTS
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -115,18 +113,20 @@ def detail_lines():
 
 # ---------- data for script
 def step(s):
-    """A tour step for the page. Its optional fifth field adds sources (f) and the wording, title and parts of the self-managed route (sx, st, sn)."""
+    """A tour step for the page. Its optional fifth field names the facts it states (f) and gives the wording, title and parts of the self-managed route (sx, st, sn)."""
     d = {"t": s[0], "x": s[1], "n": s[2], "e": s[3]}
     x = s[4] if len(s) > 4 else {}
     assert set(x) <= {"f", "sx", "st", "sn"}, x
-    if x.get("f"): d["f"] = [[t, u] for t, u in fact_links(x["f"])]
+    if x.get("f"):
+        for k in x["f"]: assert k in FACTS, k
+        d["f"] = x["f"]
     for k in ("sx", "st", "sn"):
         if x.get(k): d[k] = x[k]
     for n in x.get("sn", []): assert n in NODES, n
     return d
 
 
-data = {
+data = {"srcpage": SOURCES_PAGE, 
     "W": W, "H": H,
     "nodes": {i: dict({"n": SHORT.get(i, n["t"]), "p": n["p"], "t": INFO[i][0], "d": INFO[i][1], "r": INFO[i][2], "r0": INFO[i][2], "u": INFO[i][3]},
                       **({"bt": n["t"], "bs": n["s"]} if not n["c"] and n["k"] != "s" else {}))
@@ -225,34 +225,18 @@ DECISIONS = [
 ]
 
 
-def src_line(keys):
-    ls = fact_links(keys)
-    checked = max(FACTS[k]["checked"] for k in keys)
-    return (f'<p class="decsrc">{"Sources" if len(ls) > 1 else "Source"}: ' + ", ".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ls) + f'. Checked {human(checked)}.</p>')
+def src_link(keys):
+    """One short link from a claim to its facts on the facts page, which holds the sources, the status and the dates."""
+    for k in keys: assert k in FACTS, k
+    href = SOURCES_PAGE + ("#fact-" + keys[0] if len(keys) == 1 else "#f=" + ",".join(keys))
+    return f' <a class="srcl" href="{esc(href)}">{"Sources" if len(keys) > 1 else "Source"}</a>'
 
 
-dec_html = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(b)}</p>{src_line(k)}</li>" for t, b, k in DECISIONS)
+dec_html = "".join(f"<li><h3>{esc(t)}</h3><p>{esc(b)}{src_link(k)}</p></li>" for t, b, k in DECISIONS)
 
 
-def fact_row(k, f):
-    st = STATUS[f["status"]] + (f', {f["since"]}' if f["since"] else "")
-    note = f'<small class="fnote">{esc(f["note"])}</small>' if f["note"] else ""
-    srcs = "<br>".join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in f["src"])
-    return f'<tr id="fact-{k}"><td>{esc(f["claim"])}{note}</td><td>{esc(st)}</td><td>{human(f["checked"])}</td><td>{human(f["review"])}</td><td>{srcs}</td></tr>'
-
-
-facts_html = "".join(fact_row(k, f) for k, f in FACTS.items())
-chg_html = "".join(f'<li id="changes-{d}"><h3>{human(d)}</h3><ul>' + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul></li>" for d, items in CHANGES)
 NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 count_word = lambda n: NUMW[n] if n < len(NUMW) else str(n)
-_regs = []
-for I in INDUSTRIES:
-    for r in I["regs"]:
-        if r["u"] not in [u for _, u in _regs]: _regs.append((f'{r["t"]} ({r["sc"]})', r["u"]))
-_all, _seen = [], set()
-for _t, _u in SOURCES + [tuple(v) for v in DEPLOY_SRC.values()] + [s for f in FACTS.values() for s in f["src"]] + _regs:
-    if _u not in _seen: _seen.add(_u); _all.append((_t, _u))
-src_html = "".join(f'<li><a href="{esc(u)}">{esc(n)}</a></li>' for n, u in _all)
 
 CSS = r"""
 
@@ -457,11 +441,8 @@ table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px}
 th{text-align:left;font-weight:600;background:var(--l1);padding:12px 14px;border-bottom:1px solid #c6c6c6}
 td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}
 .dec{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
-.dec li{border-top:1px solid #c6c6c6;padding-top:14px}.dec p{margin:0;font-size:15px}.dec .decsrc{font-size:13px;color:var(--ink2);margin-top:8px}
-.tsrc{font-size:13px!important;color:var(--ink2)}.regnote{font-size:14px;margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--teal);background:#fff}.regnote[hidden]{display:none}
-.facts td:first-child{font-weight:400;white-space:normal;min-width:260px}.facts td{font-size:14px}.facts td:nth-child(3),.facts td:nth-child(4){white-space:nowrap}.fnote{display:block;color:var(--ink2);font-size:13px;margin-top:4px}
-.allsrc{margin-top:20px}.allsrc summary{cursor:pointer;font-size:15px;font-weight:600;min-height:44px;display:flex;align-items:center}
-.chg{list-style:none;padding:0;margin:20px 0 0}.chg>li{border-top:1px solid #c6c6c6;padding:14px 0 6px}.chg ul{margin:0;padding-left:20px;font-size:15px}.chg li li{margin-bottom:4px}
+.dec li{border-top:1px solid #c6c6c6;padding-top:14px}.dec p{margin:0;font-size:15px}
+.regnote{font-size:14px;margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--teal);background:#fff}.regnote[hidden]{display:none}
 .pay{background:var(--blue);color:#fff}
 .pay .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 56px;align-items:start}.pay h2{grid-column:1/-1}
 .pay p{font-size:17px;margin:0 0 14px}
@@ -520,8 +501,7 @@ page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{page_title("arch")}</title>{meta_tags("arch")}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+{FONT_HEAD}
 <style>{CSS_ALL}{SCR_CSS}</style>{HEAD_JS}
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
 </head><body>
@@ -530,7 +510,7 @@ page = f"""<!DOCTYPE html>
 <section class="band hero"><div class="wrap hg"><div>
 <h1><span class="eyebrow">IBM data and AI platform reference architecture</span>Your AI agent just recommended declining a loan. Can you show what it read?</h1>
 <p class="lead">A defensible answer needs records from every layer: the event stream that carried the transaction, the customer record the agent matched, the contract it quoted, the model it called and the rules that applied to each query. This page maps how IBM's data, content and AI products split that work. Switch the industry to read the same architecture for banking, telecom, airports, government, energy or healthcare. Every part explains itself, every connection shows an example of what flows through it, and guided tours walk through each use case.</p></div>
-<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a href="#facts">Facts and sources</a><a href="#changes">What changed</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
+<nav class="toc" aria-label="Sections"><a href="#architecture">Architecture</a><a href="#problem">Where the trail breaks</a><a href="#usecases">Use cases</a><a href="#roles">Who does what</a><a href="#decisions">Decisions</a><a class="wbl" href="{WB_HREF}">Whiteboard it step by step</a></nav>
 </div></section>
 
 <section class="band gray figband" id="architecture" style="padding-top:16px"><div class="wrap">
@@ -590,18 +570,6 @@ page = f"""<!DOCTYPE html>
 <p>The model is a registered asset in watsonx.governance with its evaluations in a factsheet, and the Orchestrate control plane shows which data sources that agent could reach. The trail still breaks wherever data leaves the governed paths, such as an exported file or an unregistered model, so the decisions above matter more than any single product.</p></div>
 <p class="share">Streams and pipelines move the data. watsonx.data keeps one open copy. watsonx.data intelligence governs the data, watsonx.governance governs the models and agents, and both keep a record you can show an auditor.</p>
 </div></section>
-<section class="band" id="facts"><div class="wrap">
-<h2>Facts and sources</h2>
-<p class="prose" style="margin:0">Every dated or versioned claim these pages make, with its source, the day it was last checked and the day to check it again. Products change faster than diagrams, so read the status and the date before you rely on a claim.</p>
-<table class="stack facts"><thead><tr><th>Claim</th><th>Status</th><th>Checked</th><th>Review by</th><th>Source</th></tr></thead><tbody>{facts_html}</tbody></table>
-<details class="allsrc src"><summary>All {len(_all)} sources cited on this page</summary><ol>{src_html}</ol></details>
-</div></section>
-
-<section class="band gray" id="changes"><div class="wrap">
-<h2>What changed</h2>
-<p class="prose" style="margin:0">Corrections and additions, newest first. The same list is available as a <a href="feed.xml">feed</a>.</p>
-<ol class="chg">{chg_html}</ol>
-</div></section>
 <footer class="pfoot"><div class="wrap">{footer_line()} Industry examples use generic roles, not real organizations.</div></footer>
 
 <script type="application/json" id="dgdata">{DATA_JSON}</script>
@@ -611,4 +579,7 @@ page = f"""<!DOCTYPE html>
 """
 OUT.write_text(page, encoding="utf-8")
 write_site_files(OUT.parent)
+import sources_page  # noqa: E402
+_src, _n = sources_page.build(OUT.parent, wb_href=WB_HREF)
+print("wrote", _src, _n, "bytes")
 print("wrote", OUT, len(page), "bytes")

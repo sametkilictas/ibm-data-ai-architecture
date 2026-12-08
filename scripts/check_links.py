@@ -18,6 +18,9 @@ SKIP = ("https://sametkilictas.github.io", "https://github.com/sametkilictas", "
 UA = "Mozilla/5.0 (compatible; source-link-check; +https://github.com/sametkilictas/ibm-data-ai-architecture)"
 
 
+ALL_PAGES = ["index.html", "whiteboarding.html", "designer.html", "sources.html"]
+
+
 def clean(u):
     u = u.replace("&amp;", "&").rstrip(".,;")
     while u.endswith(")") and u.count(")") > u.count("("):
@@ -66,6 +69,13 @@ def due_facts(today=None):
 
 
 def main(paths):
+    # The workflow names the pages it was written for. A page added since, such as sources.html, is checked too,
+    # because most source links now live there.
+    root = pathlib.Path(__file__).resolve().parent.parent
+    paths = list(paths)
+    for extra in ALL_PAGES:
+        if (root / extra).exists() and not any(pathlib.Path(p).name == extra for p in paths):
+            paths.append(str(root / extra))
     urls = links(paths)
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         results = list(ex.map(check, urls))
@@ -97,4 +107,4 @@ def main(paths):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["index.html", "whiteboarding.html", "designer.html"]))
+    sys.exit(main(sys.argv[1:] or ALL_PAGES))

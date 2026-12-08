@@ -85,6 +85,27 @@ F("survey", "A survey cited in IBM's watsonx.data integration solution brief fou
   src=[("watsonx.data integration solution brief, IBM", IBM + "/downloads/documents/sa-ar/1379d32d17daea05")])
 
 
+# The product each claim is about. The facts page groups and filters by it.
+PRODUCT = {
+    "IBM Confluent": ["confluent", "tableflow", "regions", "rtce", "datagate", "clink"],
+    "watsonx.data": ["wxd_tableflow", "presto_conn"],
+    "watsonx.data integration": ["openlineage", "survey"],
+    "watsonx.data intelligence": ["masking"],
+    "IBM Master Data Management": ["mdm_name", "mdm_needs"],
+    "IBM Content Cortex": ["cortex", "cortex_saas", "cortex_ai"],
+    "watsonx.governance": ["external_models", "gov_orch"],
+    "watsonx Orchestrate": ["control_plane"],
+    "IBM Bob": ["bob", "bob_modes", "bob_self", "bob_lineage"],
+    "IBM Concert": ["secure_coder"],
+    "HashiCorp Vault": ["vault"],
+}
+for _p, _keys in PRODUCT.items():
+    for _k in _keys:
+        assert "product" not in FACTS[_k], _k
+        FACTS[_k]["product"] = _p
+assert all("product" in f for f in FACTS.values()), [k for k, f in FACTS.items() if "product" not in f]
+
+
 def links(keys):
     """(title, url) pairs for these facts, without repeats."""
     out = []

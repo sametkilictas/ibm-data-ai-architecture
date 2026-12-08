@@ -2,14 +2,15 @@
 
 **An interactive reference architecture, a whiteboarding guide and an architecture designer for IBM data and AI.**
 
-> Not an official IBM publication. Last updated 7 December 2026.
+> Not an official IBM publication. Last updated 8 December 2026.
 
-Three interactive pages about one data and AI architecture. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
+Three interactive pages about one data and AI architecture, and a fourth that holds their facts and sources. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
 
 Live pages:
 - Full architecture: https://sametkilictas.github.io/ibm-data-ai-architecture/
 - Architecture whiteboarding: https://sametkilictas.github.io/ibm-data-ai-architecture/whiteboarding.html
 - Design your own: https://sametkilictas.github.io/ibm-data-ai-architecture/designer.html
+- Facts and sources: https://sametkilictas.github.io/ibm-data-ai-architecture/sources.html
 
 ![The full architecture](docs/architecture.png)
 
@@ -25,16 +26,16 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 `index.html` shows the whole architecture at once.
 
 - **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects. Each industry reading shows the regulations that apply to it; where a general law does not apply to a sector, a note under the cards says why and links the law.
-- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A step that states a dated or versioned fact links its source on the card.
+- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A step that states a dated or versioned fact ends with a **Source** link, which opens that fact on the Facts and sources page in a new tab, so the tour keeps its place.
 - **Full screen:** the **Full screen** button sits next to the zoom buttons and works while you explore or during a tour. The tours, tour bar, tour card and zoom stay available. **Exit full screen** or Escape returns to the page.
 - **Showing:** the one-line summary above the diagram folds the industry reading, depth, lines and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - **Depth:** **Executive** hides sample payloads and the payload list in each tour step. **Architect** shows everything.
 - **Lines:** **Summary** draws one line per flow between layers, the lines the tours and payload samples use. **Detailed** draws every connection the designer knows between two parts on this page, coloured by freshness (seconds, minutes, hours, serving, metadata, policy, query in place, same copy) with a label on each. The diagram opens up so each line has room: rows and columns keep their order, no line crosses a part or a layer title, and no two lines run on top of each other. Hover or tap a line for what happens along it; hover a part to light its lines. Tours work in both views.
 - **Print A3 poster:** prints the diagram on one A3 landscape page, in the current reading and deployment view, with the legend and the disclaimer. Use "Save as PDF" in the print dialog to keep a file.
 - **Use cases:** a section further down lists every tour for the current reading, each with **Take the tour**.
-- **Decisions:** the choices the architecture makes, each with the source it rests on and the date that source was checked.
-- **Facts and sources:** one table of every dated or versioned claim on the pages: its status (generally available, preview, vendor documentation or dated event), the day it was checked, the day to check it again and its source. Below it, every source the page cites in one list.
-- **What changed:** corrections and additions by date, newest first. The same list is published as an Atom feed, `feed.xml`.
+- **Decisions:** the choices the architecture makes. Each ends with a **Source** link to the facts it rests on.
+- **Details stay short:** a part's details show what it is, what it connects to and one line on where it runs. A longer note opens under **More on where it runs**.
+- **Footer:** every page ends with links to **Facts and sources**, **What changed** and an offline copy of the pages.
 
 ![Detailed lines, with every line of Iceberg tables lit](docs/architecture-detailed.png)
 
@@ -58,7 +59,7 @@ The board uses the same containers as the full architecture, with Red Hat OpenSh
 - **Showing:** the one-line summary folds the industry, depth and deployment choices away, as on the full architecture.
 - **Depth:** **Executive** gives each decision as why it matters, the options by name, the decision, what follows, an industry example and a question for the room, with a button to open the full comparison. **Architect** adds products, sources and every option in detail.
 - **Present full screen:** shows only the board and the guide. A presenter bar stays at the bottom with **Back**, the current step, the colour key, zoom, the whole-board view and **Next**. Escape leaves full screen.
-- **More on the page:** an integration pattern catalogue; **Common blends**, six combinations of patterns that one source or one consumer often needs (snapshot then changes, capture once and fan out, stream and keep history, copy what is used and query the rest in place, entity plus facts, documents with passages and tables), with the rules that keep them safe; a repository chooser; and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3. A **Sources** section at the end lists every page the board and its decision guides cite.
+- **More on the page:** an integration pattern catalogue; **Common blends**, six combinations of patterns that one source or one consumer often needs (snapshot then changes, capture once and fan out, stream and keep history, copy what is used and query the rest in place, entity plus facts, documents with passages and tables), with the rules that keep them safe; a repository chooser; and a guide for running a live session. The session guide includes a blank board with the same containers, each labelled with the numbered question it answers. Download it as an SVG for any whiteboard tool that imports images, or print it on A3. The sources the board cites are listed on the Facts and sources page; each decision guide still lists its own.
 
 Each step links into the matching tour on the full architecture.
 
@@ -91,6 +92,15 @@ Each step links into the matching tour on the full architecture.
 - **Share link:** puts the whole design, compressed, into a link. Nothing is stored on a server. Very large designs make long links; send the design file instead.
 
 The design saves in your browser as you work. It is not uploaded anywhere.
+
+## Facts and sources
+
+`sources.html` is the reference page. It keeps the material that readers need rarely off the three working pages, so those stay short.
+
+- **Facts:** every dated or versioned claim on the pages, grouped by product: its status (generally available, preview, vendor documentation or dated event), the day it was checked, the day to check it again and its sources. Filter by product or status. On a phone each claim is one line that opens for its detail.
+- **Source links:** a **Source** link on the full architecture opens the claim it belongs to (`sources.html#fact-...`), or the few claims behind one decision (`sources.html#f=...`), with **Show all claims** to see the rest.
+- **All sources:** every page and document cited on the full architecture, the whiteboard and the designer, grouped by product and closed until opened. Regulations have a group of their own.
+- **What changed:** corrections and additions by date, newest first. The same list is published as an Atom feed, `feed.xml`.
 
 ## Where it runs
 
@@ -145,16 +155,16 @@ Examples:
 
 ## Sources and keeping them current
 
-Sources sit next to the claims they support. Product details link to IBM, Red Hat, Confluent and HashiCorp pages. Regulation cards link only to official government and regulator pages for the UAE and Saudi Arabia.
+Every claim leads to its source. A part's details and each decision guide link their sources directly; decisions and tour steps link to their claim on the Facts and sources page, which lists every source. Product details link to IBM, Red Hat, Confluent and HashiCorp pages. Regulation cards link only to official government and regulator pages for the UAE and Saudi Arabia.
 
-Claims that carry a date, a version or a release status live in one place, `src/facts.py`: the claim, its status, its source, the day it was checked and the day to check it again (90 days later by default, 30 for cloud regions). The pages read their dates and statuses from there, so a date is typed once. The full architecture prints the registry in its **Facts and sources** section.
+Claims that carry a date, a version or a release status live in one place, `src/facts.py`: the claim, its status, its source, the day it was checked and the day to check it again (90 days later by default, 30 for cloud regions). The pages read their dates and statuses from there, so a date is typed once. The **Facts and sources** page prints the registry.
 
 The regulation cards are summaries to guide architecture decisions, not legal advice. Screens and payloads on connections are illustrative, drawn for this page, and not captured from a product.
 
-A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in all three pages, and lists the claims in `src/facts.py` whose review day has passed. When a link is broken or a claim is due, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
+A GitHub Action, **Check source links**, runs on the first of each month and can be started by hand from the Actions tab. It opens every source link in all four pages, and lists the claims in `src/facts.py` whose review day has passed. When a link is broken or a claim is due, it opens an issue called "Source links to review", or adds to it if one is open. Sites that refuse automated requests are listed separately to check in a browser. To run the same check locally:
 
 ```
-python3 scripts/check_links.py index.html whiteboarding.html designer.html
+python3 scripts/check_links.py
 ```
 
 When you re-check the claims, set `CHECK` in `src/facts.py` to that day; it dates the deployment facts as well. A claim checked on another day takes its own `checked` date. When anything on the pages changes, add an entry to `src/changes.py`: its newest date becomes the "Last updated" date in every footer, in the sitemap, in the feed and in the pages' structured data. Then change the date at the top of this README to match.
@@ -174,13 +184,21 @@ Each page carries the tags search engines use to understand and show it:
 - One h1 per page that names the topic.
 - A favicon and an Apple touch icon.
 
-`sitemap.xml` lists all three pages with their last-modified date, and `feed.xml` is an Atom feed of the change log that every page links to. The build writes both. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
+`sitemap.xml` lists all four pages with their last-modified date, and `feed.xml` is an Atom feed of the change log that every page links to. The build writes both. Search engines only read `robots.txt` at the root of a host, which for this project site belongs to the `sametkilictas.github.io` repository, so this repository has none and everything stays crawlable.
 
 To get the pages indexed sooner, add `https://sametkilictas.github.io/ibm-data-ai-architecture/` as a URL-prefix property in Google Search Console and in Bing Webmaster Tools, then submit `sitemap.xml` in each.
 
+## Use it offline
+
+The pages load nothing from another site: fonts, styles, scripts and data all come with them. For a workshop without internet access, download the **Offline copy (zip)** linked in every footer, unzip it and open `index.html`. The zip is the published branch as GitHub packages it, so it always matches the live site. Source links still need a connection.
+
+## Publish
+
+The live site is served from the `gh-pages` branch, which holds only what a browser needs: the four pages, `fonts/`, `feed.xml`, `sitemap.xml`, the icons and the three share pictures. Merging into `main` does not change the live site. After a build on `main`, copy those files to `gh-pages` and commit there.
+
 ## Rebuild
 
-Each page is a single HTML file with its styles, scripts and data inside, generated with Python 3 and no extra packages. Only the IBM Plex fonts load from Google Fonts; without them the pages use the system's sans-serif font. Run all three from the repository root:
+Each page is a single HTML file with its styles, scripts and data inside, generated with Python 3 and no extra packages. The IBM Plex fonts are served from the `fonts/` folder next to the pages, so a page calls no other site; without that folder the pages use the system's sans-serif font. Run all three from the repository root:
 
 ```
 python3 src/build.py
@@ -188,7 +206,7 @@ python3 src/whiteboarding/wb2_build.py index.html whiteboarding.html
 python3 src/designer/build.py index.html whiteboarding.html designer.html
 ```
 
-The first command writes `index.html`, `sitemap.xml` and `feed.xml`. Its detailed lines are routed with the designer's line drawing and kept in `src/designer/detail_lines.json`, together with a fingerprint of the parts, the connections and the routing code. When any of those change, the build routes the lines again, which needs Node.js; otherwise Python alone is enough. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
+The first command writes `index.html`, `sources.html`, `sitemap.xml` and `feed.xml`. Its detailed lines are routed with the designer's line drawing and kept in `src/designer/detail_lines.json`, together with a fingerprint of the parts, the connections and the routing code. When any of those change, the build routes the lines again, which needs Node.js; otherwise Python alone is enough. In the second, the first argument is the link to the full architecture and the second is the output file. In the third, the arguments are the links to the full architecture and the whiteboard, then the output file.
 
 The build stops with a message when the content contradicts itself: a tour or regulation card names a part that does not exist, a product has no row in **Who does what**, the designer would refuse a connection that one of its own parts needs, or the blank board leaves a question out of the box where its pin sits. After building, check that the pages, this README, the sitemap and the feed agree:
 
@@ -196,7 +214,7 @@ The build stops with a message when the content contradicts itself: a tour or re
 python3 scripts/check_site.py
 ```
 
-It compares the counts the pages state with the content, the dates in every place they appear, each source link with the pages and with the link check, and the anchors inside each page. It also prints reminders that do not fail the check: claims due for review, source links that no page uses, and a commit to the pages that is newer than the change log.
+It compares the counts the pages state with the content, the dates in every place they appear, each source link with the pages and with the link check, every Source link with the facts, and the anchors inside each page. It fails when a page loads anything from another site, or when a working page passes its budget: the words a reader sees without opening anything, and the number of sections. The budgets sit at the top of the script, about a tenth above the pages as they stood on 8 December 2026. When a page passes its budget, move reference material to the Facts and sources page, or raise the budget on purpose. It also prints reminders that do not fail the check: claims due for review, source links that no page uses, and a commit to the pages that is newer than the change log.
 
 To try the pages the way a reader does, walk them in a headless browser. This needs Node.js and Playwright, which the build does not:
 
@@ -205,7 +223,7 @@ npm install --no-save playwright
 node scripts/walk_pages.js
 ```
 
-It follows every tour of every industry reading to its summary, in the default and the self-managed view, opens every decision guide on the whiteboard, loads the full reference into the designer and reads its review. It stops with a list when a page reports a script error, a tour does not reach its summary or the reference has something to fix. `CHROME_PATH` points it at a browser that is already installed.
+It follows every tour of every industry reading to its summary, in the default and the self-managed view, opens every decision guide on the whiteboard, loads the full reference into the designer and reads its review, and follows every Source link to its claims. It stops with a list when a page reports a script error, a tour does not reach its summary or the reference has something to fix. `CHROME_PATH` points it at a browser that is already installed.
 
 | File | Holds |
 | --- | --- |
@@ -219,7 +237,8 @@ It follows every tour of every industry reading to its summary, in the default a
 | `src/screens.py` | Illustrative screens per connection |
 | `src/tour3.js` | Full architecture behaviour: hover, pan and zoom, tours, full screen, pickers, depth, summary or detailed lines, session setup and the A3 poster |
 | `src/theme.py` | Shared top bar and disclaimer, light and dark themes, the selector highlight, the Where it runs choice, share-card tags, footer, sitemap and feed |
-| `src/build.py` | Assembles `index.html`, and writes `sitemap.xml` and `feed.xml` |
+| `src/build.py` | Assembles `index.html`, and writes `sources.html`, `sitemap.xml` and `feed.xml` |
+| `src/sources_page.py` | Assembles `sources.html`: the facts, every source grouped by product, and the change log |
 | `src/whiteboarding/wb_content.py` | Whiteboarding step text, industry walks, paths, patterns, repositories and sources |
 | `src/whiteboarding/wb2_model.py` | The whiteboard board: the architecture's containers plus OpenShift AI and the OpenShift infrastructure layer |
 | `src/whiteboarding/wb2_content.py` | What each step draws, its decision pin, pointers and decision guide |
@@ -232,9 +251,10 @@ It follows every tour of every industry reading to its summary, in the default a
 | `src/designer/dz_core.js`, `designer.css` | Designer canvas and look: drawing, pan and zoom, selection, the Guide, Style and Review tabs, connection checks and suggested routes, dependency tips, the start question, the design review rules and the templates |
 | `src/designer/dz_io.js` | Designer files: draw.io and `.drawio.svg` export and import, PNG and SVG pictures, the decision record, print, share links and saving in the browser |
 | `scripts/check_links.py`, `.github/workflows/check-links.yml` | The monthly check of source links and of claims due for review |
-| `scripts/check_site.py` | Checks after a build that counts, dates, links and anchors agree across the pages, this README, the sitemap and the feed |
-| `scripts/walk_pages.js` | Walks every tour, decision guide and the designer's full reference in a headless browser |
+| `scripts/check_site.py` | Checks after a build that counts, dates, links, fonts and anchors agree across the pages, this README, the sitemap and the feed, and that each working page stays within its budget |
+| `scripts/walk_pages.js` | Walks every tour, decision guide, Source link and the designer's full reference in a headless browser |
 | `docs/` | README screenshots and the repository social preview image |
+| `fonts/` | IBM Plex Sans and IBM Plex Mono, the Latin files from IBM's own repository, with their licence (SIL Open Font License 1.1) |
 | `favicon.svg`, `apple-touch-icon.png`, `sitemap.xml`, `feed.xml` | Icons, the sitemap for search engines and the change feed |
 
 Not an official IBM publication.
