@@ -8,6 +8,18 @@ UPDATED_ISO = CHANGES[0][0]
 UPDATED = human(UPDATED_ISO)
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
+# The published pages as one archive: unzip it and open index.html. It is the branch the live site is served from.
+OFFLINE_ZIP = REPO + "/archive/refs/heads/gh-pages.zip"
+SOURCES_PAGE = "sources.html"
+# IBM Plex is served from the fonts folder next to the pages, so a page calls no other site. An installed copy is used first.
+_FACES = [("IBM Plex Sans", 300, "IBMPlexSans-Light", "IBM Plex Sans Light"), ("IBM Plex Sans", 400, "IBMPlexSans-Regular", "IBM Plex Sans"),
+          ("IBM Plex Sans", 600, "IBMPlexSans-SemiBold", "IBM Plex Sans SemiBold"), ("IBM Plex Mono", 400, "IBMPlexMono-Regular", "IBM Plex Mono"),
+          ("IBM Plex Mono", 600, "IBMPlexMono-SemiBold", "IBM Plex Mono SemiBold")]
+FONT_FILES = [f"fonts/{f}-Latin1.woff2" for _, _, f, _ in _FACES]
+FONT_CSS = "".join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:local('{loc}'),url({FONT_FILES[i]}) format('woff2')}}"
+                   for i, (fam, w, f, loc) in enumerate(_FACES)) + "\n"
+# No preload: a preloaded font needs cross-origin approval, which a page opened from disk (the offline copy) cannot get.
+FONT_HEAD = ""
 
 # light value, dark value
 VARS = {
@@ -86,7 +98,7 @@ def theme_vars():
             "html[data-theme=dark] [style*=\"border-color:#6f6f6f\"]{border-color:var(--ink4)!important}\n")
 
 
-HEADER_CSS = """
+HEADER_CSS = FONT_CSS + """
 .top{position:sticky;top:0;z-index:60;background:var(--s0);border-bottom:1px solid var(--line);padding:8px max(4vw,16px);font-size:14px}
 .tb{display:flex;align-items:center;gap:10px 18px;flex-wrap:nowrap;justify-content:space-between;max-width:1240px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.2;color:var(--ink);white-space:nowrap}
@@ -126,6 +138,9 @@ g.swapped>rect:first-of-type,g.swapped>.bx{stroke:#b28600!important;stroke-dasha
 html[data-theme=dark] .dtag.sw{fill:#f1c21b}
 .runinfo{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13.5px}.runinfo p{margin:0 0 6px}
 .runinfo .runsrc{font-size:12.5px;color:var(--ink2)}.runinfo a{color:var(--link)}
+.runmore summary{cursor:pointer;color:var(--link);font-size:13px;padding:6px 0;width:fit-content}.runmore[open] summary{margin-bottom:4px}
+.foot-links{display:block;margin-top:6px;font-size:13px}.foot-links a{color:var(--link)}
+.srcl{font-size:13px;color:var(--ink2);white-space:nowrap}
 .runb{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 .runnote{border-left:3px solid #b28600;padding:6px 10px;background:var(--sy);font-size:14px;margin:10px 0}
 .run-self{display:none}.run-swap .run-self{display:inline}.run-swap .run-any{display:none}
@@ -189,11 +204,16 @@ function grp(id){return document.querySelector('svg g[data-id="'+id+'"],svg g[da
 function swapOn(){return mode==='self'||mode==='country'}
 function links(keys){var seen={};return keys.filter(function(k){if(seen[k]||!DEP.src[k])return false;seen[k]=1;return true}).map(function(k){var x=DEP.src[k];return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>'}).join(' · ')}
 function cap(x){return x.charAt(0).toUpperCase()+x.slice(1)}
+var LONG=18;function words(x){return (String(x).match(/\S+/g)||[]).length}
 function lead(p){return p.lead||(p.runs==='self'?'Self-managed software.':'Runs as SaaS or self-managed.'+(p.ed?' Features differ by edition.':''))}
 function info(id,sw){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k],on=sw===undefined?swapOn():!!sw;
-  var h='<div class="runinfo"><p><b>'+(p.runs==='cloud'?(p.alt&&on?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):esc(lead(p)))+'</b> '+esc(p.runs==='cloud'&&p.alt&&on?cap(p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, ')):p.text)+'</p>';
-  if(p.alt&&!on)h+='<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(cap(p.alt.text.replace(/^Self-managed route:\s*/,'')))+'</p>';
-  return h+'<p class="runsrc">'+links(p.src.concat(p.alt?p.alt.src:[]))+' · checked '+esc(DEP.checked)+'</p></div>'}
+  var head='<b>'+(p.runs==='cloud'?(p.alt&&on?'Why this route: '+esc(p.name)+' is cloud only.':'Cloud only.'):esc(lead(p)))+'</b>';
+  var text=p.runs==='cloud'&&p.alt&&on?cap(p.text.replace(/^Confluent Cloud only:\s*/,'').replace(/^Fully managed in Confluent Cloud only,?\s*/,'Only in Confluent Cloud, ')):p.text;
+  var route=p.alt&&!on?'<p><b>Self-managed route: '+esc(p.alt.name)+'.</b> '+esc(cap(p.alt.text.replace(/^Self-managed route:\s*/,'')))+'</p>':'';
+  var src='<p class="runsrc">'+links(p.src.concat(p.alt?p.alt.src:[]))+' · checked '+esc(DEP.checked)+'</p>';
+  /* a card stays short: a long note opens on request, and the first line still says what matters */
+  if(words(text)+(route?words(p.alt.text):0)<=LONG)return '<div class="runinfo"><p>'+head+' '+esc(text)+'</p>'+route+src+'</div>';
+  return '<div class="runinfo"><p>'+head+(route?' Self-managed route: '+esc(p.alt.name)+'.':'')+'</p><details class="runmore"><summary>More on where it runs</summary><p>'+esc(text)+'</p>'+route+src+'</details></div>'}
 function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):esc(lead(p).replace(/\.$/,'')))+'</p>'}
 function note(ids){if(!swapOn()||!ids)return '';var out=[];ids.forEach(function(id){var k=DEP.node[id],p=k&&DEP.p[k];if(p&&p.alt&&out.indexOf(p)<0)out.push(p)});
   return out.map(function(p){return '<p class="runnote"><b>Self-managed:</b> '+esc(p.name)+' runs only in the cloud, so this shows '+esc(p.alt.name)+' instead.</p>'}).join('')}
@@ -283,11 +303,15 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 io.observe(vs);
 })();
 """ % ("'" + MOON.replace("'", "\\'") + "'", "'" + SUN.replace("'", "\\'") + "'")
+BASE_JS = PAGE_JS
 PAGE_JS = PAGE_JS + RUN_JS
 
 
-def footer_line():
-    return f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Not an official IBM publication.</span>'
+def footer_line(here=""):
+    """The line every page ends with. Reference material sits one link away, on the facts page, so the working pages stay short."""
+    ref = "" if here == "src" else f'<a href="{SOURCES_PAGE}">Facts and sources</a> · <a href="{SOURCES_PAGE}#changes">What changed</a> · '
+    return (f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Not an official IBM publication.</span>'
+            f'<span class="foot-links">{ref}<a href="{OFFLINE_ZIP}">Offline copy (zip)</a></span>')
 
 
 SITE = "https://sametkilictas.github.io/ibm-data-ai-architecture/"
@@ -314,7 +338,13 @@ PAGES = {
                desc="Design a data and AI architecture part by part, with decision points and guidance for each IBM part, then export to draw.io, PNG and a decision record.",
                og="Design your own: IBM Data and AI Platform Architecture",
                ogdesc="Design a data and AI architecture part by part. Each IBM part brings its decision points, guidance and where it can run; export to draw.io, PNG, SVG and a decision record. Not an official IBM publication."),
+    "src": dict(title="Facts and Sources | IBM Data and AI Platform Architecture",
+                url=SITE + SOURCES_PAGE, img=SITE + "og-architecture.png", type="WebPage",
+                desc="Every dated claim on the IBM data and AI architecture pages, with its status, source, the day it was checked and the day to check it again.",
+                og="Facts and sources: IBM Data and AI Platform Architecture",
+                ogdesc="Every dated or versioned claim the architecture pages make, with its status, its source, the day it was checked and what changed. Not an official IBM publication."),
 }
+CRUMB = {"wb": "Architecture whiteboarding", "dz": "Design your own", "src": "Facts and sources"}
 
 
 def page_title(page):
@@ -332,10 +362,10 @@ def meta_tags(page, favicon_href="favicon.svg"):
               "about": [{"@type": "Thing", "name": a} for a in ABOUT], "isAccessibleForFree": True}]
     if P["type"] == "WebApplication":
         graph[1].update(applicationCategory="DesignApplication", operatingSystem="Any, in a web browser")
-    if page in ("wb", "dz"):
+    if page in CRUMB:
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Full architecture", "item": SITE},
-            {"@type": "ListItem", "position": 2, "name": "Architecture whiteboarding" if page == "wb" else "Design your own", "item": P["url"]}]})
+            {"@type": "ListItem", "position": 2, "name": CRUMB[page], "item": P["url"]}]})
     ld = _json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
     return (f'<meta name="description" content="{e(P["desc"])}">'
             f'<link rel="canonical" href="{P["url"]}">'
@@ -354,7 +384,7 @@ def meta_tags(page, favicon_href="favicon.svg"):
 
 
 def sitemap():
-    urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8"), (SITE + "designer.html", "0.8")]
+    urls = [(SITE, "1.0"), (SITE + "whiteboarding.html", "0.8"), (SITE + "designer.html", "0.8"), (SITE + SOURCES_PAGE, "0.5")]
     body = "".join(f"<url><loc>{u}</loc><lastmod>{UPDATED_ISO}</lastmod><changefreq>monthly</changefreq><priority>{p}</priority></url>" for u, p in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
 
@@ -363,7 +393,7 @@ def feed():
     """Atom feed of changes.py, one entry per day, for readers who want to know when a claim changes."""
     x = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     entries = "".join(
-        f'<entry><title>Changes on {human(d)}</title><id>{SITE}#changes-{d}</id><link href="{SITE}#changes"/><updated>{d}T00:00:00Z</updated>'
+        f'<entry><title>Changes on {human(d)}</title><id>{SITE}#changes-{d}</id><link href="{SITE}{SOURCES_PAGE}#changes"/><updated>{d}T00:00:00Z</updated>'
         f'<content type="html">{x("<ul>" + "".join("<li>" + x(i) + "</li>" for i in items) + "</ul>")}</content></entry>' for d, items in CHANGES)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>IBM Data and AI Platform Architecture: changes</title>'
             f'<subtitle>Not an official IBM publication.</subtitle><id>{SITE}</id><link href="{SITE}"/><link rel="self" href="{SITE}feed.xml"/>'

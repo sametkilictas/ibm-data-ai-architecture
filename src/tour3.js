@@ -231,8 +231,9 @@ function cardHTML(){
     return `<p class="tk">Tour complete</p><h3>What you traced</h3><ol class="recap">${u.steps.map((s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`).join('')}</ol>`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
-  const srcs=s.f?`<p class="tsrc">${s.f.length>1?'Sources':'Source'}: ${s.f.map(x=>`<a href="${esc(x[1])}">${esc(x[0])}</a>`).join(', ')}</p>`:'';
-  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p>`+srcs+(window.RUN?RUN.note(s.n):'')+
+  /* a step that states a dated fact links to it on the facts page, in a new tab so the tour keeps its place */
+  const srcs=s.f?` <a class="srcl" href="${esc(D.srcpage+(s.f.length>1?'#f='+s.f.join(','):'#fact-'+s.f[0]))}" target="_blank" rel="noopener">${s.f.length>1?'Sources':'Source'}</a>`:'';
+  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(window.RUN?RUN.note(s.n):'')+
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
     `<div class="tdetail" hidden></div>`+

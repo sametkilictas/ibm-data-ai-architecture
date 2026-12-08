@@ -172,6 +172,26 @@ for j in C.JOURNEYS:
 PATTERNS, REPOS = C.PATTERNS, C.REPOS
 
 
+def used_sources():
+    """(title, url) for every page the board, its tables and its decision guides cite, without repeats. The facts page lists them."""
+    import wb2_model as M
+    used = []
+    for s in STEPS: used += s["src"]
+    for j in JOURNEYS: used += j["src"]
+    for row in PATTERNS: used += [k for _, k in row[4]]
+    for row in REPOS: used += [k for _, k in row[3]]
+    for row in BLENDS: used += [k for _, k in row[4]]
+    out = [SRC[k] for k in dict.fromkeys(used)]
+    seen = {u for _, u in out}
+    info = {k: v for k, v in M.A.INFO.items() if k in M.N}
+    info.update(INFO2)
+    for v in info.values():
+        if v[3] and v[3] not in seen:
+            t = next((a_t for a_t, a_u in M.A.SOURCES if a_u == v[3]), None) or next((t for t, u in SRC.values() if u == v[3]), None)
+            if t: out.append((t, v[3])); seen.add(v[3])
+    return out
+
+
 # Common blends: one source or one consumer often needs several patterns at once.
 BLENDS = [
     ("Snapshot, then changes", "Load the full table once in batch, then keep it current from the change log.", "Any new database source with years of history.",

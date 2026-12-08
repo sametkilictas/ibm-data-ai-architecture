@@ -14,6 +14,13 @@ def human(iso):
 
 
 CHANGES = [
+    ("2026-12-08", [
+        "Facts and sources, and What changed, moved to a page of their own. The full architecture and the whiteboard are shorter for it.",
+        "Decisions and tour steps link to their claim with one Source link, in place of a line of source titles.",
+        "The details of a part stay short: a long note on where it runs opens on request.",
+        "The pages serve their own IBM Plex fonts and call no other site. Every footer links an offline copy of the pages.",
+        "Self-managed view: five more tour steps describe the self-managed route in their own words.",
+    ]),
     ("2026-12-07", [
         "Agentic control plane in watsonx Orchestrate: on premises with IBM Software Hub 5.4, as well as on IBM Cloud and AWS.",
         "IBM Data Gate for Confluent: now shows where it runs. It publishes to Confluent Platform; Cluster Linking mirrors its topics to Confluent Cloud.",
