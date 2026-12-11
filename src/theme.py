@@ -2,6 +2,8 @@
 import re
 from deploy import payload_js, CHECKED
 from changes import CHANGES, human
+import json
+import countries
 
 # The newest entry in changes.py dates every page, the README, the sitemap and the structured data.
 UPDATED_ISO = CHANGES[0][0]
@@ -115,7 +117,27 @@ HEADER_CSS = FONT_CSS + """
 .hbtn{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--b2);background:var(--s0);color:var(--ink);text-decoration:none;cursor:pointer}
 .hbtn:hover{background:var(--sb);color:var(--link)}
 .hbtn svg{width:18px;height:18px;flex:none}
-html{scroll-padding-top:76px}
+html{scroll-padding-top:120px}
+.cbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;max-width:1240px;margin:6px auto 0;font-size:13px}
+.cbar label{color:var(--ink2)}
+.cbar select,.cbar .cbtn{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--b2);background:var(--s0);color:var(--ink)}
+.cbar .cbtn{cursor:pointer}.cbar .cbtn:hover{border-color:#6929c4}.cbar .cbtn[aria-pressed=true]{background:#6929c4;border-color:#6929c4;color:#fff}
+.cbar .cbtn:disabled{opacity:.5;cursor:not-allowed}.cbar select:focus-visible,.cbar .cbtn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.cbar .cnote{color:var(--ink2);margin:0;flex:1;min-width:180px}.cbar .cnote a{color:var(--link)}
+.resm rect{stroke-width:1px}.resm text{font-size:8.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.resm.in rect{fill:#6929c4;stroke:#6929c4}.resm.in text{fill:#fff}
+.resm.cond rect{fill:var(--s0);stroke:#6929c4;stroke-dasharray:3 2}.resm.cond text{fill:#6929c4}
+html[data-theme=dark] .resm.cond rect{stroke:#be95ff}html[data-theme=dark] .resm.cond text{fill:#be95ff}
+#reskey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin:10px 0 0;color:var(--ink2);text-align:left}#reskey[hidden]{display:none}
+#reskey .rk{display:inline-flex;gap:8px;align-items:baseline}#reskey .rk b{color:var(--ink)}
+#reskey i{flex:none;width:22px;height:10px;border-radius:5px;display:inline-block}
+#reskey.dzres{margin:0 0 10px}#reskey .rk-in{background:#6929c4}#reskey .rk-cd{border:1px dashed #6929c4}#reskey .rkn{flex-basis:100%}
+.crules{flex-basis:100%}.crules summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+.crules ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.crules li{font-size:13px;line-height:1.45}.crules li b{display:block;color:var(--ink);margin-bottom:2px}.crules .cn{margin:6px 0}
+.rc{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;margin-right:6px;white-space:nowrap}
+.rc.in{background:#6929c4;color:#fff}.rc.cd{border:1px dashed #6929c4;color:#6929c4}
+html[data-theme=dark] .rc.cd,html[data-theme=dark] #reskey .rk-cd{border-color:#be95ff;color:#be95ff}
 @media (max-width:1179px){.switch a small{display:none}.hbtn .hl{display:none}.hbtn{padding:0 12px}.brand{font-size:15px}}
 @media (max-width:899px){.top{position:static;padding:8px 12px}html{scroll-padding-top:0}.tb{flex-wrap:wrap}.brand{flex:1;min-width:0;white-space:normal;font-size:14px}
   .switch{order:3;width:100%;margin:0}.switch a{flex:1;text-align:center;padding:4px 8px}}
@@ -180,6 +202,11 @@ SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.
 CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>'
 
 
+COUNTRY_BAR = ('<div class="cbar"><label for="ctry">Country rules</label><select id="ctry">'
+               + "".join(f'<option value="{c}">{n}</option>' for c, n, _ in countries.COUNTRIES)
+               + '</select><button class="cbtn" type="button" id="resb" aria-pressed="false" disabled>Residency marks</button><p class="cnote" id="cnote"></p></div>')
+
+
 def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designer.html"):
     a = f'<a href="{arch_href}"{arch_cls}' + (' aria-current="page"' if current == "arch" else "") + '>Full architecture<small>Every part and connection</small></a>'
     w = f'<a href="{wb_href}"{wb_cls}' + (' aria-current="page"' if current == "wb" else "") + '>Architecture whiteboarding<small>Decisions, step by step</small></a>'
@@ -187,7 +214,8 @@ def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designe
     return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication</small></span></span>'
             f'<nav class="switch" aria-label="Switch between the views">{a}{w}{z}</nav>'
             f'<div class="htools"><a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
-            f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div></header>')
+            f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div>'
+            + (COUNTRY_BAR if current in ("arch", "wb", "dz") else "") + '</header>')
 
 
 HEAD_JS = "<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>"
@@ -305,6 +333,76 @@ io.observe(vs);
 """ % ("'" + MOON.replace("'", "\\'") + "'", "'" + SUN.replace("'", "\\'") + "'")
 BASE_JS = PAGE_JS
 PAGE_JS = PAGE_JS + RUN_JS
+
+COUNTRY_JS = r"""
+(function(){
+var CT=__CT__;
+var sel=document.getElementById('ctry'),rb=document.getElementById('resb');if(!sel||!rb)return;
+function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function row(c){for(var i=0;i<CT.list.length;i++)if(CT.list[i][0]===c)return CT.list[i];return null}
+var code='global',res=false,ind='cross',hasInd=!!document.getElementById('regs');
+try{var q=new URLSearchParams(location.search),qc=q.get('country'),ls=localStorage.getItem('country');code=qc&&row(qc)?qc:(ls&&row(ls)?ls:'global');
+  var qr=q.get('res');res=qr!==null?qr==='1':localStorage.getItem('res')==='1'}catch(e){}
+function cards(i,c){c=c||code;return CT.cards.filter(function(x){return x.c===c&&(!i||x.ind.indexOf(i)>=0)})}
+/* the strictest rule among the cards of a reading decides the mark; an in-country rule reaches the processing parts only when its text covers processing */
+function level(i){var cs=cards(i||ind),a=[],b=[],proc=false;cs.forEach(function(x){if(x.res==='in'){a.push(x);if(x.rs==='proc')proc=true}else if(x.res==='cond')b.push(x)});
+  return {store:a.length?'in':b.length?'cond':'',proc:a.length&&proc?'in':b.length?'cond':'',ins:a,conds:b,n:cs.length}}
+function chip(x){return x.res==='in'?'<em class="rc in">In-country</em>':x.res==='cond'?'<em class="rc cd">Conditions</em>':''}
+var NS='http://www.w3.org/2000/svg',TXT={'in':'in-country',cond:'conditions'},busy=false;
+function els(id){return document.querySelectorAll('svg g[data-id="'+id+'"],svg g[data-k="'+id+'"],svg g[data-cid="'+id+'"]')}
+function mark(g,kind,why){var r=g.querySelector('rect'),b;try{b=(r||g).getBBox()}catch(e){return}if(!b||!b.width)return;
+  var w=document.createElementNS(NS,'g'),bx=document.createElementNS(NS,'rect'),t=document.createElementNS(NS,'text'),ti=document.createElementNS(NS,'title');
+  w.setAttribute('class','resm '+kind);ti.textContent=why;t.textContent=TXT[kind];w.appendChild(ti);w.appendChild(bx);w.appendChild(t);g.appendChild(w);
+  var tw=0;try{tw=t.getComputedTextLength()}catch(e){}if(!tw)tw=TXT[kind].length*5.6;var x0=b.x+10;
+  bx.setAttribute('x',x0);bx.setAttribute('y',b.y-7);bx.setAttribute('width',tw+12);bx.setAttribute('height',14);bx.setAttribute('rx',7);t.setAttribute('x',x0+6);t.setAttribute('y',b.y+3.2)}
+function paintMarks(){busy=true;var old=document.querySelectorAll('svg .resm');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);
+  if(res&&code!=='global'){var L=level(),nm=row(code)[2];
+    var why=function(k){return (k==='in'?'Kept in '+nm+': ':'Leaves '+nm+' only under conditions: ')+(k==='in'?L.ins:L.conds).map(function(x){return x.t}).join('; ')};
+    var put=function(ids,kind){if(!kind)return;ids.forEach(function(id){var e=els(id);for(var j=0;j<e.length;j++)mark(e[j],kind,why(kind))});
+      Object.keys(CT.par).forEach(function(ch){if(ids.indexOf(CT.par[ch])<0||els(CT.par[ch]).length)return;var e=els(ch);for(var j=0;j<e.length;j++)mark(e[j],kind,why(kind))})};
+    put(CT.store,L.store);put(CT.proc,L.proc)}
+  setTimeout(function(){busy=false},0)}
+function names(a){return a.map(function(x){return esc(x.t)}).join('; ')}
+function key(){var k=document.getElementById('reskey');
+  if(!k){var a=document.querySelector('ul.legend,ul.legend2'),w=document.querySelector('.dzwrap');if(!a&&!w)return;k=document.createElement('div');k.id='reskey';
+    if(a)a.parentNode.insertBefore(k,a.nextSibling);else{k.className='dzres';w.parentNode.insertBefore(k,w)}}
+  if(code==='global'){k.innerHTML='';k.hidden=true;return}
+  var L=level(),nm=row(code)[2],h='';
+  if(res){if(L.ins.length)h+='<span class="rk"><i class="rk-in"></i><span><b>Kept in '+esc(nm)+':</b> '+names(L.ins)+'</span></span>';
+    if(L.conds.length)h+='<span class="rk"><i class="rk-cd"></i><span><b>Leaves '+esc(nm)+' only under conditions:</b> '+names(L.conds)+'</span></span>';
+    if(!L.ins.length&&!L.conds.length)h+='<span class="rk">No rule on where data is kept was confirmed from an official text for this reading in '+esc(nm)+'.</span>';
+    h+='<span class="rk rkn">Marks sit on the parts that hold or process the data. '+(hasInd?'They follow the industry reading you pick.':'They show the rules that reach every sector; the full architecture shows each sector.')+'</span>'}
+  if(!hasInd){var all=cards(null);h+='<details class="crules"><summary>Rules in '+esc(nm)+' ('+all.length+')</summary>'+(CT.note[code]?'<p class="cn">'+esc(CT.note[code])+'</p>':'')
+    +'<ul>'+all.map(function(x){return '<li><b>'+esc(x.t)+'</b>'+chip(x)+esc(x.x)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener">Source</a></li>'}).join('')+'</ul><p class="cn">Summaries to guide architecture decisions, not legal advice. Checked '+esc(CT.checked)+'.</p></details>'}
+  k.hidden=!h;k.innerHTML=h}
+function bar(){sel.value=code;rb.disabled=code==='global';rb.setAttribute('aria-pressed',String(res&&code!=='global'));var n=document.getElementById('cnote');if(!n)return;
+  if(code==='global'){n.textContent='Pick a country to see its rules and where data must stay.';return}
+  var c=cards(null).length;n.innerHTML=c+' rules from official sources.'+(hasInd?' <a href="#regh">See the rules</a>':' They are listed under the board.')}
+function save(){try{localStorage.setItem('country',code);localStorage.setItem('res',res?'1':'0');var u=new URL(location.href);
+    if(code==='global')u.searchParams.delete('country');else u.searchParams.set('country',code);if(res&&code!=='global')u.searchParams.set('res','1');else u.searchParams.delete('res');
+    history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
+function paint(){bar();paintMarks();key()}
+function fire(){dispatchEvent(new CustomEvent('countrychange',{detail:{code:code,res:res}}))}
+sel.addEventListener('change',function(){code=row(sel.value)?sel.value:'global';save();paint();fire()});
+rb.addEventListener('click',function(){res=!res;save();paint();fire()});
+addEventListener('runchange',function(){setTimeout(paintMarks,0)});
+window.CTRY={cards:cards,level:level,chip:chip,paint:paint,note:function(){return CT.note[code]||''},setInd:function(i){ind=i||'cross';paintMarks();key()},
+  get code(){return code},get name(){var r=row(code);return r?r[2]:''},get label(){var r=row(code);return r?r[1]:''},get res(){return res&&code!=='global'}};
+function start(){paint();fire();var dz=document.getElementById('dzsvg');
+  if(dz&&window.MutationObserver){var t=0;new MutationObserver(function(){if(busy||t)return;t=requestAnimationFrame(function(){t=0;paintMarks()})}).observe(dz,{childList:true,subtree:true})}}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',start);else start();
+})();
+"""
+
+
+def country_js(nodes):
+    data = countries.payload(nodes)
+    data["cards"] = [dict(c=c["c"], t=c["t"], x=c["x"], u=c["u"], n=c["n"], res=c["res"], rs=c["rs"], sec=c["sec"], ind=c["ind"]) for c in countries.check(nodes)]
+    return COUNTRY_JS.replace("__CT__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+
+
+import model as _model  # noqa: E402
+PAGE_JS = PAGE_JS + country_js(_model.NODES)
 
 
 def footer_line(here=""):

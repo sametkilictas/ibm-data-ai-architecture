@@ -11,6 +11,12 @@ def S(fmt, code, note=None):
     return {"f": fmt, "c": code, "n": note}
 
 GENERIC = {
+ "e_int_dw": S("Load job into a reporting mart", "job: load_sales_summary\nsource: CORE.SALES (change data capture)\ntarget: DW.SALES_SUMMARY_15MIN\nschedule: every 15 minutes"),
+ "e_dw_wxd": S("One Iceberg table, two engines", "-- created in watsonx.data, read from the warehouse\nSELECT region, total FROM iceberg.gold.sales_summary;"),
+ "e_dint_dw": S("Catalog entry", "asset: DW.SALES_SUMMARY_15MIN\nowner: Finance data office\nlineage: CORE.SALES -> load_sales_summary -> DW.SALES_SUMMARY_15MIN"),
+ "e_dw_bi": S("Dashboard query on a summary table", "SELECT region, SUM(total) FROM DW.SALES_SUMMARY_15MIN GROUP BY region;"),
+ "e_wxd_bi": S("Dashboard query through Presto", "SELECT region, SUM(amount) FROM gold.daily_summary GROUP BY region;"),
+ "e_bi_people": S("Dashboard tile", "Sales today: 4.2M, refreshed 09:15"),
  "e_db_rep": S("CDC change record", j({"table": "CORE.ACCOUNTS", "op": "UPDATE", "commit_ts": "2026-11-30T07:42:11Z",
    "before": {"acct_id": 88213, "addr_line1": "Villa 12"}, "after": {"acct_id": 88213, "addr_line1": "Apt 1405"}})),
  "e_int_ice": S("Iceberg snapshot summary", j({"operation": "append", "added-data-files": "12", "added-records": "48211",

@@ -142,6 +142,46 @@ async function sources(page) {
   return links.length;
 }
 
+// Country rules: every country shows cards in every reading, the marks follow the switch, and the choice survives a reload.
+async function countriesWalk(page) {
+  let n = 0;
+  await page.goto(url('index.html'));
+  await wait(page, 400);
+  const codes = await page.$$eval('#ctry option', os => os.map(o => o.value).filter(v => v !== 'global'));
+  if ((await page.$$eval('#regs .reg', els => els.length)) !== 0) problems.push('Country rules: Global should show no cards.');
+  if (!(await page.$eval('#resb', b => b.disabled))) problems.push('Country rules: the residency switch should be off limits until a country is picked.');
+  for (const c of codes) {
+    await page.selectOption('#ctry', c);
+    const inds = await page.$$eval('.ib', bs => bs.length);
+    for (let i = 0; i < inds; i++) {
+      await page.evaluate(k => document.querySelectorAll('.ib')[k].click(), i);
+      await wait(page, 60);
+      const cards = await page.$$eval('#regs .reg', els => els.length);
+      if (!cards) problems.push(`Country rules: ${c} shows no card in reading ${i}.`);
+      n += cards;
+    }
+  }
+  await page.evaluate(() => document.querySelectorAll('.ib')[0].click());
+  await page.selectOption('#ctry', 'sa');
+  await page.click('#resb');
+  await wait(page, 150);
+  if (!(await page.$$eval('svg .resm', els => els.length))) problems.push('Residency marks: none drawn for Saudi Arabia.');
+  await page.reload();
+  await wait(page, 400);
+  if ((await page.$eval('#ctry', s => s.value)) !== 'sa' || !(await page.$$eval('svg .resm', els => els.length))) problems.push('Country rules: the choice did not survive a reload.');
+  for (const other of ['whiteboarding.html', 'designer.html']) {
+    await page.goto(url(other));
+    await wait(page, 500);
+    if ((await page.$eval('#ctry', s => s.value)) !== 'sa') problems.push(`${other}: the country chosen on another page is not kept.`);
+    if (!(await page.$('#reskey details.crules'))) problems.push(`${other}: the list of rules is missing.`);
+  }
+  await page.click('#resb');
+  await page.selectOption('#ctry', 'global');
+  await wait(page, 100);
+  if (await page.$$eval('svg .resm', els => els.length)) problems.push('Residency marks: still drawn after returning to Global.');
+  return n;
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined,
@@ -157,8 +197,9 @@ async function sources(page) {
   const g = await guides(page);
   const p = await reference(page);
   const s = await sources(page);
+  const c = await countriesWalk(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, loaded ${p} parts into the designer, and followed ${s} Source links.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} country rule cards.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

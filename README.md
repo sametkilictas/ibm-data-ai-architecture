@@ -2,7 +2,7 @@
 
 **An interactive reference architecture, a whiteboarding guide and an architecture designer for IBM data and AI.**
 
-> Not an official IBM publication. Last updated 8 December 2026.
+> Not an official IBM publication. Last updated 11 December 2026.
 
 Three interactive pages about one data and AI architecture, and a fourth that holds their facts and sources. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
 
@@ -25,8 +25,9 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 
 `index.html` shows the whole architecture at once.
 
-- **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects. Each industry reading shows the regulations that apply to it; where a general law does not apply to a sector, a note under the cards says why and links the law.
+- **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects. Each industry reading shows the regulations of the country picked under the page header (see Country rules and residency marks); where a general law does not apply to a sector, or no sector rule could be confirmed, a note under the cards says so.
 - **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A step that states a dated or versioned fact ends with a **Source** link, which opens that fact on the Facts and sources page in a new tab, so the tour keeps its place.
+- **Data warehouses, and Reporting and planning:** Db2 Warehouse and Netezza are a layer of their own beside watsonx.data. They hold summary tables for reporting and can share Iceberg tables with the lakehouse, so a copy is optional. Cognos Analytics and Planning Analytics read from both: a live Cognos query is as fresh as the store it reads, and Planning Analytics loads its cubes on a schedule.
 - **Full screen:** the **Full screen** button sits next to the zoom buttons and works while you explore or during a tour. The tours, tour bar, tour card and zoom stay available. **Exit full screen** or Escape returns to the page.
 - **Showing:** the one-line summary above the diagram folds the industry reading, depth, lines and deployment choices away. Open it to switch the reading to banking, telecom, airport, government, energy and utilities, or healthcare. The architecture stays the same; labels, roles, tours, samples and regulations change.
 - **Depth:** **Executive** hides sample payloads and the payload list in each tour step. **Architect** shows everything.
@@ -127,6 +128,15 @@ One part is self-managed only: IBM Data Gate for Confluent, a Kafka Connect sour
 Every other product with deployment details on the pages runs both as SaaS and self-managed. Some features differ by edition, and the part's details say so: the managed MCP servers come with the SaaS editions of watsonx.data and watsonx.data intelligence; reading Tableflow tables in place is documented for the watsonx.data software from version 2.3 and for watsonx.data as a Service; the built-in Confluent data source and the Netezza Nexus integration are documented for watsonx.data as a Service. Each deployment fact links to its vendor source and shows the date it was checked.
 
 ![Dark theme with the self-managed view](docs/dark-self-managed.png)
+
+## Country rules and residency marks
+
+The bar under the page header, on the full architecture, the whiteboard and the designer, holds two controls. The choice is kept between pages and visits, and travels in a shared link as `?country=sa&res=1`.
+
+- **Country rules:** Global, the UAE, Saudi Arabia, Qatar, Türkiye, Kuwait, Jordan or Oman. With a country picked, the regulation cards of each industry reading on the full architecture show that country's rules: its cyber authority, its central bank, its data protection law and the sector rules that could be confirmed. The whiteboard and the designer list the same rules under the board, closed until opened. Global shows no cards.
+- **Residency marks:** off until switched on. A solid **in-country** mark means a rule requires the data, or the systems that hold it, to stay in the country for the organisations the rule covers. A dashed **conditions** mark means the data may leave only under conditions or with approval. The marks sit on the parts that hold data (the sources, Content Cortex, Confluent, Master Data Management, watsonx.data and the data warehouses) and, where a rule covers processing or a transfer rule applies, on the parts that process it. The key under the diagram names the rules behind the marks. On the full architecture the marks follow the industry reading; on the whiteboard and the designer they show the rules that reach every sector.
+
+Every card links a government or regulator source, and the build refuses any other host. Each card has a residency class in `src/countries.py`: `in`, `cond` or none. None means the text sets no location rule, or that none could be confirmed from the official text; the card says which. Where no sector rule could be confirmed for a reading, a note says so and the reading shows the rules that reach every sector. The cards are summaries to guide architecture decisions, not legal advice: check the current texts with your compliance and legal teams.
 
 ## Tailor a session to its audience
 
@@ -233,6 +243,7 @@ It follows every tour of every industry reading to its summary, in the default a
 | `src/changes.py` | The change log. Its newest date is the "Last updated" date everywhere |
 | `src/industries.py` | Industry labels, roles and tours |
 | `src/regs.py` | Regulation cards and their official sources |
+| `src/countries.py` | The countries, their rule cards, each card's residency class, and the parts the residency marks sit on |
 | `src/samples.py` | Sample payloads per connection and industry |
 | `src/screens.py` | Illustrative screens per connection |
 | `src/tour3.js` | Full architecture behaviour: hover, pan and zoom, tours, full screen, pickers, depth, summary or detailed lines, session setup and the A3 poster |

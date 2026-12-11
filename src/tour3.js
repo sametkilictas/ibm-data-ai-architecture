@@ -17,6 +17,7 @@ for(const [id,n] of Object.entries(D.nodes)){if(n.p)(kids[n.p]=kids[n.p]||[]).pu
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const beh=()=>reduce.matches?'auto':'smooth';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let curRegs=[];
 let ind=0,tour=-1,ts=-1,pinned=null,regSel=null,z=1,timer=null,playing=false,anim=null,lastB=null,dragging=false,moved=false,d0=null;
 /* in the self-managed views a step that crosses a swapped part uses its own title, text and parts */
 const vstep=s=>(window.RUN&&RUN.swap&&(s.sx||s.sn))?Object.assign({},s,{t:s.st||s.t,x:s.sx||s.x,n:s.sn||s.n,f:null}):s;
@@ -180,10 +181,17 @@ function renderUcCards(){
   $('ucs').innerHTML=list.map((u,k)=>`<article class="uc"${okUc(k)?'':' hidden'}><p class="who">${esc(u.who)}</p><h3>${esc(u.q)}</h3><p class="meta">${esc(u.name)}, ${u.steps.length} steps</p><button type="button" class="trace" data-u="${k}">Take the tour</button></article>`).join('');
 }
 function renderRegs(){
-  const I=D.inds[ind];
-  $('regh').textContent=I.id==='cross'?'UAE-wide rules that shape every reading':`What shapes the ${I.name.toLowerCase()} reading`;
-  const rn=$('regnote');rn.hidden=!I.note;rn.innerHTML=I.note?`${esc(I.note[0])} <a href="${esc(I.note[1])}">Source: ${esc(new URL(I.note[1]).hostname.replace(/^www\./,''))}</a>`:'';
-  $('regs').innerHTML=I.regs.map((r,k)=>`<article class="reg${regSel&&regSel.k===k?' on':''}"><p class="sc">${esc(r.sc)}</p><h4>${esc(r.t)}</h4><p>${esc(r.x)}</p><div class="ra"><button type="button" class="btn sm" data-r="${k}" aria-pressed="false">Show on the diagram</button><a href="${esc(r.u)}">Source: ${esc(new URL(r.u).hostname.replace(/^www\./,''))}</a></div></article>`).join('');
+  const I=D.inds[ind],C=window.CTRY,code=C?C.code:'global',where=C&&C.name;
+  curRegs=code==='global'?[]:(C?C.cards(I.id):I.regs);
+  $('regh').textContent=code==='global'?'Rules that shape this reading, by country':(I.id==='cross'?`Rules in ${where} that shape every reading`:`What shapes the ${I.name.toLowerCase()} reading in ${where}`);
+  const rn=$('regnote');let note='';
+  if(code==='global')note='Pick a country under the page header to see its cyber, central bank, data protection and sector rules here.';
+  else if(code==='ae'&&I.note)note=`${esc(I.note[0])} <a href="${esc(I.note[1])}">Source: ${esc(new URL(I.note[1]).hostname.replace(/^www\./,''))}</a>`;
+  else if(I.id!=='cross'&&!curRegs.some(r=>r.sec))note=`No ${esc(I.name.toLowerCase())}-specific rule from an official source is listed for ${esc(where)} yet. The rules below reach every sector.`;
+  if(C&&C.note()&&code!=='global')note+=(note?' ':'')+esc(C.note());
+  rn.hidden=!note;rn.innerHTML=note;
+  $('regs').innerHTML=curRegs.map((r,k)=>`<article class="reg${regSel&&regSel.k===k?' on':''}"><p class="sc">${C?C.chip(r):''}${esc(C?C.label:r.sc)}</p><h4>${esc(r.t)}</h4><p>${esc(r.x)}</p><div class="ra"><button type="button" class="btn sm" data-r="${k}" aria-pressed="false">Show on the diagram</button><a href="${esc(r.u)}">Source: ${esc(new URL(r.u).hostname.replace(/^www\./,''))}</a></div></article>`).join('');
+  if(C)C.setInd(I.id);
 }
 function applyLabels(){
   const I=D.inds[ind];
@@ -203,7 +211,7 @@ function setInd(k,quiet){
   restore();if(!quiet)setHash(ind?'reading-'+D.inds[ind].id:'');
 }
 indRow.addEventListener('click',ev=>{const b=ev.target.closest('.ib');if(b&&+b.dataset.i!==ind)setInd(+b.dataset.i)});
-$('regs').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const k=+b.dataset.r,r=D.inds[ind].regs[k];
+$('regs').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const k=+b.dataset.r,r=curRegs[k];if(!r)return;
   if(tour>=0)exitTour(true);unpin();
   if(regSel&&regSel.k===k){regSel=null}else{regSel=r.n.slice();regSel.k=k}
   document.querySelectorAll('.reg').forEach((a,i)=>{a.classList.toggle('on',!!regSel&&regSel.k===i);a.querySelector('[data-r]').setAttribute('aria-pressed',String(!!regSel&&regSel.k===i))});
@@ -367,6 +375,7 @@ $('setup').addEventListener('click',openSetup);
   p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
   const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
   const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}
+addEventListener('countrychange',()=>{if(regSel){regSel=null;if(tour<0)restore()}renderRegs()});
 addEventListener('runchange',()=>{if(tour>=0){buildMarks();buildDots();renderTour(false)}else restore()});
 const sec=$('architecture'),fb=$('zfull');
 function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}

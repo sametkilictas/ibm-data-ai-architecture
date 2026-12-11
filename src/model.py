@@ -1,7 +1,7 @@
 """Data model for the interactive architecture: nodes, edges, use cases."""
 from facts import FACTS
 
-W, H = 1370, 1250
+W, H = 1660, 1250
 
 # id: (x, y, w, h, title, sub, kind, parent, is_container)
 # kind: g gray, b blue, m purple, p teal, s strip, src source
@@ -10,13 +10,13 @@ def N(i, x, y, w, h, t, s=None, k="g", p=None, c=False):
     NODES[i] = dict(x=x, y=y, w=w, h=h, t=t, s=s, k=k, p=p, c=c)
 
 # ---- Data control plane
-N("p_dint", 20, 20, 1296, 168, "watsonx.data intelligence", "Data control plane for meaning, quality, lineage, access and sharing", "ctrl", c=True)
+N("p_dint", 20, 20, 1620, 168, "watsonx.data intelligence", "Data control plane for meaning, quality, lineage, access and sharing", "ctrl", c=True)
 N("di_cat", 34, 84, 200, 84, "Catalog and glossary", "data classes, business terms", p="p_dint")
 N("di_dq", 246, 84, 170, 84, "Data quality", "profiling, rules, scores", p="p_dint")
 N("di_lin", 428, 84, 290, 84, "Lineage graph", "OpenLineage events and scanners", "m", p="p_dint")
 N("di_mcp", 730, 84, 176, 84, "MCP server", "context for agents", "m", p="p_dint")
-N("di_dpr", 918, 84, 190, 84, "Data protection rules", "mask, filter rows, deny", "p", p="p_dint")
-N("di_dph", 1120, 84, 182, 84, "Data Product Hub", "products, contracts", p="p_dint")
+N("di_dpr", 918, 84, 342, 84, "Data protection rules", "mask, filter rows, deny", "p", p="p_dint")
+N("di_dph", 1272, 84, 354, 84, "Data Product Hub", "products, contracts", p="p_dint")
 
 # ---- Sources column
 N("src_db", 20, 322, 170, 50, "Core databases", "Db2, Oracle, SaaS", "src")
@@ -57,7 +57,7 @@ N("wx_obj", 928, 442, 180, 50, "Object storage", "S3, IBM COS, ADLS", p="p_wxd")
 N("wx_ext", 928, 514, 180, 52, "External catalogs", "zero copy, both ways", p="p_wxd")
 N("wx_presto", 1124, 322, 180, 50, "Presto", "SQL, query optimizer", p="p_wxd")
 N("wx_spark", 1124, 382, 180, 50, "Spark", "batch, ML, Gluten", p="p_wxd")
-N("wx_db2", 1124, 442, 180, 50, "Db2, Netezza", "warehouse engines", p="p_wxd")
+N("wx_db2", 1124, 442, 180, 50, "Warehouse engines", "Db2, Netezza on shared tables", p="p_wxd")
 N("wx_os", 1124, 514, 180, 52, "OpenSearch, Cassandra", "search, operational apps", p="p_wxd")
 N("wx_meta", 928, 582, 376, 40, "Shared metastore for every engine", None, "s", p="p_wxd")
 N("wx_zones", 928, 638, 376, 52, "Raw and refined zones", "bronze and silver Iceberg tables", p="p_wxd")
@@ -77,7 +77,7 @@ N("or_mcp", 442, 942, 222, 50, "MCP toolkits", "data, content, live streams", "m
 N("or_guard", 676, 942, 222, 50, "Content guardrails", "block non-compliant output", "p", p="p_orch")
 
 N("p_people", 926, 830, 390, 170, "People and apps", "Analysts, data scientists, business users", "g", c=True)
-N("pe_bi", 938, 884, 177, 50, "BI and reporting", "SQL through Presto", p="p_people")
+N("pe_bi", 938, 884, 177, 50, "Analysts", "ad hoc SQL through Presto", p="p_people")
 N("pe_ds", 1127, 884, 177, 50, "Data science", "Spark, notebooks", p="p_people")
 N("pe_biz", 938, 942, 177, 50, "Business users, apps", "data products, agent chat", p="p_people")
 N("pe_int", 1127, 942, 177, 50, "IBM Integration", "APIs, events, AI gateway", p="p_people")
@@ -95,6 +95,21 @@ N("b_guard", 1124, 1104, 180, 52, "IBM Guardium", "data and AI security", p="p_b
 N("p_ocp", 20, 1190, 1296, 40, "Self-managed on Red Hat OpenShift through IBM Software Hub, with IBM Fusion and IBM Storage Ceph on premises and IBM Sovereign Core for sovereign control. SaaS on IBM Cloud and AWS.", None, "s")
 
 # ---- Edges: id -> dict(pts, kind, ends, labels[(x,y,text,anchor)], title)
+# ---- mock-up: warehouses as a layer of their own, reporting and planning, and (optional) business automation
+N("p_dw", 1380, 268, 260, 188, "Data warehouses", "Standalone, or on shared Iceberg", "data", c=True)
+N("dw_db2", 1392, 322, 236, 50, "Db2 Warehouse", "reporting marts, SQL", p="p_dw")
+N("dw_nz", 1392, 382, 236, 50, "Netezza", "high-concurrency analytics", p="p_dw")
+N("p_bi", 1380, 500, 260, 188, "Reporting and planning", "Dashboards, reports, plans", "data", c=True)
+N("bi_cog", 1392, 554, 236, 50, "Cognos Analytics", "dashboards, reports", p="p_bi")
+N("bi_pa", 1392, 614, 236, 50, "Planning Analytics", "plans, what-if, write-back", p="p_bi")
+# the platform rows span the wider canvas, and Build and secure spreads its parts over it
+NODES["p_ocp"]["w"] = 1620
+_f = (1104 - 24) / (NODES["p_build"]["w"] - 24)
+for _n in NODES.values():
+    if _n["p"] == "p_build":
+        _n["x"] = round(548 + (_n["x"] - 548) * _f); _n["w"] = round(_n["w"] * _f)
+NODES["p_build"]["w"] = 1104
+
 EDGES = {}
 def E(i, pts, k, ends, labels=(), title="", head=True):
     EDGES[i] = dict(pts=pts, k=k, ends=ends, labels=list(labels), title=title, head=head)
@@ -119,7 +134,7 @@ E("e_read3", [(1116, 467), (1122, 467)], "data", ["wx_ice", "wx_db2"], [], "Engi
 E("e_int_lin", [(470, 268), (470, 170)], "meta", ["p_int", "in_obs", "di_lin"], [(478, 214, "OpenLineage", "start"), (478, 228, "pipeline runs", "start")], "Integration emits OpenLineage events")
 E("e_wxd_lin", [(950, 268), (950, 238), (640, 238), (640, 170)], "meta", ["p_wxd", "wx_presto", "wx_spark", "di_lin", "di_cat"], [(652, 230, "query lineage, metadata", "start")], "watsonx.data emits lineage and metadata")
 E("e_rules", [(1000, 170), (1000, 266)], "pol", ["di_dpr", "p_wxd", "wx_presto"], [(1008, 214, "rules enforced", "start"), (1008, 228, "at query time", "start")], "Rules defined in intelligence, enforced in watsonx.data")
-E("e_dph", [(1210, 170), (1210, 266)], "meta", ["di_dph", "wx_gold", "p_wxd"], [(1218, 222, "data products", "start")], "Data products governed in intelligence, delivered from watsonx.data")
+E("e_dph", [(1290, 170), (1290, 266)], "meta", ["di_dph", "wx_gold", "p_wxd"], [(1282, 222, "data products", "end")], "Data products governed in intelligence, delivered from watsonx.data")
 E("e_dmcp_orch", [(896, 170), (896, 828)], "meta", ["di_mcp", "or_mcp", "p_orch"], [(890, 466, "agent", "end"), (890, 480, "context", "end")], "Agents read governed context over MCP")
 E("e_rtce_orch", [(794, 604), (814, 604), (814, 828)], "meta", ["cf_rtce", "or_mcp", "p_orch"], [(822, 690, "live state", "start"), (822, 704, "over MCP", "start")], "Live state to agents over MCP")
 E("e_mdm_orch", [(700, 778), (700, 828)], "data", ["mdm_ent", "or_agents"], [(708, 812, "entity API", "start")], "Agents call master entities")
@@ -146,7 +161,21 @@ U = {
     "sc": "https://www.ibm.com/products/concert/secure-coder",
     "vault": "https://www.ibm.com/docs/SSNFH6_5.4.x/hub/admin/vaults.html",
 }
+# ---- mock-up lines
+E("e_int_dw", [(760, 268), (760, 252), (1560, 252), (1560, 266)], "data", ["in_batch", "in_rep", "p_dw", "dw_db2", "dw_nz"], [(1336, 246, "batch, CDC", "start")], "Pipelines load the warehouses")
+E("e_dw_wxd", [(1316, 407), (1390, 407)], "data", ["wx_db2", "wx_ice", "wx_meta", "dw_db2", "dw_nz"], [(1348, 399, "shared", "middle"), (1348, 423, "Iceberg", "middle")], "Warehouses and the lakehouse share Iceberg tables")
+E("e_dint_dw", [(1470, 190), (1470, 266)], "meta", ["di_cat", "di_lin", "p_dw"], [(1478, 228, "catalog, lineage", "start")], "The warehouses are catalogued and traced")
+E("e_dw_bi", [(1510, 456), (1510, 498)], "data", ["dw_db2", "dw_nz", "bi_cog", "bi_pa"], [(1518, 482, "summary tables", "start")], "Reports read summary tables in the warehouses")
+E("e_wxd_bi", [(1316, 579), (1390, 579)], "data", ["wx_presto", "bi_cog"], [(1348, 571, "SQL", "middle")], "Reports query the lakehouse through Presto")
+E("e_bi_people", [(1400, 688), (1400, 712), (1362, 712), (1362, 910), (1318, 910)], "data", ["bi_cog", "bi_pa", "pe_bi", "pe_biz"], [(1372, 760, "dashboards,", "start"), (1372, 774, "reports, plans", "start")], "Dashboards, reports and plans reach people")
+
 INFO = {
+ "p_dw": ("IBM products", "IBM's data warehouses, as stores in their own right. They hold curated and summarised tables for reporting, and they can share Iceberg tables and metadata with watsonx.data, so a copy is optional.", "", "https://www.ibm.com/data-warehouse"),
+ "dw_db2": ("IBM product", "Db2 Warehouse: reporting marts and SQL analytics, as a service or as software.", "", "https://www.ibm.com/products/db2-warehouse"),
+ "dw_nz": ("IBM product", "Netezza: high-concurrency analytics, as an appliance, as software or as a service.", "", "https://www.ibm.com/products/netezza"),
+ "p_bi": ("IBM products", "Where people read and plan: Cognos Analytics for dashboards and reports, Planning Analytics for plans and what-if analysis.", "", None),
+ "bi_cog": ("IBM product", "Cognos Analytics: dashboards and reports. A live query is as fresh as the store it reads. A cached data set is as fresh as its last refresh.", "", "https://www.ibm.com/products/cognos-analytics"),
+ "bi_pa": ("IBM product", "Planning Analytics: plans, forecasts and what-if analysis in in-memory cubes that are loaded on a schedule. It writes plan data back.", "", "https://www.ibm.com/products/planning-analytics"),
  "p_dint": ("IBM product", "Catalog and glossary, data quality, lineage, data protection rules and Data Product Hub, with a managed MCP server for AI agents.", "The data control plane. It holds what each table means, where it came from and who may see it.", U["dint"]),
  "di_cat": ("Capability of watsonx.data intelligence", "Profiling assigns predefined data classes, such as IBAN, to columns, and stewards link columns to business terms.", "", None),
  "di_dq": ("Capability of watsonx.data intelligence", "Automated profiling, quality rules and scores, shown on each asset next to its lineage and business terms.", "", None),
@@ -200,7 +229,7 @@ INFO = {
  "or_mcp": ("Capability of watsonx Orchestrate", "MCP toolkits connect agents to MCP servers such as watsonx.data intelligence, Content Cortex and the Confluent Real-Time Context Engine.", "", None),
  "or_guard": ("Capability of watsonx Orchestrate", "Content guardrails detect and block non-compliant outputs before they reach users.", "", None),
  "p_people": ("Consumers", "Analysts, data scientists, business users and the apps they use.", "", None),
- "pe_bi": ("Consumer", "BI and reporting tools querying through Presto.", "", None),
+ "pe_bi": ("Consumer", "Analysts who run ad hoc SQL through Presto. Dashboards and reports come from Cognos Analytics, in Reporting and planning.", "", None),
  "pe_ds": ("Consumer", "Data scientists running Spark from notebooks, for example in watsonx.ai.", "", None),
  "pe_biz": ("Consumer", "Business users who subscribe to data products or work through agent chat, and the apps they use.", "", None),
  "pe_int": ("IBM product", "IBM Integration (formerly webMethods Hybrid Integration and Cloud Pak for Integration) connects applications, APIs, events and data. Event Endpoint Management publishes Kafka topics as governed, reusable event products, a gateway governs agent calls to models and MCP servers, and IBM MQ carries transactional messages.", "Apps reach data products and events through managed APIs instead of direct database access.", "https://www.ibm.com/products/webmethods-hybrid-integration"),
