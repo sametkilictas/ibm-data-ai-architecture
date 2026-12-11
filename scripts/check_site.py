@@ -147,6 +147,22 @@ for p in PAGES:
     for a in sorted(set(re.findall(r'href="#([^"]+)"', static))):
         check(a in ids, f"{p}: a link points to #{a}, which is not on the page.")
 
+# Country rules: the three diagram pages offer the same countries, carry every card, and link only official sources.
+import countries  # noqa: E402
+import model  # noqa: E402
+cards = countries.check(model.NODES)
+for p in ("index.html", "whiteboarding.html", "designer.html"):
+    t = (ROOT / p).read_text(encoding="utf-8")
+    for code, name, _ in countries.COUNTRIES:
+        check(f'<option value="{code}">{name}</option>' in t, f"{p}: the country selector has no option for {name}.")
+    check('id="resb"' in t, f"{p}: the residency marks switch is missing.")
+    for c in cards:
+        check(json.dumps(c["u"])[1:-1] in t, f"{p}: the rule {c['t']} ({c['sc']}) is not on the page.")
+check('id="ctry"' not in (ROOT / "sources.html").read_text(encoding="utf-8"), "sources.html: the country selector belongs on the diagram pages only.")
+for code in countries.CODES:
+    for ind in countries.ALL:
+        check(any(c["c"] == code and ind in c["ind"] for c in cards), f"{countries.NAME[code]} has no rule for the {ind} reading.")
+
 for n in notes:
     print("note:", n)
 if failures:
@@ -154,4 +170,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors and page budgets agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, country rules and page budgets agree. Last updated {day}.")

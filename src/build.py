@@ -188,6 +188,8 @@ ROLES = [
     ("HashiCorp Vault", "Holds the credentials every connection uses", "Security and platform teams"),
     ("IBM Integration", "Gives applications managed APIs and events, and governs agent calls to models and MCP servers", "Integration and API teams"),
     ("IBM Guardium", "Watches how data and AI are used, and flags risky access", "Security operations"),
+    ("Data warehouses (Db2 Warehouse, Netezza)", "Serve curated and summarised tables to reports, fast and for many users", "Warehouse and BI teams"),
+    ("Reporting and planning (Cognos Analytics, Planning Analytics)", "Turn tables into dashboards, reports and plans", "Analysts, finance"),
     ("Red Hat OpenShift", "Runs the self-managed stack", "Platform engineering"),
 ]
 # every product on the diagram has a row: the layers that are products, and the products drawn as single parts

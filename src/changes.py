@@ -14,6 +14,12 @@ def human(iso):
 
 
 CHANGES = [
+    ("2026-12-11", [
+        "Country rules: pick the UAE, Saudi Arabia, Qatar, Türkiye, Kuwait, Jordan or Oman on any of the three pages to see its cyber, central bank, data protection and sector rules, each from an official source. Global shows none.",
+        "Residency marks: a switch, off by default, marks the parts that hold or process data with what the selected country's rules say about keeping it in the country.",
+        "Data warehouses (Db2 Warehouse, Netezza) are a layer of their own beside watsonx.data, and Reporting and planning (Cognos Analytics, Planning Analytics) is a new layer that reads from both.",
+        "Saudi Arabia: the NCA and SAMA cards now say what each requires about hosting inside the Kingdom.",
+    ]),
     ("2026-12-08", [
         "Facts and sources, and What changed, moved to a page of their own. The full architecture and the whiteboard are shorter for it.",
         "Decisions and tour steps link to their claim with one Source link, in place of a line of source titles.",

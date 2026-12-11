@@ -60,12 +60,13 @@ E["e_models_orch"]["pts"] = [[470, 1120], [470, 1002]]
 E["e_models_orch"]["ends"] = ["p_models", "ai_serve", "m_3p", "or_agents"]
 E["e_wxd_people"]["ends"] = ["wx_presto", "wx_spark", "wx_milvus", "wx_os", "pe_bi", "pe_ds", "pe_biz"]
 E["e_legacy_ext"] = dict(pts=[[190, 472], [232, 472], [232, 452], [872, 452], [872, 556], [926, 556]], ends=["src_legacy", "wx_ext"], title="Existing platforms queried in place")
-E["e_share"] = dict(pts=[[1302, 126], [1342, 126], [1342, 967], [1304, 967]], ends=["di_dph", "pe_share"], title="Data products delivered to partners and regulators")
+E["e_share"] = dict(pts=[[1340, 170], [1340, 967], [1304, 967]], ends=["di_dph", "pe_share"], title="Data products delivered to partners and regulators")
 E["e_zones"] = dict(pts=[[1116, 690], [1116, 726]], ends=["wx_zones", "wx_gold"], title="Refined tables become curated tables")
 FK = dict(e_db_rep="m", e_cc_udi="h", e_evt_conn="s", e_z_dg="m", e_crm_mdm="m", e_cf1="s", e_cf2="s", e_cf3="s", e_flink_rtce="s",
           e_int_ice="h", e_int_milvus="h", e_tf_ext="z", e_mdm_gold="m", e_read="v", e_read1="v", e_read2="v", e_read3="v",
           e_int_lin="meta", e_wxd_lin="meta", e_rules="pol", e_dph="meta", e_dmcp_orch="meta", e_rtce_orch="meta", e_mdm_orch="v",
           e_wxd_people="v", e_orch_wxd="v", e_orch_people="v", e_gov_orch="meta", e_cc_orch="meta", e_models_gov="meta",
-          e_models_orch="v", e_legacy_ext="f", e_share="v", e_zones="h")
+          e_models_orch="v", e_legacy_ext="f", e_share="v", e_zones="h",
+          e_int_dw="m", e_dw_wxd="z", e_dint_dw="meta", e_dw_bi="v", e_wxd_bi="v", e_bi_people="v")
 for k in E: E[k]["k"] = FK[k]
 FRESH = {"pe_bi": "h", "pe_ds": "h", "pe_share": "h", "or_agents": "m", "pe_biz": "s", "pe_act": "s"}

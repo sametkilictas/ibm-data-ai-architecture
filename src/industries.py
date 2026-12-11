@@ -1,6 +1,7 @@
 """Industry readings: same nodes and edges, different labels, roles, regulations, tours and sample payloads."""
 
 from regs import U as R, REGS, NOTES, TEXT_FIX, reg, SECURE
+import countries
 
 def T(id, name, q, who, intro, steps):
     return dict(id=id, name=name, q=q, who=who, intro=intro, steps=steps)
@@ -235,5 +236,5 @@ INDUSTRIES.append(dict(id="health", name="Healthcare",
  ]))
 
 for _I in INDUSTRIES:
-    _I["regs"] = REGS[_I["id"]]
+    _I["regs"] = countries.by_industry(_I["id"])
     _I["regnote"] = NOTES.get(_I["id"])
