@@ -29,7 +29,8 @@ PAGES = ["index.html", "whiteboarding.html", "designer.html", "sources.html"]
 # see without opening anything, and the sections on the page. The word budgets are about a tenth above the pages as they
 # stood on 8 December 2026 (1,917, 2,141 and 384 words); the section budgets are the counts of that day, with room for
 # one more on the designer. Raise a budget on purpose, not to make a failing check pass.
-BUDGET = {"index.html": dict(words=2100, sections=8), "whiteboarding.html": dict(words=2350, sections=6), "designer.html": dict(words=450, sections=2)}
+# The count includes the diagram's own labels, so a new layer raises it: 2,100 grew to 2,150 with the data virtualization layer.
+BUDGET = {"index.html": dict(words=2150, sections=8), "whiteboarding.html": dict(words=2350, sections=6), "designer.html": dict(words=450, sections=2)}
 NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 OWN = ("https://sametkilictas.github.io", "https://github.com/sametkilictas", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
 failures, notes, unused = [], [], []

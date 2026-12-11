@@ -112,7 +112,7 @@ function runDot(){cancelAnimationFrame(raf);const dot=$('#dot'),trail=$('#trail'
     const p=trail.getPointAtLength(L*u);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 
 /* industry */
-function applyInd(){const I=D.inds[ind];
+function applyInd(){const I=D.inds[ind];if(window.CTRY)CTRY.setInd(I.id);
   Object.keys(D.box).forEach(k=>{if(!/^(pe_|or_agents|src_|p_cc$)/.test(k))return;const g=document.getElementById('b-'+k);if(!g)return;const t=g.querySelector('.t2');
     if(t)t.textContent=(I.c[k]||I.s[k]||D.box[k][5].split('\n')[0])});
   $$('.ib').forEach((b,i)=>b.setAttribute('aria-pressed',i===ind))}
@@ -344,6 +344,7 @@ $('#setup').onclick=openSetup;
 {const dv=$('#decview');if(dv)dv.onclick=()=>{decOn=!decOn;applyDecisions()}}
 {const r=$('#record');if(r)r.onclick=openRecord;const c=$('#startchk');if(c)c.onclick=openCheck}
 addEventListener('runchange',()=>render(false));
+addEventListener('countrychange',()=>{if(window.CTRY)CTRY.setInd(D.inds[ind].id)});
 {const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}
 
 

@@ -1,0 +1,47 @@
+name: Publish the pages
+
+# When the pages on main change, copy them to gh-pages, the branch GitHub Pages serves, and ask GitHub Pages to build.
+# A commit pushed by a workflow does not start that build by itself, which is why the last step asks for it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - whiteboarding.html
+      - designer.html
+      - sources.html
+      - feed.xml
+      - sitemap.xml
+      - favicon.svg
+      - apple-touch-icon.png
+      - og-*.png
+      - fonts/**
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the pages before they go live
+        run: python3 scripts/check_site.py
+      - name: Copy the pages to gh-pages
+        id: copy
+        run: bash scripts/publish.sh
+      - name: Ask GitHub Pages to build
+        if: steps.copy.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq .status
