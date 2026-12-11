@@ -16,9 +16,6 @@ SRC.update({
 })
 
 INFO2 = {
- "p_ba": ("IBM product, optional", "IBM Cloud Pak for Business Automation: workflow automation and decisions for processes that run for days and need people to approve steps.", "Add it when a process outlives one agent run. Agents take the open-ended steps; the workflow keeps the state, the deadlines and the approvals.", "https://www.ibm.com/products/cloud-pak-for-business-automation"),
- "ba_wf": ("Component", "Workflow: processes, cases and human tasks that run for days or weeks.", "", None),
- "ba_dec": ("Component", "Decisions: business rules that return the same answer for the same facts.", "", None),
  "pe_share": ("Consumer", "Other teams, partners and regulators who receive agreed datasets as data products.", "Subscribes to curated data products instead of copies.", SRC["dph"][1]),
  "pe_act": ("Consumer", "Automated reactions to events within seconds: block a payment, open a ticket, reroute a crew.", "Fed by stream processing and live state.", SRC["confluent"][1]),
  "src_legacy": ("Source", "Warehouses, data lakes and other clouds' tables that already hold history.", "Query in place first, then decide what to move.", SRC["wxd_new"][1]),
@@ -44,7 +41,7 @@ SMAP = {"src_legacy": "src_legacy", "src_partner": "src_partner", "src_apps": "s
 
 PEOPLE = ["pe_bi", "pe_ds", "pe_share", "pe_biz", "pe_act", "or_agents"]
 NEW = {
- "back-1": dict(draw=["pe_bi", "pe_ds", "pe_share", "pe_biz", "pe_act", "or_agents"], hl=PEOPLE, pin=(1296, 852),
+ "back-1": dict(draw=["pe_bi", "pe_ds", "pe_share", "pe_biz", "pe_act", "or_agents", "ba_wf", "ba_dec", "e_orch_ba", "e_ba_people"], hl=PEOPLE, pin=(1296, 852),
    co=[("or_agents", "Agents are consumers too. They need tools and permissions, not database access.", "l"), ("pe_bi", "One line per consumer: decision, freshness, access path, sensitivity.", "t")],
    why="Every later choice inherits these answers. The consumer list, with freshness and sensitivity, decides the serving paths, the stores and the integration styles.",
    cmp=(["Consumer", "Typical freshness", "Access path", "Shape of data"], [["Analysts and BI", "hours", "SQL", "aggregates"], ["Data scientists", "hours to days", "Spark, notebooks", "large history"], ["Partners, regulators", "daily or monthly", "data product", "agreed datasets"], ["AI agents", "minutes, live state", "MCP tools", "records, documents, context"], ["Apps and business users", "seconds", "API", "one record"], ["Automated actions", "seconds", "events", "one event"]]),

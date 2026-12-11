@@ -118,6 +118,22 @@ HEADER_CSS = FONT_CSS + """
 .hbtn:hover{background:var(--sb);color:var(--link)}
 .hbtn svg{width:18px;height:18px;flex:none}
 html{scroll-padding-top:76px}
+/* selection box: a quiet summary button, segmented controls on a soft track, and the tours as tabs */
+.vbar .vsum{min-height:40px;padding:0 12px;gap:8px;font-size:14px;border-color:var(--b2);background:var(--s0)}
+.vbar .vsum .vk{font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.pick{border-color:var(--line);padding:12px 16px 6px}
+.pick .indrow,.pick .ctl{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:center;gap:4px 12px;margin:0 0 8px}
+.pick .il{font-size:13px;font-weight:400;color:var(--ink2)}
+.pick .inds,.pick .rbtns{display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;background:var(--l1);border-radius:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;justify-self:start}
+.pick .ib,.pick .runrow .rbtn{min-height:34px;padding:0 12px;margin:0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--ink2);font-size:14px;flex:none}
+.pick .ib:hover,.pick .runrow .rbtn:hover{color:var(--ink);border-color:transparent}
+.pick .ib[aria-pressed=true],.pick .runrow .rbtn[aria-pressed=true]{background:var(--s0);color:var(--ink);border-color:var(--b2);font-weight:600}
+.pick .runrow .rbtns{flex-wrap:nowrap}.pick .lnote,.pick .runrow .rnote{flex-basis:auto;grid-column:2;margin:0 0 2px;font-size:12px;color:var(--ink2)}.pick .rnote:empty{display:none}
+@media (max-width:700px){.pick .indrow,.pick .ctl{grid-template-columns:1fr}.pick .lnote,.pick .runrow .rnote{grid-column:1}.pick .ib,.pick .runrow .rbtn{min-height:40px}}
+.chips{gap:2px}
+.chips .chip{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink2);min-height:40px;padding:0 12px;white-space:nowrap}
+.chips .chip:hover{color:var(--ink)}
+.chips .chip[aria-pressed=true]{background:transparent;color:var(--ink);border-bottom-color:var(--blue);font-weight:600}
 .hsel{position:relative;padding:0 12px;gap:6px}.hsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit;font-size:16px;border:0;appearance:none;-webkit-appearance:none}
 .hsel .hc{font-size:13px;font-weight:600;letter-spacing:.03em}.hsel .hc:empty{display:none}.hsel:focus-within{outline:2px solid var(--blue);outline-offset:-2px}
 .hsel.on{border-color:#6929c4;color:#6929c4}.hres{padding:0 12px}.hres[aria-pressed=true]{background:#6929c4;border-color:#6929c4;color:#fff}

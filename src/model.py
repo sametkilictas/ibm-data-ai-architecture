@@ -99,19 +99,17 @@ N("p_ocp", 20, 1190, 1296, 40, "Self-managed on Red Hat OpenShift through IBM So
 N("p_dv", 1420, 268, 260, 188, "IBM Data Virtualization", "Query data where it lives", "data", c=True)
 N("dv_virt", 1432, 322, 236, 50, "Virtual tables", "one view over many sources", p="p_dv")
 N("dv_push", 1432, 382, 236, 50, "Governed queries", "masking, row filters, deny", "p", p="p_dv")
+N("p_ba", 1420, 964, 260, 188, "Business automation", "Workflows and decisions", "data", c=True)
+N("ba_wf", 1432, 1018, 236, 50, "Workflow", "processes, cases, human tasks", p="p_ba")
+N("ba_dec", 1432, 1078, 236, 50, "Decisions", "business rules", p="p_ba")
 N("p_dw", 1420, 500, 260, 188, "Data warehouses", "Standalone, or on shared Iceberg", "data", c=True)
 N("dw_db2", 1432, 554, 236, 50, "Db2 Warehouse", "reporting marts, SQL", p="p_dw")
 N("dw_nz", 1432, 614, 236, 50, "Netezza", "high-concurrency analytics", p="p_dw")
 N("p_bi", 1420, 732, 260, 188, "Reporting and planning", "Dashboards, reports, plans", "data", c=True)
 N("bi_cog", 1432, 786, 236, 50, "Cognos Analytics", "dashboards, reports", p="p_bi")
 N("bi_pa", 1432, 846, 236, 50, "Planning Analytics", "plans, what-if, write-back", p="p_bi")
-# the platform rows span the wider canvas, and Build and secure spreads its parts over it
-NODES["p_ocp"]["w"] = 1620
-_f = (1104 - 24) / (NODES["p_build"]["w"] - 24)
-for _n in NODES.values():
-    if _n["p"] == "p_build":
-        _n["x"] = round(548 + (_n["x"] - 548) * _f); _n["w"] = round(_n["w"] * _f)
-NODES["p_build"]["w"] = 1104
+# the platform slab spans the wider canvas
+NODES["p_ocp"]["w"] = 1660  # the platform slab runs under every layer, the right-hand column included
 
 EDGES = {}
 def E(i, pts, k, ends, labels=(), title="", head=True):
@@ -174,9 +172,14 @@ E("e_dv_dw", [(1550, 498), (1550, 458)], "data", ["dw_db2", "dw_nz", "dv_virt"],
 E("e_dw_bi", [(1510, 688), (1510, 730)], "data", ["dw_db2", "dw_nz", "bi_cog", "bi_pa"], [(1518, 714, "summary tables", "start")], "Reports read summary tables in the warehouses")
 E("e_wxd_bi", [(1316, 760), (1418, 760)], "data", ["wx_presto", "bi_cog"], [(1368, 752, "SQL", "middle")], "Reports query the lakehouse through Presto")
 E("e_bi_people", [(1420, 880), (1318, 880)], "data", ["bi_cog", "bi_pa", "pe_bi", "pe_biz"], [(1368, 872, "reports,", "middle"), (1368, 896, "plans", "middle")], "Dashboards, reports and plans reach people")
+E("e_orch_ba", [(880, 1000), (880, 1030), (1400, 1030), (1400, 1058), (1430, 1058)], "data", ["or_agents", "ba_wf", "ba_dec"], [(1000, 1024, "agents start workflows", "start")], "Agents start and update workflows")
+E("e_ba_people", [(1420, 985), (1318, 985)], "data", ["ba_wf", "pe_biz"], [(1368, 977, "tasks", "middle")], "Workflows give people tasks and approvals")
 E("e_dv_people", [(1420, 430), (1392, 430), (1392, 950), (1318, 950)], "data", ["dv_push", "dv_virt", "pe_bi", "pe_ds", "pe_biz"], [(1346, 942, "SQL", "start")], "People and apps query virtual tables and see only what the rules allow")
 
 INFO = {
+ "p_ba": ("IBM product", "IBM Cloud Pak for Business Automation: workflow automation and decisions for processes that run for days and need people to approve steps.", "Agents take the open-ended steps; the workflow keeps the state, the deadlines and the approvals.", "https://www.ibm.com/products/cloud-pak-for-business-automation"),
+ "ba_wf": ("Component", "Workflow: processes, cases and human tasks that run for days or weeks.", "", None),
+ "ba_dec": ("Component", "Decisions: business rules that return the same answer for the same facts.", "", None),
  "p_dv": ("IBM product", "IBM Data Virtualization: one SQL view over data that stays where it is, in source databases, the lakehouse and the warehouses.", "Use it when data must not move. It enforces the data protection rules from watsonx.data intelligence.", "https://www.ibm.com/docs/en/ws-and-kc?topic=rules-authorization-model-views"),
  "dv_virt": ("Capability", "Virtual tables: views that join data across sources without copying it, governed through the catalog.", "", None),
  "dv_push": ("Capability", "Governed queries: each query runs in place, and masking, row filter and deny rules apply to the result.", "", None),
