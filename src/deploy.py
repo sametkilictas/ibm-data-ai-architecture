@@ -93,6 +93,8 @@ P = {
 S.update({
     "dv_doc": ("Data Virtualization, IBM Docs", "https://www.ibm.com/docs/en/ws-and-kc?topic=rules-authorization-model-views"),
     "dv_saas": ("What's new, Cloud Pak for Data as a Service, IBM Docs", "https://dataplatform.cloud.ibm.com/docs/content/wsj/getting-started/whats-new.html?context=cpdaas&audience=wdp"),
+    "dv_hub": ("Data Virtualization on IBM Software Hub, IBM Docs", "https://www.ibm.com/docs/en/software-hub/5.4.x?topic=services-data-virtualization"),
+    "ba_doc": ("Cloud Pak for Business Automation on Red Hat OpenShift, IBM Docs", "https://www.ibm.com/docs/en/cloud-paks/cp-biz-automation/25.0.1?topic=started-getting-red-hat-openshift"),
     "db2wh": ("IBM Db2 Warehouse", "https://www.ibm.com/products/db2-warehouse"),
     "nz": ("IBM Netezza", "https://www.ibm.com/products/netezza"),
     "cog": ("IBM Cognos Analytics", "https://www.ibm.com/products/cognos-analytics"),
@@ -101,7 +103,8 @@ S.update({
     "pa_hub": ("Installing Planning Analytics on IBM Software Hub, IBM Docs", "https://www.ibm.com/docs/en/software-hub/5.1.x?topic=pa-installing"),
 })
 P.update({
-    "dv": dict(runs="self", text="Runs on premises through IBM Software Hub and Cloud Pak for Data. In June 2026 IBM announced that the service on Cloud Pak for Data as a Service would be removed in October 2026.", src=["dv_doc", "dv_saas"]),
+    "dv": dict(runs="self", text="Runs on premises through IBM Software Hub and Cloud Pak for Data. In June 2026 IBM announced that the service on Cloud Pak for Data as a Service would be removed in October 2026.", src=["dv_hub", "dv_doc", "dv_saas"]),
+    "ba": dict(runs="self", text="Software on Red Hat OpenShift, on premises or on the OpenShift services of IBM Cloud, AWS and Azure.", src=["ba_doc"]),
     "db2wh": dict(runs="both", text="As a service on AWS, or as software you run yourself.", src=["db2wh"]),
     "nz": dict(runs="both", text="An on-premises appliance, SaaS on AWS or Microsoft Azure, or in your own cloud account.", src=["nz"]),
     "dw_all": dict(runs="both", text="Both warehouses come as a service and in a form you run yourself.", src=["db2wh", "nz"]),
@@ -110,7 +113,7 @@ P.update({
     "bi_all": dict(runs="both", text="Both products come as a service and as software you run yourself.", src=["cog", "pa"]),
 })
 NODE = {}
-for _k, _v in dict(p_dv="dv", dv_virt="dv", dv_push="dv", p_dw="dw_all", dw_db2="db2wh", dw_nz="nz", p_bi="bi_all", bi_cog="cog", bi_pa="pa").items(): NODE[_k] = _v
+for _k, _v in dict(p_ba="ba", ba_wf="ba", ba_dec="ba", p_dv="dv", dv_virt="dv", dv_push="dv", p_dw="dw_all", dw_db2="db2wh", dw_nz="nz", p_bi="bi_all", bi_cog="cog", bi_pa="pa").items(): NODE[_k] = _v
 for k in ["p_dint", "di_cat", "di_dq", "di_lin", "di_dpr", "di_dph"]: NODE[k] = "wdi"
 NODE["di_mcp"] = "wdi_mcp"
 for k in ["p_int", "in_rep", "in_batch", "in_stream", "in_udi", "in_obs", "in_remote"]: NODE[k] = "wxi"

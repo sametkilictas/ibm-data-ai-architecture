@@ -68,6 +68,6 @@ FK = dict(e_db_rep="m", e_cc_udi="h", e_evt_conn="s", e_z_dg="m", e_crm_mdm="m",
           e_int_lin="meta", e_wxd_lin="meta", e_rules="pol", e_dph="meta", e_dmcp_orch="meta", e_rtce_orch="meta", e_mdm_orch="v",
           e_wxd_people="v", e_orch_wxd="v", e_orch_people="v", e_gov_orch="meta", e_cc_orch="meta", e_models_gov="meta",
           e_models_orch="v", e_legacy_ext="f", e_share="v", e_zones="h",
-          e_int_dw="m", e_dw_wxd="z", e_dint_dw="meta", e_rules_dv="pol", e_dv_wxd="f", e_dv_dw="f", e_dv_people="v", e_orch_ba="v", e_ba_people="v", e_dw_bi="v", e_wxd_bi="v", e_bi_people="v")
+          e_int_dw="m", e_dw_wxd="z", e_dint_dw="meta", e_rules_dv="pol", e_dv_wxd="f", e_dv_dw="f", e_dv_people="v", e_rules_guard="pol", e_dv_src="f", e_orch_ba="v", e_ba_people="v", e_dw_bi="v", e_wxd_bi="v", e_bi_people="v")
 for k in E: E[k]["k"] = FK[k]
 FRESH = {"pe_bi": "h", "pe_ds": "h", "pe_share": "h", "or_agents": "m", "pe_biz": "s", "pe_act": "s"}

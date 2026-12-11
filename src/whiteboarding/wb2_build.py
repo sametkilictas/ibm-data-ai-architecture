@@ -144,8 +144,8 @@ ind_btns = "".join(f'<button class="ib" type="button" data-i="{i}" aria-pressed=
 LEG = [("#d02670", "solid", "Seconds"), ("#198038", "solid", "Minutes"), ("#0f62fe", "solid", "Hours"), ("#6f6f6f", "solid", "Serving"), ("#8a3ffc", "dashed", "Metadata and context"), ("#007d79", "solid;border-top-width:4px", "Policy"), ("#6f6f6f", "dashed", "Query in place"), ("#393939", "dotted", "Same copy, no move")]
 legend = "".join(f'<li><i style="border-color:{c};border-top-style:{s}"></i>{t}</li>' for c, s, t in LEG)
 # blank board for live sessions: the same containers, empty, with the question each one answers
-BLANK_Q = {"p_people": [1, 2], "p_orch": [3], "p_wxd": [3, 4, 5, 6], "p_mdm": [5], "p_int": [7], "p_cf": [7], "p_dint": [9],
-           "p_build": [10, 12], "p_gov": [11], "p_models": [11], "p_infra": [13]}
+BLANK_Q = {"p_people": [1, 2], "p_orch": [3], "p_bi": [4], "p_wxd": [3, 5, 6, 7], "p_mdm": [6], "p_int": [8], "p_cf": [8], "p_dint": [10],
+           "p_build": [11, 13], "p_gov": [12], "p_models": [12], "p_infra": [14]}
 # a question is printed in the box where its pin sits on the live board
 for _i, _s in enumerate(C.STEPS, 1):
     for _k, _n in N.items():
@@ -213,7 +213,7 @@ page = f"""<!DOCTYPE html>
 <section class="band"><div class="wrap hg"><div>
 <h1><span class="eyebrow">Architecture whiteboarding guide for data and AI</span>Draw the architecture backwards, from the decision to the data</h1>
 <p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then one record walks forward to prove the design holds.</p>
-<ol class="parts"><li><b>1. Work back</b>From consumers to sources in eight decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
+<ol class="parts"><li><b>1. Work back</b>From consumers to sources in nine decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
 </div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
 <div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>

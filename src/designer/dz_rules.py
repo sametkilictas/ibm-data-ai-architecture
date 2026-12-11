@@ -48,6 +48,7 @@ CONN = [
     ("dv_virt", "di_cat", "meta", "virtual assets", "Virtual tables are published to the catalog, where the protection rules attach to them."),
     ("di_dpr", "dv_push", "pol", "rules at query time", "Data Virtualization applies the protection rules to virtual tables: columns are masked, rows filtered or access denied."),
     ("dv_push", "pe_bi", "v", "SQL", "Analysts query virtual tables with SQL and see only what the rules allow."),
+    ("dv_push", "bi_cog", "v", "SQL", "Cognos Analytics reports on virtual tables with SQL, as on any other source."),
     ("di_dpr", "b_guard", "pol", "rules at the source", "Guardium Data Protection enforces the same rules at the data source by rewriting queries, for example to mask a column."),
     # business automation (optional, designer only)
     ("or_agents", "ba_wf", "v", "starts, updates", "An agent starts or updates a workflow when a request needs approvals or steps that run for days."),

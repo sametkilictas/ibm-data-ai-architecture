@@ -99,9 +99,10 @@ N("p_ocp", 20, 1190, 1296, 40, "Self-managed on Red Hat OpenShift through IBM So
 N("p_dv", 1420, 268, 260, 188, "IBM Data Virtualization", "Query data where it lives", "data", c=True)
 N("dv_virt", 1432, 322, 236, 50, "Virtual tables", "one view over many sources", p="p_dv")
 N("dv_push", 1432, 382, 236, 50, "Governed queries", "masking, row filters, deny", "p", p="p_dv")
-N("p_ba", 1420, 964, 260, 188, "Business automation", "Workflows and decisions", "data", c=True)
-N("ba_wf", 1432, 1018, 236, 50, "Workflow", "processes, cases, human tasks", p="p_ba")
-N("ba_dec", 1432, 1078, 236, 50, "Decisions", "business rules", p="p_ba")
+# kept above y=1050 and compact: the whiteboard moves everything below that line
+N("p_ba", 1420, 940, 260, 112, "Business automation", "Workflows and decisions", "data", c=True)
+N("ba_wf", 1432, 990, 112, 50, "Workflow", "human tasks", p="p_ba")
+N("ba_dec", 1556, 990, 112, 50, "Decisions", "business rules", p="p_ba")
 N("p_dw", 1420, 500, 260, 188, "Data warehouses", "Standalone, or on shared Iceberg", "data", c=True)
 N("dw_db2", 1432, 554, 236, 50, "Db2 Warehouse", "reporting marts, SQL", p="p_dw")
 N("dw_nz", 1432, 614, 236, 50, "Netezza", "high-concurrency analytics", p="p_dw")
@@ -172,8 +173,10 @@ E("e_dv_dw", [(1550, 498), (1550, 458)], "data", ["dw_db2", "dw_nz", "dv_virt"],
 E("e_dw_bi", [(1510, 688), (1510, 730)], "data", ["dw_db2", "dw_nz", "bi_cog", "bi_pa"], [(1518, 714, "summary tables", "start")], "Reports read summary tables in the warehouses")
 E("e_wxd_bi", [(1316, 760), (1418, 760)], "data", ["wx_presto", "bi_cog"], [(1368, 752, "SQL", "middle")], "Reports query the lakehouse through Presto")
 E("e_bi_people", [(1420, 880), (1318, 880)], "data", ["bi_cog", "bi_pa", "pe_bi", "pe_biz"], [(1368, 872, "reports,", "middle"), (1368, 896, "plans", "middle")], "Dashboards, reports and plans reach people")
-E("e_orch_ba", [(880, 1000), (880, 1030), (1400, 1030), (1400, 1058), (1430, 1058)], "data", ["or_agents", "ba_wf", "ba_dec"], [(1000, 1024, "agents start workflows", "start")], "Agents start and update workflows")
-E("e_ba_people", [(1420, 985), (1318, 985)], "data", ["ba_wf", "pe_biz"], [(1368, 977, "tasks", "middle")], "Workflows give people tasks and approvals")
+E("e_orch_ba", [(880, 1000), (880, 1030), (1400, 1030), (1400, 1015), (1430, 1015)], "data", ["or_agents", "ba_wf", "ba_dec"], [(1000, 1024, "agents start workflows", "start")], "Agents start and update workflows")
+E("e_ba_people", [(1420, 975), (1318, 975)], "data", ["ba_wf", "pe_biz"], [(1368, 968, "tasks", "middle")], "Workflows give people tasks and approvals")
+E("e_rules_guard", [(1330, 190), (1330, 1130), (1306, 1130)], "pol", ["di_dpr", "b_guard"], [(1338, 1100, "rules at", "start"), (1338, 1114, "the source", "start")], "Rules defined in intelligence, enforced at the data source by Guardium Data Protection")
+E("e_dv_src", [(20, 347), (8, 347), (8, 196), (1404, 196), (1404, 300), (1418, 300)], "data", ["src_db", "src_z", "src_crm", "dv_virt"], [(16, 262, "query in place", "start")], "Virtual tables query the sources in place")
 E("e_dv_people", [(1420, 430), (1392, 430), (1392, 950), (1318, 950)], "data", ["dv_push", "dv_virt", "pe_bi", "pe_ds", "pe_biz"], [(1346, 942, "SQL", "start")], "People and apps query virtual tables and see only what the rules allow")
 
 INFO = {

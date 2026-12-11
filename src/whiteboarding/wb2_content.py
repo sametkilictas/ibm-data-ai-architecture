@@ -51,12 +51,17 @@ NEW = {
    why="Freshness is the biggest cost driver on the board. Seconds need always-on streaming; hours need a schedule.",
    cmp=(["Budget", "Integration style", "Runs", "Effort to operate", "Load on the source"], [["Seconds", "event streaming, stream processing", "always on", "highest: schemas, replay, monitoring", "low, events published"], ["Minutes", "change data capture", "always on, light", "medium", "low, reads the log"], ["Hours", "batch ETL or ELT", "on a schedule", "lowest", "during the load window"]]),
    then=["Seconds: plan Schema Registry contracts and a replay policy.", "Minutes: confirm log access on each source database.", "Hours: agree on load windows with each source owner."]),
- "back-3": dict(draw=["wx_presto", "wx_spark", "wx_milvus", "wx_os", "di_dph", "di_mcp", "or_mcp", "cf_rtce", "pe_int", "bi_cog", "bi_pa", "e_wxd_people", "e_orch_people", "e_share", "e_orch_wxd", "e_dmcp_orch", "e_rtce_orch", "e_wxd_bi", "e_bi_people"],
+ "back-3": dict(draw=["wx_presto", "wx_spark", "wx_milvus", "wx_os", "di_dph", "di_mcp", "or_mcp", "cf_rtce", "pe_int", "e_wxd_people", "e_orch_people", "e_share", "e_orch_wxd", "e_dmcp_orch", "e_rtce_orch"],
    hl=["wx_presto", "wx_spark", "di_dph", "di_mcp", "or_mcp", "wx_milvus", "wx_os", "cf_rtce", "pe_int"], pin=(1120, 808),
    co=[("or_mcp", "Agents call tools that apply the same rules as a person in that role.", "l"), ("wx_presto", "Presto serves SQL and can federate to other sources.", "t")],
    why="The serving path sets response time and who enforces access. The wrong path pushes load onto the wrong system.",
    cmp=(["Path", "Response", "Who enforces access", "Best for"], [["SQL through Presto", "seconds per query", "protection rules at query time", "analysts, BI"], ["Data product", "scheduled or on demand", "contract and subscription", "partners, other teams"], ["MCP tools", "per call", "tool permissions and rules", "agents"], ["Search and retrieval", "milliseconds", "index and document access rules", "grounded answers"], ["Live state or API", "milliseconds", "API and tool policies", "apps, automated actions"]]),
    then=["Agents get tools, never credentials.", "Partners get data products, never direct table access.", "Apps never ask the analytical engine for single records."]),
+ "back-reports": dict(draw=["bi_cog", "bi_pa", "e_wxd_bi", "e_bi_people"], hl=["bi_cog", "bi_pa", "wx_presto"], pin=(1664, 748),
+   co=[("bi_cog", "A live query is as fresh as the store it reads.", "l"), ("bi_pa", "Loaded on a schedule; plans are written back.", "l")],
+   why="Reporting is where freshness is promised to people. The store behind a dashboard decides how many can use it and how old its figures are.",
+   cmp=(["Reads from", "Freshness", "Many users at once", "Best for"], [["Warehouse summary table", "minutes to hours", "yes", "standard dashboards and reports"], ["Live SQL through Presto", "as fresh as the tables", "some", "exploration, detail on demand"], ["Virtual tables", "as fresh as the source", "few", "data that must not move"], ["Planning cube", "hourly or daily", "yes", "plans, forecasts, what-if"]]),
+   then=["Every dashboard states how old its figures are.", "A summary table is built only for a question many people ask.", "Plans state the date of their actuals."]),
  "back-4": dict(draw=["wx_ext", "src_legacy", "dv_virt", "dv_push", "e_legacy_ext", "e_dv_wxd", "e_dv_people"], hl=["wx_ext", "wx_presto", "src_legacy", "dv_virt", "dv_push"], pin=(900, 500),
    co=[("wx_ext", "Zero copy: read Iceberg tables from other catalogs where they are.", "r"), ("src_legacy", "Query existing platforms in place before building pipelines.", "r")],
    why="Moving data costs pipelines, storage and governance. Leaving it in place costs query speed and load on the source.",
@@ -141,13 +146,13 @@ for s in STEPS:
 def remap_ex(ex): return ex
 INDUSTRIES = []
 WALK = {
- "cross": [["src_db", "in_rep"], ["in_rep", "wx_ice", "wx_zones"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "di_dph", "pe_share"], ["di_mcp", "or_mcp", "or_agents", "pe_biz"], ["wx_gold", "wx_presto", "pe_bi"]],
- "banking": [["src_evt", "cf_conn"], ["cf_conn", "cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["cf_rtce", "or_mcp", "or_agents"], ["cf_flink", "cf_tf", "wx_ext", "wx_zones", "wx_gold"], ["wx_gold", "wx_presto", "pe_bi", "pe_ds"]],
- "telecom": [["src_evt", "cf_conn"], ["cf_conn", "cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "wx_spark", "pe_ds"]],
- "airport": [["src_evt", "cf_conn"], ["cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_biz"], ["p_cc", "or_mcp", "or_agents"], ["cf_tf", "wx_ext", "wx_gold"], ["wx_gold", "di_dph", "pe_share"]],
- "government": [["src_db", "in_rep"], ["in_rep", "wx_ice", "wx_zones"], ["mdm_match", "mdm_ent", "wx_gold"], ["p_cc", "in_udi", "wx_milvus"], ["wx_milvus", "or_mcp", "or_agents"], ["wx_gold", "di_dph", "pe_share"]],
- "energy": [["src_evt", "cf_conn"], ["cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["mdm_ent", "or_agents", "pe_biz"], ["cf_tf", "wx_ext", "wx_zones", "wx_gold"], ["wx_gold", "wx_spark", "pe_ds"]],
- "health": [["src_evt", "in_stream"], ["in_stream", "wx_ice", "wx_zones"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "wx_presto", "pe_bi"], ["p_cc", "or_mcp", "or_agents", "ai_serve"], ["wx_gold", "di_dph", "pe_share"]],
+ "cross": [["src_db", "in_rep"], ["in_rep", "wx_ice", "wx_zones"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "di_dph", "pe_share"], ["di_mcp", "or_mcp", "or_agents", "pe_biz"], ["wx_gold", "dw_db2", "bi_cog", "di_lin", "pe_biz"], ["src_crm", "dv_virt", "dv_push", "pe_bi"]],
+ "banking": [["src_evt", "cf_conn"], ["cf_conn", "cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["cf_rtce", "or_mcp", "or_agents"], ["or_agents", "ba_wf", "ba_dec", "pe_biz"], ["cf_flink", "cf_tf", "wx_ext", "wx_zones", "wx_gold"], ["wx_gold", "dw_db2", "bi_cog", "wx_spark", "pe_ds"]],
+ "telecom": [["src_evt", "cf_conn"], ["cf_conn", "cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "wx_presto", "bi_cog", "wx_spark", "pe_ds"], ["dw_nz", "bi_pa", "pe_biz"]],
+ "airport": [["src_evt", "cf_conn"], ["cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_biz"], ["p_cc", "or_mcp", "or_agents", "ba_wf", "pe_biz"], ["cf_tf", "wx_ext", "wx_gold"], ["wx_gold", "di_dph", "pe_share"], ["wx_gold", "wx_presto", "bi_cog", "pe_bi"]],
+ "government": [["src_db", "in_rep"], ["in_rep", "wx_ice", "wx_zones"], ["mdm_match", "mdm_ent", "wx_gold"], ["src_legacy", "dv_virt", "dv_push", "pe_biz"], ["p_cc", "in_udi", "wx_milvus"], ["wx_milvus", "or_mcp", "or_agents", "ba_wf", "ba_dec"], ["wx_gold", "di_dph", "pe_share"]],
+ "energy": [["src_evt", "cf_conn"], ["cf_kafka", "cf_flink"], ["cf_flink", "cf_rtce", "pe_act"], ["mdm_ent", "or_agents", "pe_biz"], ["cf_tf", "wx_ext", "wx_zones", "wx_gold"], ["wx_gold", "wx_spark", "pe_ds", "dw_db2", "bi_cog", "bi_pa"]],
+ "health": [["src_evt", "in_stream"], ["in_stream", "wx_ice", "wx_zones"], ["src_crm", "mdm_match", "mdm_ent"], ["wx_gold", "wx_presto", "bi_cog", "pe_bi"], ["p_cc", "or_mcp", "or_agents", "ai_serve"], ["wx_gold", "di_dph", "pe_share"], ["src_legacy", "dv_virt", "dv_push", "pe_biz"]],
 }
 for I in C.INDUSTRIES:
     n = copy.deepcopy(I)
@@ -159,7 +164,7 @@ for I in C.INDUSTRIES:
 LIT = {
  "start-small": ["pe_bi", "or_agents", "wx_presto", "or_mcp", "di_mcp", "wx_ext", "src_legacy", "in_rep", "in_batch", "wx_ice", "wx_obj", "wx_zones", "wx_gold", "di_cat", "di_dpr", "b_vault", "src_db", "src_crm"],
  "start-big": None,
- "modernize": ["src_legacy", "src_db", "wx_db2", "wx_ext", "wx_ice", "wx_obj", "wx_zones", "wx_gold", "in_batch", "in_rep", "wx_presto", "wx_spark", "pe_bi", "di_cat", "di_lin", "b_bob"],
+ "modernize": ["src_legacy", "src_db", "dv_virt", "dw_db2", "dw_nz", "bi_cog", "wx_db2", "wx_ext", "wx_ice", "wx_obj", "wx_zones", "wx_gold", "in_batch", "in_rep", "wx_presto", "wx_spark", "pe_bi", "di_cat", "di_lin", "b_bob"],
  "sovereign": ["inf_hub", "inf_ocp", "inf_cpu", "inf_gpu", "inf_sto", "inf_net", "b_vault", "gv_inv", "gv_eval", "ai_reg", "ai_serve", "ai_wb", "di_dpr", "in_remote", "in_rep", "in_batch", "in_stream", "wx_ice", "wx_zones", "wx_gold", "or_mcp", "or_agents", "p_cc"],
 }
 JOURNEYS = []
@@ -220,8 +225,9 @@ DMAP = {
     "back-1": {"Analysts and BI": ["pe_bi"], "Data scientists": ["pe_ds"], "Partners and regulators": ["pe_share"], "AI agents": ["or_agents"],
                "Applications": ["pe_biz", "pe_int"], "Automated actions": ["pe_act"]},
     "back-2": {"Seconds": ["cf_conn", "cf_kafka", "cf_flink"], "Minutes": ["in_rep", "cf_dg"], "Hours or daily": ["in_batch"]},
-    "back-3": {"SQL for analytics": ["wx_presto", "wx_spark"], "Dashboards and plans": ["bi_cog", "bi_pa"], "Data products": ["di_dph"], "Agent tools over MCP": ["or_mcp", "di_mcp"],
+    "back-3": {"SQL for analytics": ["wx_presto", "wx_spark"], "Data products": ["di_dph"], "Agent tools over MCP": ["or_mcp", "di_mcp"],
                "Search and retrieval": ["wx_milvus", "wx_os"], "APIs and live state": ["cf_rtce", "pe_int"]},
+    "back-reports": {"Warehouse summary tables": ["dw_db2", "dw_nz"], "Live SQL on the lakehouse": ["bi_cog", "wx_presto"], "Virtual tables": ["dv_virt"], "Planning cubes": ["bi_pa"]},
     "back-4": {"Query in place": ["src_legacy", "dv_virt", "dv_push"], "Bring it in": ["in_rep", "in_batch"], "Read with zero copy": ["wx_ext"]},
     "back-5": {"Lakehouse tables": ["wx_ice", "wx_obj", "wx_meta"], "Warehouse": ["wx_db2", "dw_db2", "dw_nz"], "Operational store": ["wx_os"], "Event log": ["cf_kafka"],
                "Vector and search": ["wx_milvus", "wx_os"], "Content repository": ["p_cc"], "Master data": ["mdm_match", "mdm_ent"]},
