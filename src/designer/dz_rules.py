@@ -52,6 +52,7 @@ CONN = [
     ("di_dpr", "b_guard", "pol", "rules at the source", "Guardium Data Protection enforces the same rules at the data source by rewriting queries, for example to mask a column."),
     # business automation (optional, designer only)
     ("or_agents", "ba_wf", "v", "starts, updates", "An agent starts or updates a workflow when a request needs approvals or steps that run for days."),
+    ("ba_wf", "or_agents", "v", "invokes agents", "A workflow step invokes an agent, for example to read a document or draft a reply, and takes the result back into the process."),
     ("ba_dec", "ba_wf", "pol", "rules", "A workflow asks Decisions for an answer that must follow written business rules."),
     ("ba_dec", "or_agents", "pol", "rules", "An agent asks Decisions when the answer must be the same every time for the same facts."),
     ("ba_wf", "pe_biz", "v", "tasks", "Workflows give people tasks and approvals, with deadlines."),
