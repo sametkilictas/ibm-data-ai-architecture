@@ -51,6 +51,8 @@ def render_node(i, n):
 def render_edge(i, e):
     d = " ".join(f"{a},{b}" for a, b in e["pts"])
     m = f' marker-end="url(#h-{e["k"]})"' if e["head"] else ""
+    if e["head"] == "both":  # a two-way line carries a head at each end
+        m += f' marker-start="url(#h-{e["k"]})"'
     labels = "".join(f'<text class="lb lb-{e["k"]}" x="{x}" y="{y}" text-anchor="{a}">{esc(t)}</text>'
                      for x, y, t, a in e["labels"])
     return (f'<g class="e k-{e["k"]}" data-e="{i}"><title>{esc(e["title"])}</title>'
@@ -189,8 +191,8 @@ ROLES = [
     ("IBM Integration", "Gives applications managed APIs and events, and governs agent calls to models and MCP servers", "Integration and API teams"),
     ("IBM Guardium", "Watches how data and AI are used, and flags risky access", "Security operations"),
     ("Data warehouses (Db2 Warehouse, Netezza)", "Serve curated and summarised tables to reports, fast and for many users", "Warehouse and BI teams"),
-    ("IBM Data Virtualization", "Queries data in place, with the rules applied", "Data engineers, analysts"),
-    ("Business automation (Workflow, Decisions)", "Runs long processes with approvals and rules", "Process owners"),
+    ("IBM Data Virtualization", "Queries data in place, rules applied", "Data engineers, analysts"),
+    ("Business automation (Workflow, Decisions)", "Runs long processes with approvals", "Process owners"),
     ("Reporting and planning (Cognos Analytics, Planning Analytics)", "Turn tables into dashboards, reports and plans", "Analysts, finance"),
     ("Red Hat OpenShift", "Runs the self-managed stack", "Platform engineering"),
 ]
@@ -396,7 +398,7 @@ h3{font-size:17px;font-weight:600;margin:0 0 8px;line-height:1.3}
 .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
 .stage{position:relative;margin-top:14px}
 .canvas{background:#fff;border:1px solid var(--line);overflow:auto;position:relative;cursor:default;overscroll-behavior:contain}
-.canvas.scrolly{max-height:min(78vh,1000px)}
+.canvas.scrolly{max-height:min(78vh,1000px);scrollbar-gutter:stable}
 .canvas.drag{cursor:grabbing}
 .canvas svg{display:block}
 .tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.zoom{flex:none}.hint{margin:0;font-size:13px;color:var(--ink2)}

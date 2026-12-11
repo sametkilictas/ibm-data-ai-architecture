@@ -307,8 +307,10 @@ addEventListener('keydown',ev=>{
   if(ev.key==='ArrowRight'){ev.preventDefault();goStep(ts+1)}else if(ev.key==='ArrowLeft'){ev.preventDefault();goStep(ts-1)}
 });
 cv.addEventListener('scroll',()=>{if(!anim)placeCard()},{passive:true});
+/* Reframe only when the canvas itself changes width. Its own scrollbar coming or going changes clientWidth but not
+   offsetWidth; reframing on that made the zoom flip the scrollbar back, and the diagram never settled. */
 let lastW=0;
-new ResizeObserver(()=>{if(Math.abs(cv.clientWidth-lastW)<=2)return;lastW=cv.clientWidth;
+new ResizeObserver(()=>{if(Math.abs(cv.offsetWidth-lastW)<=2)return;lastW=cv.offsetWidth;
   if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e)}
   else applyZ(defZ(),false)}).observe(cv);
 applyZ(defZ(),false);

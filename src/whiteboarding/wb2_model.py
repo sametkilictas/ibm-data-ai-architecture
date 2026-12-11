@@ -4,7 +4,7 @@ _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here.parent))
 import model as A
 
-W, H = 1370, 1510
+W, H = 1700, 1510
 DY = 70
 N = copy.deepcopy(A.NODES)
 for k, n in N.items():

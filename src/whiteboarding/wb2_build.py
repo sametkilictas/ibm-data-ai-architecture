@@ -83,6 +83,7 @@ def edge(k):
     pl = ' pathLength="1"' if kind not in ("f", "z", "meta") else ""
     head = A.EDGES[k]["head"] if k in A.EDGES else True
     mk = f' marker-end="url(#ar-{kind})"' if head else ""
+    if head == "both": mk += f' marker-start="url(#ar-{kind})"'
     labs = ""
     if k in A.EDGES:
         for lx, ly, txt, anc in A.EDGES[k]["labels"]:
@@ -144,26 +145,32 @@ ind_btns = "".join(f'<button class="ib" type="button" data-i="{i}" aria-pressed=
 LEG = [("#d02670", "solid", "Seconds"), ("#198038", "solid", "Minutes"), ("#0f62fe", "solid", "Hours"), ("#6f6f6f", "solid", "Serving"), ("#8a3ffc", "dashed", "Metadata and context"), ("#007d79", "solid;border-top-width:4px", "Policy"), ("#6f6f6f", "dashed", "Query in place"), ("#393939", "dotted", "Same copy, no move")]
 legend = "".join(f'<li><i style="border-color:{c};border-top-style:{s}"></i>{t}</li>' for c, s, t in LEG)
 # blank board for live sessions: the same containers, empty, with the question each one answers
-BLANK_Q = {"p_people": [1, 2], "p_orch": [3], "p_bi": [4], "p_wxd": [3, 5, 6, 7], "p_mdm": [6], "p_int": [8], "p_cf": [8], "p_dint": [10],
+BLANK_Q = {"p_people": [1, 2], "p_ba": [1], "p_orch": [3], "p_bi": [4], "p_dv": [5], "p_dw": [6], "p_wxd": [3, 5, 6, 7], "p_mdm": [6], "p_int": [8], "p_cf": [8], "p_dint": [10],
            "p_build": [11, 13], "p_gov": [12], "p_models": [12], "p_infra": [14]}
 # a question is printed in the box where its pin sits on the live board
 for _i, _s in enumerate(C.STEPS, 1):
     for _k, _n in N.items():
         if _n["c"] and _n["p"] is None and _n["k"] != "slab" and _n["x"] <= _s["pin"][0] <= _n["x"] + _n["w"] and _n["y"] <= _s["pin"][1] <= _n["y"] + _n["h"]:
             assert _i in BLANK_Q.get(_k, []), f"The blank board should print question {_i} in {_n['t']}, where its pin sits on the board."
+NBACK = sum(1 for st in C.STEPS if st["mode"] == "back")
+
+
 def blank_svg():
     T = {i + 1: st["title"] for i, st in enumerate(C.STEPS)}
     col = {"ctrl": "#8a3ffc", "data": "#0f62fe", "g": "#525252", "slab": "#da1e28"}
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -96 {M.W} {M.H + 150}" width="{M.W}" height="{M.H + 150}" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif">',
            f'<rect x="0" y="-96" width="{M.W}" height="{M.H + 150}" fill="#fff"/>',
            '<text x="20" y="-58" font-size="26" font-weight="300" fill="#161616">Data and AI architecture whiteboard</text>',
-           '<text x="20" y="-28" font-size="14" fill="#525252">Start at People and apps (1) and work back to the sources (8). Then add trust (9 to 13). Draw a part only when a question needs it.</text>']
+           f'<text x="20" y="-28" font-size="14" fill="#525252">Start at People and apps (1) and work back to the sources ({NBACK}). Then add trust ({NBACK + 1} to {len(C.STEPS)}). Draw a part only when a question needs it.</text>']
     def qs(x, y, nums, wmax):
-        r = []
-        for k, n in enumerate(nums):
-            yy = y + k * 20
+        # narrow layers wrap their questions, so no line runs past the frame
+        import textwrap
+        r, yy, fit = [], y, max(18, int((wmax - 46) / 6.4))
+        for n in nums:
+            lines = textwrap.wrap(T[n], fit) or [T[n]]
             r.append(f'<circle cx="{x + 9}" cy="{yy - 4}" r="9" fill="#0f62fe"/><text x="{x + 9}" y="{yy}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">{n}</text>'
-                     f'<text x="{x + 24}" y="{yy}" font-size="13" fill="#393939">{e(T[n])}</text>')
+                     f'<text x="{x + 24}" y="{yy}" font-size="13" fill="#393939">' + "".join(f'<tspan x="{x + 24}" dy="{0 if j == 0 else 16}">{e(t)}</tspan>' for j, t in enumerate(lines)) + '</text>')
+            yy += 20 + 16 * (len(lines) - 1)
         return "".join(r)
     for k, n in N.items():
         if n["p"] is not None or not n["c"]: continue
@@ -178,7 +185,7 @@ def blank_svg():
     y0, y1 = min(n["y"] for n in sx) - 46, max(n["y"] + n["h"] for n in sx)
     out.append(f'<rect x="20" y="{y0}" width="170" height="{y1 - y0}" fill="none" stroke="#6f6f6f" stroke-width="1.5" stroke-dasharray="6 5"/>'
                f'<text x="34" y="{y0 + 25}" font-size="15" font-weight="600" fill="#161616">Sources</text>'
-               f'<circle cx="43" cy="{y0 + 44}" r="9" fill="#0f62fe"/><text x="43" y="{y0 + 48}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">8</text>'
+               f'<circle cx="43" cy="{y0 + 44}" r="9" fill="#0f62fe"/><text x="43" y="{y0 + 48}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">{NBACK}</text>'
                f'<text x="58" y="{y0 + 48}" font-size="13" fill="#393939">Who owns each?</text>')
     lx, ly = 20, M.H + 24
     out.append(f'<text x="{lx}" y="{ly}" font-size="13" font-weight="600" fill="#161616">Arrow colours</text>')
