@@ -20,6 +20,8 @@ GENERIC = {
  "e_dv_people": S("One SQL endpoint for people and apps", "SELECT c.segment, SUM(s.total)\nFROM VIRT.CUSTOMERS c JOIN VIRT.SALES_ALL s ON s.customer_id = c.id\nGROUP BY c.segment;"),
  "e_orch_ba": S("An agent starts a workflow", "POST /workflows/loan-exception\n{ \"case\": \"LN-20418\", \"reason\": \"income document mismatch\",\n  \"requested_by\": \"credit-agent\", \"needs\": [\"underwriter approval\"] }"),
  "e_ba_people": S("A task for a person", "Task: approve loan exception LN-20418\nAssigned to: underwriting team, due in 2 days\nActions: approve, reject, ask for documents"),
+ "e_rules_guard": S("The same rule, enforced at the source", "rule: mask the national ID for analysts\nGuardium rewrites the query at the database:\nSELECT name, MASK(national_id) FROM CUSTOMERS;"),
+ "e_dv_src": S("A source queried where it is", "SELECT account_id, balance FROM VIRT.CORE_ACCOUNTS WHERE branch = 'DXB-014';\n-- runs in the core database; nothing is copied"),
  "e_dw_bi": S("Dashboard query on a summary table", "SELECT region, SUM(total) FROM DW.SALES_SUMMARY_15MIN GROUP BY region;"),
  "e_wxd_bi": S("Dashboard query through Presto", "SELECT region, SUM(amount) FROM gold.daily_summary GROUP BY region;"),
  "e_bi_people": S("Dashboard tile", "Sales today: 4.2M, refreshed 09:15"),

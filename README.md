@@ -46,7 +46,7 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 
 `whiteboarding.html` draws the same architecture backwards, starting from the people and systems that use data:
 
-1. **Work back:** eight decisions from consumers to sources, each with options, when to choose them, the IBM product, the mistake to avoid and a question to ask the room. Decision 7, how the data gets in, is made per flow (one source, one consumer and its freshness), because one source often needs several patterns.
+1. **Work back:** nine decisions from consumers to sources, each with options, when to choose them, the IBM product, the mistake to avoid and a question to ask the room. Decision 8, how the data gets in, is made per flow (one source, one consumer and its freshness), because one source often needs several patterns.
 2. **Add trust:** data intelligence, security, AI governance, build with IBM Bob, and where to run.
 3. **Walk forward:** one record crosses the board end to end, in each industry reading.
 4. **Choose a path:** start small, start big, modernize an existing estate, or sovereign and regulated, each with its first 90 days.
@@ -159,11 +159,11 @@ The same choices work as URL parameters:
 | Full architecture | `uc` | `uc=bankkyc,hlmpi` | Use case tours offered first. An industry with none of its tours listed keeps all of them |
 | Full architecture | `lines` | `lines=detailed` | Opens with the detailed lines |
 | Architecture whiteboarding | `parts` | `parts=back,path` | Parts to step through: `back`, `trust`, `forward`, `path` |
-| Architecture whiteboarding | `steps` | `steps=1,3,5` | Decision points 1 to 13 to step through |
+| Architecture whiteboarding | `steps` | `steps=1,3,5` | Decision points 1 to 14 to step through |
 
 Examples:
 - `index.html?ind=banking&uc=bankkyc,bankcredit&depth=exec`
-- `whiteboarding.html?ind=government&parts=back,trust,path&steps=4,7,10,13&depth=exec&run=country`
+- `whiteboarding.html?ind=government&parts=back,trust,path&steps=5,8,11,14&depth=exec&run=country`
 
 ## Sources and keeping them current
 
