@@ -117,13 +117,11 @@ HEADER_CSS = FONT_CSS + """
 .hbtn{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--b2);background:var(--s0);color:var(--ink);text-decoration:none;cursor:pointer}
 .hbtn:hover{background:var(--sb);color:var(--link)}
 .hbtn svg{width:18px;height:18px;flex:none}
-html{scroll-padding-top:120px}
-.cbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;max-width:1240px;margin:6px auto 0;font-size:13px}
-.cbar label{color:var(--ink2)}
-.cbar select,.cbar .cbtn{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--b2);background:var(--s0);color:var(--ink)}
-.cbar .cbtn{cursor:pointer}.cbar .cbtn:hover{border-color:#6929c4}.cbar .cbtn[aria-pressed=true]{background:#6929c4;border-color:#6929c4;color:#fff}
-.cbar .cbtn:disabled{opacity:.5;cursor:not-allowed}.cbar select:focus-visible,.cbar .cbtn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.cbar .cnote{color:var(--ink2);margin:0;flex:1;min-width:180px}.cbar .cnote a{color:var(--link)}
+html{scroll-padding-top:76px}
+.hsel{position:relative;padding:0 12px;gap:6px}.hsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit;font-size:16px;border:0;appearance:none;-webkit-appearance:none}
+.hsel .hc{font-size:13px;font-weight:600;letter-spacing:.03em}.hsel .hc:empty{display:none}.hsel:focus-within{outline:2px solid var(--blue);outline-offset:-2px}
+.hsel.on{border-color:#6929c4;color:#6929c4}.hres{padding:0 12px}.hres[aria-pressed=true]{background:#6929c4;border-color:#6929c4;color:#fff}
+.hres:disabled{opacity:.45;cursor:not-allowed}html[data-theme=dark] .hsel.on{border-color:#be95ff;color:#be95ff}
 .resm rect{stroke-width:1px}.resm text{font-size:8.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .resm.in rect{fill:#6929c4;stroke:#6929c4}.resm.in text{fill:#fff}
 .resm.cond rect{fill:var(--s0);stroke:#6929c4;stroke-dasharray:3 2}.resm.cond text{fill:#6929c4}
@@ -138,7 +136,8 @@ html[data-theme=dark] .resm.cond rect{stroke:#be95ff}html[data-theme=dark] .resm
 .rc{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;margin-right:6px;white-space:nowrap}
 .rc.in{background:#6929c4;color:#fff}.rc.cd{border:1px dashed #6929c4;color:#6929c4}
 html[data-theme=dark] .rc.cd,html[data-theme=dark] #reskey .rk-cd{border-color:#be95ff;color:#be95ff}
-@media (max-width:1179px){.switch a small{display:none}.hbtn .hl{display:none}.hbtn{padding:0 12px}.brand{font-size:15px}}
+@media (max-width:1319px){.hbtn .hl{display:none}.hbtn{padding:0 12px}}
+@media (max-width:1239px){.switch a small{display:none}.hbtn .hl{display:none}.hbtn{padding:0 12px}.brand{font-size:15px}}
 @media (max-width:899px){.top{position:static;padding:8px 12px}html{scroll-padding-top:0}.tb{flex-wrap:wrap}.brand{flex:1;min-width:0;white-space:normal;font-size:14px}
   .switch{order:3;width:100%;margin:0}.switch a{flex:1;text-align:center;padding:4px 8px}}
 .hilite{position:relative;animation:hintpulse 1.4s ease-out 4;box-shadow:0 0 0 3px #0f62fe}
@@ -202,9 +201,12 @@ SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.
 CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>'
 
 
-COUNTRY_BAR = ('<div class="cbar"><label for="ctry">Country rules</label><select id="ctry">'
-               + "".join(f'<option value="{c}">{n}</option>' for c, n, _ in countries.COUNTRIES)
-               + '</select><button class="cbtn" type="button" id="resb" aria-pressed="false" disabled>Residency marks</button><p class="cnote" id="cnote"></p></div>')
+GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.9 3 2.9 15 0 18M12 3c-2.9 3-2.9 15 0 18"/></g></svg>'
+PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></g></svg>'
+# A globe that picks the country (its list opens the full names) and a pin that switches the residency marks on.
+COUNTRY_TOOLS = (f'<span class="hbtn hsel" id="ctryw" title="Country rules">{GLOBE}<span class="hc" id="ctryc"></span><select id="ctry" aria-label="Country rules">'
+                 + "".join(f'<option value="{c}">{n}</option>' for c, n, _ in countries.COUNTRIES)
+                 + f'</select></span><button class="hbtn hres" type="button" id="resb" aria-pressed="false" aria-label="Residency marks on the diagram" title="Residency marks" disabled>{PIN}</button>')
 
 
 def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designer.html"):
@@ -213,9 +215,9 @@ def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designe
     z = f'<a href="{dz_href}"' + (' aria-current="page"' if current == "dz" else "") + '>Design your own<small>Add parts, get guidance</small></a>'
     return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication</small></span></span>'
             f'<nav class="switch" aria-label="Switch between the views">{a}{w}{z}</nav>'
-            f'<div class="htools"><a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
+            f'<div class="htools">{COUNTRY_TOOLS if current in ("arch", "wb", "dz") else ""}<a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
             f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div>'
-            + (COUNTRY_BAR if current in ("arch", "wb", "dz") else "") + '</header>')
+            + '</header>')
 
 
 HEAD_JS = "<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>"
@@ -340,7 +342,7 @@ var CT=__CT__;
 var sel=document.getElementById('ctry'),rb=document.getElementById('resb');if(!sel||!rb)return;
 function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function row(c){for(var i=0;i<CT.list.length;i++)if(CT.list[i][0]===c)return CT.list[i];return null}
-var code='global',res=false,ind='cross',hasInd=!!document.getElementById('regs');
+var code='global',res=false,ind='cross',hasInd=!!document.getElementById('regs'),follows=hasInd;
 try{var q=new URLSearchParams(location.search),qc=q.get('country'),ls=localStorage.getItem('country');code=qc&&row(qc)?qc:(ls&&row(ls)?ls:'global');
   var qr=q.get('res');res=qr!==null?qr==='1':localStorage.getItem('res')==='1'}catch(e){}
 function cards(i,c){c=c||code;return CT.cards.filter(function(x){return x.c===c&&(!i||x.ind.indexOf(i)>=0)})}
@@ -367,17 +369,17 @@ function key(){var k=document.getElementById('reskey');
   if(!k){var a=document.querySelector('ul.legend,ul.legend2'),w=document.querySelector('.dzwrap');if(!a&&!w)return;k=document.createElement('div');k.id='reskey';
     if(a)a.parentNode.insertBefore(k,a.nextSibling);else{k.className='dzres';w.parentNode.insertBefore(k,w)}}
   if(code==='global'){k.innerHTML='';k.hidden=true;return}
-  var L=level(),nm=row(code)[2],h='';
+  var L=level(),nm=row(code)[2],h=hasInd?'<span class="rk rkn">'+cards(null).length+' rules for '+esc(nm)+', from official sources. <a href="#regh">See the rules</a></span>':'';
   if(res){if(L.ins.length)h+='<span class="rk"><i class="rk-in"></i><span><b>Kept in '+esc(nm)+':</b> '+names(L.ins)+'</span></span>';
     if(L.conds.length)h+='<span class="rk"><i class="rk-cd"></i><span><b>Leaves '+esc(nm)+' only under conditions:</b> '+names(L.conds)+'</span></span>';
     if(!L.ins.length&&!L.conds.length)h+='<span class="rk">No rule on where data is kept was confirmed from an official text for this reading in '+esc(nm)+'.</span>';
-    h+='<span class="rk rkn">Marks sit on the parts that hold or process the data. '+(hasInd?'They follow the industry reading you pick.':'They show the rules that reach every sector; the full architecture shows each sector.')+'</span>'}
+    h+='<span class="rk rkn">Marks sit on the parts that hold or process the data. '+(follows?'They follow the industry reading you pick.':'They show the rules that reach every sector; the full architecture shows each sector.')+'</span>'}
   if(!hasInd){var all=cards(null);h+='<details class="crules"><summary>Rules in '+esc(nm)+' ('+all.length+')</summary>'+(CT.note[code]?'<p class="cn">'+esc(CT.note[code])+'</p>':'')
     +'<ul>'+all.map(function(x){return '<li><b>'+esc(x.t)+'</b>'+chip(x)+esc(x.x)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener">Source</a></li>'}).join('')+'</ul><p class="cn">Summaries to guide architecture decisions, not legal advice. Checked '+esc(CT.checked)+'.</p></details>'}
   k.hidden=!h;k.innerHTML=h}
-function bar(){sel.value=code;rb.disabled=code==='global';rb.setAttribute('aria-pressed',String(res&&code!=='global'));var n=document.getElementById('cnote');if(!n)return;
-  if(code==='global'){n.textContent='Pick a country to see its rules and where data must stay.';return}
-  var c=cards(null).length;n.innerHTML=c+' rules from official sources.'+(hasInd?' <a href="#regh">See the rules</a>':' They are listed under the board.')}
+function bar(){sel.value=code;var on=code!=='global',r=row(code),w=document.getElementById('ctryw'),c=document.getElementById('ctryc');
+  rb.disabled=!on;rb.setAttribute('aria-pressed',String(res&&on));rb.title=on?'Residency marks for '+r[2]:'Residency marks: pick a country first';
+  if(c)c.textContent=on?code.toUpperCase():'';if(w){w.classList.toggle('on',on);w.title='Country rules: '+r[1]}}
 function save(){try{localStorage.setItem('country',code);localStorage.setItem('res',res?'1':'0');var u=new URL(location.href);
     if(code==='global')u.searchParams.delete('country');else u.searchParams.set('country',code);if(res&&code!=='global')u.searchParams.set('res','1');else u.searchParams.delete('res');
     history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
@@ -386,7 +388,7 @@ function fire(){dispatchEvent(new CustomEvent('countrychange',{detail:{code:code
 sel.addEventListener('change',function(){code=row(sel.value)?sel.value:'global';save();paint();fire()});
 rb.addEventListener('click',function(){res=!res;save();paint();fire()});
 addEventListener('runchange',function(){setTimeout(paintMarks,0)});
-window.CTRY={cards:cards,level:level,chip:chip,paint:paint,note:function(){return CT.note[code]||''},setInd:function(i){ind=i||'cross';paintMarks();key()},
+window.CTRY={cards:cards,level:level,chip:chip,paint:paint,note:function(){return CT.note[code]||''},setInd:function(i){ind=i||'cross';follows=true;paintMarks();key()},
   get code(){return code},get name(){var r=row(code);return r?r[2]:''},get label(){var r=row(code);return r?r[1]:''},get res(){return res&&code!=='global'}};
 function start(){paint();fire();var dz=document.getElementById('dzsvg');
   if(dz&&window.MutationObserver){var t=0;new MutationObserver(function(){if(busy||t)return;t=requestAnimationFrame(function(){t=0;paintMarks()})}).observe(dz,{childList:true,subtree:true})}}

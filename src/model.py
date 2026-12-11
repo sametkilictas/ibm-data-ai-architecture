@@ -1,7 +1,7 @@
 """Data model for the interactive architecture: nodes, edges, use cases."""
 from facts import FACTS
 
-W, H = 1660, 1250
+W, H = 1700, 1250
 
 # id: (x, y, w, h, title, sub, kind, parent, is_container)
 # kind: g gray, b blue, m purple, p teal, s strip, src source
@@ -10,13 +10,13 @@ def N(i, x, y, w, h, t, s=None, k="g", p=None, c=False):
     NODES[i] = dict(x=x, y=y, w=w, h=h, t=t, s=s, k=k, p=p, c=c)
 
 # ---- Data control plane
-N("p_dint", 20, 20, 1620, 168, "watsonx.data intelligence", "Data control plane for meaning, quality, lineage, access and sharing", "ctrl", c=True)
+N("p_dint", 20, 20, 1660, 168, "watsonx.data intelligence", "Data control plane for meaning, quality, lineage, access and sharing", "ctrl", c=True)
 N("di_cat", 34, 84, 200, 84, "Catalog and glossary", "data classes, business terms", p="p_dint")
 N("di_dq", 246, 84, 170, 84, "Data quality", "profiling, rules, scores", p="p_dint")
 N("di_lin", 428, 84, 290, 84, "Lineage graph", "OpenLineage events and scanners", "m", p="p_dint")
 N("di_mcp", 730, 84, 176, 84, "MCP server", "context for agents", "m", p="p_dint")
 N("di_dpr", 918, 84, 342, 84, "Data protection rules", "mask, filter rows, deny", "p", p="p_dint")
-N("di_dph", 1272, 84, 354, 84, "Data Product Hub", "products, contracts", p="p_dint")
+N("di_dph", 1272, 84, 394, 84, "Data Product Hub", "products, contracts", p="p_dint")
 
 # ---- Sources column
 N("src_db", 20, 322, 170, 50, "Core databases", "Db2, Oracle, SaaS", "src")
@@ -96,12 +96,15 @@ N("p_ocp", 20, 1190, 1296, 40, "Self-managed on Red Hat OpenShift through IBM So
 
 # ---- Edges: id -> dict(pts, kind, ends, labels[(x,y,text,anchor)], title)
 # ---- mock-up: warehouses as a layer of their own, reporting and planning, and (optional) business automation
-N("p_dw", 1380, 268, 260, 188, "Data warehouses", "Standalone, or on shared Iceberg", "data", c=True)
-N("dw_db2", 1392, 322, 236, 50, "Db2 Warehouse", "reporting marts, SQL", p="p_dw")
-N("dw_nz", 1392, 382, 236, 50, "Netezza", "high-concurrency analytics", p="p_dw")
-N("p_bi", 1380, 500, 260, 188, "Reporting and planning", "Dashboards, reports, plans", "data", c=True)
-N("bi_cog", 1392, 554, 236, 50, "Cognos Analytics", "dashboards, reports", p="p_bi")
-N("bi_pa", 1392, 614, 236, 50, "Planning Analytics", "plans, what-if, write-back", p="p_bi")
+N("p_dv", 1420, 268, 260, 188, "IBM Data Virtualization", "Query data where it lives", "data", c=True)
+N("dv_virt", 1432, 322, 236, 50, "Virtual tables", "one view over many sources", p="p_dv")
+N("dv_push", 1432, 382, 236, 50, "Governed queries", "masking, row filters, deny", "p", p="p_dv")
+N("p_dw", 1420, 500, 260, 188, "Data warehouses", "Standalone, or on shared Iceberg", "data", c=True)
+N("dw_db2", 1432, 554, 236, 50, "Db2 Warehouse", "reporting marts, SQL", p="p_dw")
+N("dw_nz", 1432, 614, 236, 50, "Netezza", "high-concurrency analytics", p="p_dw")
+N("p_bi", 1420, 732, 260, 188, "Reporting and planning", "Dashboards, reports, plans", "data", c=True)
+N("bi_cog", 1432, 786, 236, 50, "Cognos Analytics", "dashboards, reports", p="p_bi")
+N("bi_pa", 1432, 846, 236, 50, "Planning Analytics", "plans, what-if, write-back", p="p_bi")
 # the platform rows span the wider canvas, and Build and secure spreads its parts over it
 NODES["p_ocp"]["w"] = 1620
 _f = (1104 - 24) / (NODES["p_build"]["w"] - 24)
@@ -162,14 +165,21 @@ U = {
     "vault": "https://www.ibm.com/docs/SSNFH6_5.4.x/hub/admin/vaults.html",
 }
 # ---- mock-up lines
-E("e_int_dw", [(760, 268), (760, 252), (1560, 252), (1560, 266)], "data", ["in_batch", "in_rep", "p_dw", "dw_db2", "dw_nz"], [(1336, 246, "batch, CDC", "start")], "Pipelines load the warehouses")
-E("e_dw_wxd", [(1316, 407), (1390, 407)], "data", ["wx_db2", "wx_ice", "wx_meta", "dw_db2", "dw_nz"], [(1348, 399, "shared", "middle"), (1348, 423, "Iceberg", "middle")], "Warehouses and the lakehouse share Iceberg tables")
-E("e_dint_dw", [(1470, 190), (1470, 266)], "meta", ["di_cat", "di_lin", "p_dw"], [(1478, 228, "catalog, lineage", "start")], "The warehouses are catalogued and traced")
-E("e_dw_bi", [(1510, 456), (1510, 498)], "data", ["dw_db2", "dw_nz", "bi_cog", "bi_pa"], [(1518, 482, "summary tables", "start")], "Reports read summary tables in the warehouses")
-E("e_wxd_bi", [(1316, 579), (1390, 579)], "data", ["wx_presto", "bi_cog"], [(1348, 571, "SQL", "middle")], "Reports query the lakehouse through Presto")
-E("e_bi_people", [(1400, 688), (1400, 712), (1362, 712), (1362, 910), (1318, 910)], "data", ["bi_cog", "bi_pa", "pe_bi", "pe_biz"], [(1372, 760, "dashboards,", "start"), (1372, 774, "reports, plans", "start")], "Dashboards, reports and plans reach people")
+E("e_int_dw", [(760, 268), (760, 252), (1362, 252), (1362, 594), (1418, 594)], "data", ["in_batch", "in_rep", "p_dw", "dw_db2", "dw_nz"], [(1140, 246, "batch, CDC", "start")], "Pipelines load the warehouses")
+E("e_dw_wxd", [(1316, 640), (1430, 640)], "data", ["wx_db2", "wx_ice", "wx_meta", "dw_db2", "dw_nz"], [(1368, 632, "shared", "middle"), (1368, 656, "Iceberg", "middle")], "Warehouses and the lakehouse share Iceberg tables")
+E("e_dint_dw", [(1470, 190), (1470, 266)], "meta", ["di_cat", "di_lin", "p_dv", "dv_virt", "p_dw"], [(1478, 228, "catalog, lineage", "start")], "Virtual tables and warehouse tables are catalogued and traced")
+E("e_rules_dv", [(1596, 190), (1596, 266)], "pol", ["di_dpr", "p_dv", "dv_push"], [(1604, 222, "rules", "start"), (1604, 236, "enforced", "start")], "Rules defined in intelligence, enforced on virtual tables")
+E("e_dv_wxd", [(1318, 345), (1430, 345)], "data", ["wx_ice", "wx_presto", "dv_virt"], [(1372, 337, "query", "start"), (1372, 361, "in place", "start")], "Virtual tables query the lakehouse in place")
+E("e_dv_dw", [(1550, 498), (1550, 458)], "data", ["dw_db2", "dw_nz", "dv_virt"], [(1558, 482, "query in place", "start")], "Virtual tables query the warehouses in place")
+E("e_dw_bi", [(1510, 688), (1510, 730)], "data", ["dw_db2", "dw_nz", "bi_cog", "bi_pa"], [(1518, 714, "summary tables", "start")], "Reports read summary tables in the warehouses")
+E("e_wxd_bi", [(1316, 760), (1418, 760)], "data", ["wx_presto", "bi_cog"], [(1368, 752, "SQL", "middle")], "Reports query the lakehouse through Presto")
+E("e_bi_people", [(1420, 880), (1318, 880)], "data", ["bi_cog", "bi_pa", "pe_bi", "pe_biz"], [(1368, 872, "reports,", "middle"), (1368, 896, "plans", "middle")], "Dashboards, reports and plans reach people")
+E("e_dv_people", [(1420, 430), (1392, 430), (1392, 950), (1318, 950)], "data", ["dv_push", "dv_virt", "pe_bi", "pe_ds", "pe_biz"], [(1346, 942, "SQL", "start")], "People and apps query virtual tables and see only what the rules allow")
 
 INFO = {
+ "p_dv": ("IBM product", "IBM Data Virtualization: one SQL view over data that stays where it is, in source databases, the lakehouse and the warehouses.", "Use it when data must not move. It enforces the data protection rules from watsonx.data intelligence.", "https://www.ibm.com/docs/en/ws-and-kc?topic=rules-authorization-model-views"),
+ "dv_virt": ("Capability", "Virtual tables: views that join data across sources without copying it, governed through the catalog.", "", None),
+ "dv_push": ("Capability", "Governed queries: each query runs in place, and masking, row filter and deny rules apply to the result.", "", None),
  "p_dw": ("IBM products", "IBM's data warehouses, as stores in their own right. They hold curated and summarised tables for reporting, and they can share Iceberg tables and metadata with watsonx.data, so a copy is optional.", "", "https://www.ibm.com/data-warehouse"),
  "dw_db2": ("IBM product", "Db2 Warehouse: reporting marts and SQL analytics, as a service or as software.", "", "https://www.ibm.com/products/db2-warehouse"),
  "dw_nz": ("IBM product", "Netezza: high-concurrency analytics, as an appliance, as software or as a service.", "", "https://www.ibm.com/products/netezza"),
@@ -181,7 +191,7 @@ INFO = {
  "di_dq": ("Capability of watsonx.data intelligence", "Automated profiling, quality rules and scores, shown on each asset next to its lineage and business terms.", "", None),
  "di_lin": ("Capability of watsonx.data intelligence", "Formerly IBM Manta Data Lineage. Consumes OpenLineage events from watsonx.data integration and watsonx.data, and scans third-party tools.", "", None),
  "di_mcp": ("Capability of watsonx.data intelligence", "Exposes catalog, quality scores, lineage, glossary, protection rules and data products as tools agents can call. Managed with the SaaS edition; an open-source version is available to self-host.", "", None),
- "di_dpr": ("Capability of watsonx.data intelligence", "Rules that mask values, filter rows or deny access, evaluated every time someone reads a governed asset. watsonx.data enforces them on queries.", "", None),
+ "di_dpr": ("Capability of watsonx.data intelligence", "Rules that mask values, filter rows or deny access, evaluated every time someone reads a governed asset. Presto in watsonx.data, Data Virtualization and Guardium Data Protection enforce them.", "", "https://dataplatform.cloud.ibm.com/docs/content/wsj/governance/data-protection-rules-enforcement.html"),
  "di_dph": ("Capability of watsonx.data intelligence", "Packages curated tables as data products with an owner, a domain and a data contract. Subscribers can get direct access to watsonx.data resources.", "", None),
  "src_db": ("Source", "Operational databases and SaaS systems that hold accounts, balances and transactions.", "Feed watsonx.data integration through log-based CDC and batch loads.", None),
  "p_cc": ("IBM product, GA " + FACTS["cortex"]["since"], "Unifies FileNet Content Manager, Content Manager OnDemand and Content Manager Enterprise Edition, with records, retention and fine-grained access. Ships production MCP servers.", "Holds contracts and statements. Agents act on documents in place over MCP, and pipelines take copies for retrieval.", U["cc"]),
@@ -237,11 +247,11 @@ INFO = {
  "m_osai": ("Red Hat product", "Red Hat OpenShift AI. Administrators control which catalog models users can see, the model registry stores and versions models, and KServe runtimes serve them: vLLM for language models, others for classical models.", "Each new model version gets reported to the watsonx.governance inventory before agents use it.", U["osai"]),
  "m_3p": ("Third-party", "Models hosted on AWS, Azure or other platforms, and open-weight models from Hugging Face.", "Registered in watsonx.governance as external models and evaluated there.", None),
  "p_build": ("Delivery layer", "The tools teams use to write, check and connect pipelines and agents.", "", None),
- "b_bob": ("IBM product, GA " + FACTS["bob"]["since"], "IBM's AI development partner. Bob 2 has Agent, Plan and Ask modes, MCP support and BobShell, and a self-hosted option.", "Builds pipelines, agents and MCP servers, and can query watsonx.data intelligence lineage for impact analysis.", U["bob"]),
+ "b_bob": ("IBM product, GA " + FACTS["bob"]["since"], "IBM's AI development partner. Bob 2 has Agent, Plan and Ask modes, MCP support and BobShell, and a self-hosted option.", "Builds pipelines, agents and MCP servers, and can query watsonx.data intelligence lineage for impact analysis. In spec-driven development the whole team works with it, from product owner to operations.", U["bob"]),
  "b_sc": ("IBM product, generally available", "IBM Concert Secure Coder finds vulnerabilities, insecure dependencies and misconfigurations before commit and guides the fix inside the IDE, including Bob and VS Code.", "", U["sc"]),
  "b_vault": ("IBM company since 2025", "HashiCorp Vault stores credentials as secrets. IBM Software Hub reads connection credentials from it, and administrators can require secrets for every connection.", "", U["vault"]),
  "p_ocp": ("Red Hat platform", "Red Hat OpenShift runs the self-managed editions on premises or in public clouds through IBM Software Hub. On premises, IBM Fusion HCI with IBM Storage Ceph provides the object storage for watsonx.data. IBM Sovereign Core adds a customer-operated control plane with continuous compliance evidence for sovereign environments. SaaS editions run on IBM Cloud and AWS.", "", "https://www.ibm.com/products/sovereign-core"),
- "b_guard": ("IBM product", "IBM Guardium Data Security Center covers data monitoring, detection and response, data and AI security posture, and cryptography management in one place.", "It complements the data protection rules in watsonx.data intelligence: those decide who sees what, Guardium watches how data and AI are used.", "https://www.ibm.com/products/guardium-data-security-center"),
+ "b_guard": ("IBM product", "IBM Guardium Data Security Center covers data monitoring, detection and response, data and AI security posture, and cryptography management in one place.", "Guardium watches how data and AI are used. Guardium Data Protection also enforces the data protection rules from watsonx.data intelligence at the data source, by rewriting queries, for example to mask a column.", "https://www.ibm.com/products/guardium-data-security-center"),
 }
 
 UCS = [
@@ -281,6 +291,17 @@ UCS = [
   ("One consumer, several paths", "The fraud agent blends four paths in one answer: live risk state, card history over SQL, the customer from IBM Master Data Management and the card policy from IBM Content Cortex.", ["or_agents", "cf_rtce", "wx_presto", "mdm_ent", "p_cc"], ["e_rtce_orch", "e_orch_wxd", "e_mdm_orch", "e_cc_orch"],
    dict(sx="The fraud agent blends four paths in one answer: live risk state from the serving engine that Flink keeps current, card history over SQL, the customer from IBM Master Data Management and the card policy from IBM Content Cortex.")),
   ("Keep the paths consistent", "Each table has one writer. Schema Registry holds one contract per topic, the same data protection rules should cover SQL and agent tools, and lineage from every pipeline lands in watsonx.data intelligence.", ["cf_sr", "di_dpr", "di_lin", "in_obs"], ["e_rules", "e_int_lin", "e_wxd_lin"]),
+         ]),
+    dict(id="reports", name="Fresh reports", who="Analytics leads", q="How fresh can a dashboard be, and what does each step cost?",
+         intro="You will follow the same figures into a dashboard in hours, in minutes and with no copy, and see why seconds needs another path.",
+         steps=[
+  ("Start from the decision", "A finance lead opens a dashboard in Cognos Analytics. How old the figures may be decides the path, so settle that before choosing a store.", ["bi_cog", "pe_biz"], ["e_bi_people"]),
+  ("Hours: summary tables by batch", "Batch jobs build summary tables in Db2 Warehouse or Netezza on a schedule. Many people can read them at once, and the figures are as old as the last load.", ["in_batch", "dw_db2", "dw_nz", "bi_cog"], ["e_int_dw", "e_dw_bi"]),
+  ("Minutes: replicate the changes", "Replication applies source changes to the warehouse tables as they happen. A live query then trails the source by minutes; a cached data set trails it by its last refresh.", ["src_db", "in_rep", "dw_db2", "dw_nz", "bi_cog"], ["e_db_rep", "e_int_dw", "e_dw_bi"]),
+  ("No copy: share the Iceberg tables", "The warehouses and watsonx.data can work on the same Iceberg tables through the shared metastore, and Cognos can query the lakehouse through Presto. Data Virtualization goes further and queries sources, lakehouse and warehouses where they are.", ["wx_ice", "wx_meta", "dw_db2", "dw_nz", "wx_presto", "bi_cog", "dv_virt"], ["e_dw_wxd", "e_wxd_bi", "e_dv_wxd", "e_dv_dw"]),
+  ("Seconds is another path", "No warehouse makes data fresher than the pipeline that feeds it. A view that must be seconds old reads the event stream, Kafka topics and Flink, as the Real-time fraud tour shows.", ["cf_kafka", "cf_flink"], ["e_cf2"]),
+  ("Plans run on their own clock", "Planning Analytics loads actuals into its cubes on a schedule and writes plans back. Treat it as hourly or daily, and say so on the plan.", ["bi_pa", "dw_db2", "pe_biz"], ["e_dw_bi", "e_bi_people"]),
+  ("Keep the figure traceable", "The catalog and the lineage graph cover the warehouse tables too, so a number on a dashboard can be walked back to the table and the job behind it.", ["di_cat", "di_lin", "p_dw"], ["e_dint_dw"]),
          ]),
  dict(id="documents", intro="You will follow a loan contract from Content Cortex to an agent and into a retrieval index, and see where retention has to follow it.", name="Document AI", q="Can an agent read a loan contract without breaking retention rules?", who="Legal and records management", steps=[
   ("Keep content governed", "Contracts live in IBM Content Cortex, generally available since 26 June 2026, under its records, retention and access rules.", ["p_cc"], [], dict(f=["cortex"])),

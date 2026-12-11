@@ -595,14 +595,14 @@ function tplMenu(){let wb=null;try{wb=JSON.parse(localStorage.getItem('wbRecord'
     +`<button type="button" data-tpl="wb"${hasWb?'':' disabled aria-disabled="true"'}>Your whiteboard session<small>${hasWb?'Parts and decisions you recorded'+(wb.t?' for '+esc(wb.t):''):'Record decisions on the whiteboarding page first'}</small></button>`
     +`<p class="mh">The four paths</p>`+D.journeys.map(j=>`<button type="button" data-tpl="${j.id}">${esc(j.name)}<small>${esc(j.fits)}</small></button>`).join('')
     +`<p class="mh">Self-managed</p><button type="button" data-tpl="platform">The platform first<small>Red Hat OpenShift and IBM Software Hub, then build on top</small></button>`
-    +`<p class="mh">Everything</p><button type="button" data-tpl="full">Full reference architecture<small>All ${D.cat.length} parts and their connections</small></button>`}
+    +`<p class="mh">Everything</p><button type="button" data-tpl="full">Full reference architecture<small>All ${D.cat.filter(c=>!c.opt).length} parts and their connections</small></button>`}
 function fromWb(){let r=null;try{r=JSON.parse(localStorage.getItem('wbRecord'))}catch(e){}if(!r||!r.d)return null;const ids={},dec={},sn={};
   Object.keys(r.d).forEach(st=>{const x=r.d[st]||{},s=x.sel||{};if(x.n)sn[st]=x.n;Object.keys(s).forEach(o=>{dec[st]=dec[st]||{};dec[st][o]=s[o];((D.dmap[st]||{})[o]||[]).forEach(id=>{if(CAT[id]&&ids[id]!=='now')ids[id]=s[o]})})});
   const res=fromCids(Object.keys(ids));res.d.nodes.forEach(n=>{if(ids[n.cid]==='later')n.st='later'});
   /* a layer is "later" only when every part in it is */
   res.d.nodes.filter(isGroup).forEach(g=>{const k=res.d.nodes.filter(n=>n.p===g.id);g.st=k.length&&k.every(n=>n.st==='later')?'later':'now'});
   res.d.dec=dec;res.d.sn=sn;res.d.title=r.t||'From the whiteboard session';return res.d}
-function applyTpl(t){let d,extra='';if(t==='blank')d=blank();else if(t==='full')d=fromCids(D.cat.map(c=>c.id)).d;else if(t==='wb')d=fromWb();else if(D.lit[t]){const c=needClosure(D.lit[t]);d=fromCids(c.list).d;if(c.added.length)extra=' Added what its parts need: '+c.added.map(x=>CAT[x].n).join(', ')+'.'}
+function applyTpl(t){let d,extra='';if(t==='blank')d=blank();else if(t==='full')d=fromCids(D.cat.filter(c=>!c.opt).map(c=>c.id)).d;else if(t==='wb')d=fromWb();else if(D.lit[t]){const c=needClosure(D.lit[t]);d=fromCids(c.list).d;if(c.added.length)extra=' Added what its parts need: '+c.added.map(x=>CAT[x].n).join(', ')+'.'}
   else if(t==='platform')d=fromCids(D.cat.filter(c=>c.p==='p_infra').map(c=>c.id)).d;
   if(!d)return;d.auto=true;d._arr=t!=='blank';d.spacing=doc.spacing;if(t!=='blank'&&t!=='wb'){const j=D.journeys.find(x=>x.id===t);d.title=j?j.name:t==='platform'?'Platform first':'Full reference architecture'}d.run=t==='platform'&&doc.run!=='country'?'self':doc.run;
   replaceDoc(d,(doc.nodes.length?'Started a new design. Undo brings back the previous one.':'')+extra)}

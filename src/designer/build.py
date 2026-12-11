@@ -55,7 +55,7 @@ for k, n in N.items():
     I = info.get(k, ["", "", "", None])
     cat.append(dict(id=k, n=n["t"].replace("\n", " "), s=(n.get("s") or "").replace("\n", " "), g=group_name(k), col=colour(k),
                     shape="group" if n["c"] else ("cyl" if k in M.CYL else "box"), x=n["x"], y=n["y"], w=n["w"], h=n["h"], p=n.get("p"),
-                    t=I[0], d=I[1], r=I[2], u=I[3]))
+                    t=I[0], d=I[1], r=I[2], u=I[3], opt=k in M.OPTIONAL))
 # the infrastructure layer is drawn as a slab on the whiteboard; here it is an ordinary layer
 for c in cat:
     if c["id"] == "p_infra":

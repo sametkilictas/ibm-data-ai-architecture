@@ -40,6 +40,20 @@ CONN = [
     ("dw_db2", "bi_pa", "h", "scheduled load", "Planning Analytics loads actuals from the warehouse into its cubes on a schedule, so plans compare against figures as fresh as the last load."),
     ("bi_cog", "pe_biz", "v", "dashboards, reports", "Business users open dashboards and reports in Cognos Analytics."),
     ("bi_pa", "pe_biz", "v", "plans", "Planners build, adjust and approve plans in Planning Analytics."),
+    # data virtualization, and the other places the protection rules are enforced
+    ("src_db", "dv_virt", "f", "query in place", "Data Virtualization queries the source database where it is and returns only the result."),
+    ("wx_ice", "dv_virt", "f", "query in place", "Virtual tables can include lakehouse tables, so one view spans the lakehouse and other stores."),
+    ("dw_db2", "dv_virt", "f", "query in place", "Virtual tables can include Db2 Warehouse tables without copying them."),
+    ("dw_nz", "dv_virt", "f", "query in place", "Virtual tables can include Netezza tables without copying them."),
+    ("dv_virt", "di_cat", "meta", "virtual assets", "Virtual tables are published to the catalog, where the protection rules attach to them."),
+    ("di_dpr", "dv_push", "pol", "rules at query time", "Data Virtualization applies the protection rules to virtual tables: columns are masked, rows filtered or access denied."),
+    ("dv_push", "pe_bi", "v", "SQL", "Analysts query virtual tables with SQL and see only what the rules allow."),
+    ("di_dpr", "b_guard", "pol", "rules at the source", "Guardium Data Protection enforces the same rules at the data source by rewriting queries, for example to mask a column."),
+    # business automation (optional, designer only)
+    ("or_agents", "ba_wf", "v", "starts, updates", "An agent starts or updates a workflow when a request needs approvals or steps that run for days."),
+    ("ba_dec", "ba_wf", "pol", "rules", "A workflow asks Decisions for an answer that must follow written business rules."),
+    ("ba_dec", "or_agents", "pol", "rules", "An agent asks Decisions when the answer must be the same every time for the same facts."),
+    ("ba_wf", "pe_biz", "v", "tasks", "Workflows give people tasks and approvals, with deadlines."),
     # Confluent
     ("cf_conn", "cf_kafka", "s", "writes topics", "Connectors write each change or event as a record on a Kafka topic."),
     ("cf_dg", "cf_kafka", "s", "writes topics", "Data Gate publishes mainframe changes to Kafka topics."),

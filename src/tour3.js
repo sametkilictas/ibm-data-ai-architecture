@@ -185,7 +185,7 @@ function renderRegs(){
   curRegs=code==='global'?[]:(C?C.cards(I.id):I.regs);
   $('regh').textContent=code==='global'?'Rules that shape this reading, by country':(I.id==='cross'?`Rules in ${where} that shape every reading`:`What shapes the ${I.name.toLowerCase()} reading in ${where}`);
   const rn=$('regnote');let note='';
-  if(code==='global')note='Pick a country under the page header to see its cyber, central bank, data protection and sector rules here.';
+  if(code==='global')note='Pick a country with the globe in the top bar to see its cyber, central bank, data protection and sector rules here.';
   else if(code==='ae'&&I.note)note=`${esc(I.note[0])} <a href="${esc(I.note[1])}">Source: ${esc(new URL(I.note[1]).hostname.replace(/^www\./,''))}</a>`;
   else if(I.id!=='cross'&&!curRegs.some(r=>r.sec))note=`No ${esc(I.name.toLowerCase())}-specific rule from an official source is listed for ${esc(where)} yet. The rules below reach every sector.`;
   if(C&&C.note()&&code!=='global')note+=(note?' ':'')+esc(C.note());
