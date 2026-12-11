@@ -18,11 +18,7 @@ N["pe_int"].update(x=1127, y=1004, w=177, h=50)
 # sources
 N["src_crm"].update(t="Business apps", s="CRM, ERP, SaaS")
 N["src_legacy"] = dict(x=20, y=446, w=170, h=52, t="Existing platforms", s="warehouses, data lakes", k="src", p=None, c=False)
-# Optional parts: in the designer's catalogue only. No whiteboard step draws them and the full architecture does not show them.
-OPTIONAL = ["p_ba", "ba_wf", "ba_dec"]
-N["p_ba"] = dict(x=1420, y=930, w=260, h=112, t="Business automation", s="Optional: workflows and decisions", k="data", p=None, c=True)
-N["ba_wf"] = dict(x=1432, y=980, w=112, h=50, t="Workflow", s="human tasks", k="g", p="p_ba", c=False)
-N["ba_dec"] = dict(x=1556, y=980, w=112, h=50, t="Decisions", s="business rules", k="g", p="p_ba", c=False)
+OPTIONAL = []  # parts kept out of the designer's full reference; none today
 N["src_partner"] = dict(x=20, y=642, w=170, h=52, t="Partner, open data", s="files, APIs", k="src", p=None, c=False)
 # lakehouse engines
 
@@ -72,6 +68,6 @@ FK = dict(e_db_rep="m", e_cc_udi="h", e_evt_conn="s", e_z_dg="m", e_crm_mdm="m",
           e_int_lin="meta", e_wxd_lin="meta", e_rules="pol", e_dph="meta", e_dmcp_orch="meta", e_rtce_orch="meta", e_mdm_orch="v",
           e_wxd_people="v", e_orch_wxd="v", e_orch_people="v", e_gov_orch="meta", e_cc_orch="meta", e_models_gov="meta",
           e_models_orch="v", e_legacy_ext="f", e_share="v", e_zones="h",
-          e_int_dw="m", e_dw_wxd="z", e_dint_dw="meta", e_rules_dv="pol", e_dv_wxd="f", e_dv_dw="f", e_dv_people="v", e_dw_bi="v", e_wxd_bi="v", e_bi_people="v")
+          e_int_dw="m", e_dw_wxd="z", e_dint_dw="meta", e_rules_dv="pol", e_dv_wxd="f", e_dv_dw="f", e_dv_people="v", e_orch_ba="v", e_ba_people="v", e_dw_bi="v", e_wxd_bi="v", e_bi_people="v")
 for k in E: E[k]["k"] = FK[k]
 FRESH = {"pe_bi": "h", "pe_ds": "h", "pe_share": "h", "or_agents": "m", "pe_biz": "s", "pe_act": "s"}

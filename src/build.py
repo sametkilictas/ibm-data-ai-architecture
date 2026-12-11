@@ -190,6 +190,7 @@ ROLES = [
     ("IBM Guardium", "Watches how data and AI are used, and flags risky access", "Security operations"),
     ("Data warehouses (Db2 Warehouse, Netezza)", "Serve curated and summarised tables to reports, fast and for many users", "Warehouse and BI teams"),
     ("IBM Data Virtualization", "Queries data in place, with the rules applied", "Data engineers, analysts"),
+    ("Business automation (Workflow, Decisions)", "Runs long processes with approvals and rules", "Process owners"),
     ("Reporting and planning (Cognos Analytics, Planning Analytics)", "Turn tables into dashboards, reports and plans", "Analysts, finance"),
     ("Red Hat OpenShift", "Runs the self-managed stack", "Platform engineering"),
 ]

@@ -243,7 +243,7 @@ ALSO = {"ecc": ["cross", "airport", "health", "telecom"]}
 
 # Parts that hold regulated data at rest, and parts that process it in flight. Residency marks sit on these.
 STORE = ["src_db", "src_z", "src_crm", "p_cc", "p_cf", "p_mdm", "p_wxd", "p_dw"]
-PROC = ["p_int", "p_orch", "p_models", "p_bi", "p_dv"]
+PROC = ["p_int", "p_orch", "p_models", "p_bi", "p_dv", "p_ba"]
 
 # What the selected country is called where the user's own list used an older name.
 NAMES_NOTE = {
