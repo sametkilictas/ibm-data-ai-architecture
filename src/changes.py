@@ -24,6 +24,8 @@ CHANGES = [
         "Tours go deeper with detailed lines on. A step lights the part-to-part connections it uses, and its card lists them with what moves and how fresh it is. Tap a connection to zoom in and read its explanation and a sample payload.",
         "In the same view the step card has tabs for its parts, for where those parts run, and for the rules of the chosen country that name them, each with its official source.",
         "The tour bar has a Detailed lines switch, so the view can change in the middle of a tour.",
+        "Tours no longer name a country, a regulator or a law. A step whose point depends on local rules points to the location picker in the top bar, and with a location picked it lists that location's rules for the parts in the step, each with its official source.",
+        "The picker in the top bar now chooses a location, and the European Union joins it with 26 rule cards: the GDPR, the AI Act with its 2026 timeline, NIS2, the Data Act, DORA, the European Health Data Space and sector rules for banking, telecom, airports, government, energy and health. Each card links EUR-Lex, the Commission, the ECB or EASA.",
     ]),
     ("2026-12-11", [
         "Country rules: pick the UAE, Saudi Arabia, Qatar, Türkiye, Kuwait, Jordan or Oman on any of the three pages to see its cyber, central bank, data protection and sector rules, each from an official source. Global shows none.",

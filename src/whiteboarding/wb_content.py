@@ -382,7 +382,7 @@ STEPS = [
   avoid="Assuming a whole product is in or out of scope. Residency is decided per component and per data class.",
   ask="Which data classes may be processed outside the country or outside your own data centers?",
   detail=["Tableflow and the Real-Time Context Engine run in Confluent Cloud, so check them against residency rules like any managed service.",
-          "The architecture page lists UAE and Saudi Arabia regulations with links to the official texts."],
+          "Pick a location in the top bar to see its rules, each with a link to the official text."],
   draw=["b_run"], hl=["b_run", "i_fed", "i_batch", "i_cdc", "i_stream", "i_unstr", "lake"],
   arch="pipeline-4", src=["wdi_deploy", "wxd", "wxd_price", "airgap", "wdi_intro"]),
 ]
@@ -548,7 +548,7 @@ JOURNEYS = [
   watch="Big-bang migrations, and moving tables nobody reads.",
   src=["iceberg", "db2wh", "wxd_new", "bob", "lineage", "dr"]),
  dict(id="sovereign", name="Sovereign or regulated",
-  fits="Data that must stay in the country or inside the organization, under regulators such as those on the architecture page's UAE and Saudi Arabia cards.",
+  fits="Data that must stay in the country or inside the organization, under the rules of the location picked in the top bar.",
   phases=[("Weeks 1 to 3", ["Classify data and map each class to where it may be stored and processed.", "Install self-managed on Red Hat OpenShift in the country through IBM Software Hub; disconnected sites mirror images to a private registry."]),
           ("Weeks 4 to 8", ["Run integration jobs on remote engines next to the data, so only permitted results move.", "Issue short-lived credentials from Vault, and mask sensitive columns at query time."]),
           ("Weeks 9 to 12", ["Serve models on OpenShift AI in the country and register them in watsonx.governance.", "Check each managed service against the residency rule. Tableflow and the Real-Time Context Engine run in Confluent Cloud, so in-country designs keep Kafka self-managed and land tables through the integration layer."])],

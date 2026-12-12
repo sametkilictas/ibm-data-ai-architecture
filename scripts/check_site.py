@@ -164,6 +164,25 @@ for code in countries.CODES:
     for ind in countries.ALL:
         check(any(c["c"] == code and ind in c["ind"] for c in cards), f"{countries.NAME[code]} has no rule for the {ind} reading.")
 
+# ---- tours and readings stay neutral about place: no country, regulator or law by name. The rules of a place come from its rule cards.
+import answers  # noqa: E402
+import industries  # noqa: E402
+PLACES = [n for _, n, _ in countries.COUNTRIES if n != "Global"] + sorted({c["sc"] for c in cards})
+NAMED = re.compile(r"\b(" + "|".join(re.escape(x) for x in sorted(set(PLACES), key=len, reverse=True)) + r"|Emirat\w*|Saudi|Turkish|Türkiye|European|Federal (?:Decree-)?Law|Decree-Law|Royal Decree|Law No\.|Resolution No\.|Circular \d|Regulation \(EU\)|Directive|"
+                   r"CBUAE|TDRA|NESA|GCAA|DoH|ADHICS|CIIP|SAMA|NCA|SDAIA|QCB|NCSA|BDDK|KVKK|BTK|CITRA|CBK|CBJ|NCSC|MTCIT|CBO|PDPL|PDPPL|GDPR|DORA|NIS2|EHDS|AI Act)\b")
+for u in list(model.UCS) + [t for I in industries.INDUSTRIES for t in (I["tours"] or [])]:
+    texts = [u["name"], u["q"], u["intro"], u["who"], answers.ANSWERS[u["id"]]]
+    for st in u["steps"]:
+        texts += [st[0], st[1]] + ([st[4][k] for k in ("sx", "st") if st[4].get(k)] if len(st) > 4 else [])
+    for t in texts:
+        m = NAMED.search(t)
+        check(not m, f'The tour "{u["name"]}" names "{m.group(0) if m else ""}". Tour text stays country-neutral; the rule belongs in a rule card.')
+# the same holds for what a reading says about itself and about its parts
+for I in industries.INDUSTRIES:
+    for t in [I["sum"]] + list(I["roles"].values()):
+        m = NAMED.search(t)
+        check(not m, f'The {I["name"]} reading names "{m.group(0) if m else ""}" in its own text. It stays neutral about place; the rule belongs in a rule card.')
+
 for n in notes:
     print("note:", n)
 if failures:
@@ -171,4 +190,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, country rules and page budgets agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, country rules, neutral tours and page budgets agree. Last updated {day}.")

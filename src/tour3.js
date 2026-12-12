@@ -190,9 +190,9 @@ function renderUcCards(){
 function renderRegs(){
   const I=D.inds[ind],C=window.CTRY,code=C?C.code:'global',where=C&&C.name;
   curRegs=code==='global'?[]:(C?C.cards(I.id):I.regs);
-  $('regh').textContent=code==='global'?'Rules that shape this reading, by country':(I.id==='cross'?`Rules in ${where} that shape every reading`:`What shapes the ${I.name.toLowerCase()} reading in ${where}`);
+  $('regh').textContent=code==='global'?'Rules that shape this reading, by location':(I.id==='cross'?`Rules in ${where} that shape every reading`:`What shapes the ${I.name.toLowerCase()} reading in ${where}`);
   const rn=$('regnote');let note='';
-  if(code==='global')note='Pick a country with the globe in the top bar to see its cyber, central bank, data protection and sector rules here.';
+  if(code==='global')note='Pick a location with the globe in the top bar to see its cyber, central bank, data protection and sector rules here.';
   else if(code==='ae'&&I.note)note=`${esc(I.note[0])} <a href="${esc(I.note[1])}">Source: ${esc(new URL(I.note[1]).hostname.replace(/^www\./,''))}</a>`;
   else if(I.id!=='cross'&&!curRegs.some(r=>r.sec))note=`No ${esc(I.name.toLowerCase())}-specific rule from an official source is listed for ${esc(where)} yet. The rules below reach every sector.`;
   if(C&&C.note()&&code!=='global')note+=(note?' ':'')+esc(C.note());
@@ -241,7 +241,7 @@ const stepLabel=(u,k)=>(u.acts?actOf(u,k).n+' \u00b7 ':'')+`Step ${k+1} of ${u.s
 function buildDots(){const u=ucs()[tour];dots.innerHTML=u.steps.map((s,k)=>`<button type="button" class="dot${k&&u.acts&&u.acts.some(a=>a.at===k)?' a1':''}" data-k="${k}" aria-label="Step ${k+1}: ${esc(s.t)}"></button>`).join('')}
 /* ---------- detailed lines: a step card that goes deeper ----------
    The card swaps its two chip lists for four tabs: every connection the step lights, its parts, where those parts run,
-   and the rules of the chosen country that name them. */
+   and the rules of the chosen location that name them. */
 const DTABS=[['conn','Connections'],['parts','Parts'],['run','Where it runs'],['rules','Rules']];
 function stepRules(s){return curRegs.map((r,k)=>[r,k]).filter(([r])=>{const R=new Set(r.n);return s.n.some(p=>R.has(p)||R.has(D.nodes[p].p)||(kids[p]||[]).some(c=>R.has(c)))})}
 function detPanel(s){
@@ -251,9 +251,10 @@ function detPanel(s){
     if(!g.size)return '<p class="pl">The parts in this step are sources or consumers, so there is no deployment choice to make here.</p>';
     return (window.RUN?RUN.note(s.n):'')+[...g].map(([k,ids])=>`<div class="parts"><span class="pl">${esc(k)}</span>${ids.map(chip).join('')}</div>`).join('')}
   if(dtab==='rules'){const C=window.CTRY,code=C?C.code:'global';
-    if(code==='global')return '<p class="pl">Pick a country with the globe in the top bar to see the rules that name the parts in this step.</p>';
+    if(code==='global')return '<p class="pl">Rules differ from place to place. <button type="button" class="linkbtn inl" data-act="pickc">Pick a location</button> in the top bar to see the rules that name the parts in this step.</p>';
     const rs=stepRules(s);if(!rs.length)return `<p class="pl">No rule listed for ${esc(C.name)} names the parts in this step.</p>`;
-    return `<span class="pl">${rs.length===1?'One rule':(NUMW[rs.length]||rs.length)+' rules'} in ${esc(C.name)} ${rs.length===1?'names':'name'} parts in this step</span>`+rs.map(([r,k])=>`<button type="button" class="crow" data-rule="${k}"><i class="k-pol"></i><span>${esc(r.t)}<small>${esc(r.sc||C.label)}</small></span></button>`).join('')}
+    return `<span class="pl">${rs.length===1?'One rule':(NUMW[rs.length]||rs.length)+' rules'} in ${esc(C.name)} ${rs.length===1?'names':'name'} parts in this step</span>`+rs.slice(0,dmore?rs.length:4).map(([r,k])=>`<button type="button" class="crow" data-rule="${k}"><i class="k-pol"></i><span>${esc(r.t)}<small>${esc(r.sc||C.label)}</small></span></button>`).join('')+
+      (rs.length>4&&!dmore?`<button type="button" class="linkbtn" data-act="morelines">Show all ${rs.length}</button>`:'')}
   const ls=s.l||[],cap=dmore?ls.length:5,X=D.detail;
   if(!ls.length)return '<p class="pl">No connection is drawn between the parts in this step. Tap a part on the diagram to see what it connects to.</p>';
   return `<span class="pl">${ls.length===1?'One connection':(NUMW[ls.length]||ls.length)+' connections'} in this step. Tap one to zoom in and read what moves.</span>`+
@@ -269,6 +270,16 @@ function detBody(s){
 function lineSample(i,st){if(V.depth==='exec')return '';const l=D.detail.lines[i],has=e=>{const en=D.edges[e].a;return en.includes(l.a)&&en.includes(l.b)&&samp(e)&&!(window.RUN&&RUN.edgeAlt(e))};
   const e=(st?st.e:[]).find(has)||Object.keys(D.edges).find(has);if(!e)return '';const x=samp(e);
   return `<p class="fmt">${esc(x.f)}</p><pre class="code mini">${esc(x.c)}</pre><p class="c">Illustrative sample.${x.n?' '+esc(x.n):''}</p>`}
+/* a step whose point depends on local rules: point to the selector, or count the chosen place's rules that name its parts */
+function rulesLine(s){
+  if(!s.r)return '';const C=window.CTRY;if(!C)return '';
+  if(C.code==='global')return '<p class="rl">Rules differ from place to place. <button type="button" class="linkbtn inl" data-act="pickc">Pick a location</button> to see which apply.</p>';
+  const n=stepRules(s).length;
+  if(!n)return `<p class="rl">No rule listed here for ${esc(C.name)} names the parts in this step.</p>`;
+  return `<p class="rl">In ${esc(C.name)}, ${n===1?'one rule names':(NUMW[n]||String(n)).toLowerCase()+' rules name'} the parts in this step. <button type="button" class="linkbtn inl" data-act="steprules">See ${n===1?'it':'them'}</button></p>`}
+function stepRulesList(s){const C=window.CTRY,rs=stepRules(s);
+  return `<p class="k">Rules \u00b7 ${esc(C.label)}</p><h4>${rs.length===1?'One rule names':(NUMW[rs.length]||rs.length)+' rules name'} the parts in this step</h4>`+
+    rs.map(([r,k])=>`<button type="button" class="crow" data-rule="${k}"><i class="k-pol"></i><span>${esc(r.t)}<small>${esc(r.sc||C.label)}</small></span></button>`).join('')}
 function ruleDetail(k){const r=curRegs[k],C=window.CTRY;if(!r)return '';
   return `<p class="k">Rule \u00b7 ${esc(r.sc||(C?C.label:''))}</p><h4>${esc(r.t)}</h4><p>${esc(r.x)}</p><a href="${esc(r.u)}" target="_blank" rel="noopener">Source: ${esc(new URL(r.u).hostname.replace(/^www\./,''))}</a>`}
 function cardHTML(){
@@ -286,7 +297,7 @@ function cardHTML(){
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
   /* a step that states a dated fact links to it on the facts page, in a new tab so the tour keeps its place */
   const srcs=s.f?` <a class="srcl" href="${esc(D.srcpage+(s.f.length>1?'#f='+s.f.join(','):'#fact-'+s.f[0]))}" target="_blank" rel="noopener">${s.f.length>1?'Sources':'Source'}</a>`:'';
-  return `<p class="tk">${esc(stepLabel(u,ts))}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(LN==='det'?'':(window.RUN?RUN.note(s.n):''))+
+  return `<p class="tk">${esc(stepLabel(u,ts))}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(LN==='det'?'':rulesLine(s)+(window.RUN?RUN.note(s.n):''))+
     (LN==='det'?detBody(s):
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:''))+
@@ -349,6 +360,8 @@ card.addEventListener('click',ev=>{
   if(a==='next')goStep(ts+1);else if(a==='prev')goStep(ts-1);else if(a==='exit')exitTour();
   else if(a==='restart')goStep(0);else if(a==='nexttour')startTour((tour+1)%ucs().length,-1,false);else if(a==='hidedetail')hideCardDetail();
   else if(a==='morelines'){dmore=true;redrawCard()}
+  else if(a==='steprules'){const st=ucs()[tour].steps[ts],rs=stepRules(st);cardDetail(rs.length===1?ruleDetail(rs[0][1]):stepRulesList(st),null)}
+  else if(a==='pickc'){const c=$('ctry');if(c){if(full)setFull(false);c.focus();try{c.showPicker()}catch(e){}}}
 });
 chipRow.addEventListener('click',ev=>{const c=ev.target.closest('.chip');if(!c)return;const k=+c.dataset.u;if(k<0)exitTour();else startTour(k,-1,true)});
 $('ucs').addEventListener('click',ev=>{const b=ev.target.closest('.trace');if(b)startTour(+b.dataset.u,-1,true)});
@@ -429,7 +442,7 @@ $('setup').addEventListener('click',openSetup);
   p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
   const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
   const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}
-addEventListener('countrychange',()=>{if(regSel){regSel=null;if(tour<0)restore()}renderRegs();if(LN==='det')redrawCard()});
+addEventListener('countrychange',()=>{if(regSel){regSel=null;if(tour<0)restore()}renderRegs();redrawCard()});
 addEventListener('runchange',()=>{if(tour>=0){buildMarks();buildDots();renderTour(false)}else restore()});
 const sec=$('architecture'),fb=$('zfull');
 function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(litN(all),all.e);else frame(litN(u.steps[ts]),u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}

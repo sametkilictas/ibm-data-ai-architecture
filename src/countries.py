@@ -5,9 +5,13 @@ Every card links an official government or regulator source. A card's residency 
   "cond" the text allows data to leave the country only under conditions or with approval
   ""     the text sets no location rule, or none could be confirmed from the official text
 rs says what an "in" rule covers: "store" (where data is kept) or "proc" (where it is kept and processed).
+
+The European Union sits in the same list. For its cards "the country" reads as the Union: "in" means kept in the EU,
+"cond" means it leaves the EU only under conditions. Regulations apply directly in every member state; directives are
+written into national law, so a member state's own text adds detail these cards do not carry.
 """
 
-CHECKED = "2026-12-11"
+CHECKED = "2026-12-12"
 
 # code, name in the selector, name in sentences
 COUNTRIES = [
@@ -19,6 +23,7 @@ COUNTRIES = [
     ("kw", "Kuwait", "Kuwait"),
     ("jo", "Jordan", "Jordan"),
     ("om", "Oman", "Oman"),
+    ("eu", "European Union", "the EU"),
 ]
 NAME = {c: n for c, n, _ in COUNTRIES}
 CODES = [c for c, _, _ in COUNTRIES if c != "global"]
@@ -86,6 +91,33 @@ U = {
  "om_cbo": "https://cbo.gov.om/fintechkipolicies",
  "om_tra113": "https://tra.gov.om/pdf/En1132009.pdf",
  "om_tracloud": "https://mtcit.gov.om/library-3/legislations-policies-8/policies-73/cloud-first-policy-1416",
+ # European Union: the Official Journal on EUR-Lex, the Commission, the ECB and EASA
+ "eu_gdpr": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+ "eu_gdpr9": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+ "eu_aiact": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+ "eu_ai_credit": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+ "eu_ai_public": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+ "eu_ai_infra": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+ "eu_ai_health": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+ "eu_nis2": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj",
+ "eu_cer": "https://eur-lex.europa.eu/eli/dir/2022/2557/oj",
+ "eu_dataact": "https://eur-lex.europa.eu/eli/reg/2023/2854/oj",
+ "eu_dga": "https://eur-lex.europa.eu/eli/reg/2022/868/oj",
+ "eu_cra": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+ "eu_dora": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj",
+ "eu_amlr": "https://eur-lex.europa.eu/eli/reg/2024/1624/oj",
+ "eu_ccd": "https://eur-lex.europa.eu/eli/dir/2023/2225/oj",
+ "eu_sca": "https://eur-lex.europa.eu/eli/reg_del/2018/389/oj",
+ "eu_rdarr": "https://www.bankingsupervision.europa.eu/ecb/pub/pdf/ssm.supervisory_guides240503_riskreporting.en.pdf",
+ "eu_eprivacy": "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
+ "eu_partis": "https://www.easa.europa.eu/en/the-agency/faqs/information-security-part",
+ "eu_sdg": "https://eur-lex.europa.eu/eli/reg/2018/1724/oj",
+ "eu_iea": "https://eur-lex.europa.eu/eli/reg/2024/903/oj",
+ "eu_odd": "https://eur-lex.europa.eu/eli/dir/2019/1024/oj",
+ "eu_nccs": "https://eur-lex.europa.eu/eli/reg_del/2024/1366/oj",
+ "eu_meter": "https://eur-lex.europa.eu/eli/reg_impl/2023/1162/oj",
+ "eu_ehds": "https://eur-lex.europa.eu/eli/reg/2025/327/oj",
+ "eu_ehds_loc": "https://eur-lex.europa.eu/eli/reg/2025/327/oj",
 }
 
 ALL = ["cross", "banking", "telecom", "airport", "government", "energy", "health"]
@@ -101,9 +133,15 @@ TEL = ["src_evt", "cf_kafka", "p_wxd"]
 OT = ["src_evt", "in_remote", "b_guard"]
 
 
+SCOPE = {"eu": "EU"}      # the short name a card's chip shows, where the selector's name is long
+
+
 def card(c, key, t, x, ind, n, res="", rs="store", sec=False):
     assert res in ("", "in", "cond") and rs in ("store", "proc"), key
-    return dict(c=c, sc=NAME[c], t=t, x=x, u=U[key], n=n, res=res, rs=rs, sec=sec, ind=ind, key=key)
+    return dict(c=c, sc=SCOPE.get(c, NAME[c]), t=t, x=x, u=U[key], n=n, res=res, rs=rs, sec=sec, ind=ind, key=key)
+
+
+AI = ["p_gov", "gv_inv", "gv_eval", "gv_risk", "or_guard", "m_osai", "m_3p"]
 
 
 CARDS = [
@@ -236,6 +274,85 @@ CARDS = [
  card("om", "om_cbo", "CBO rules for cloud services (BM 1185) and Cyber Security and Resilience Framework (BM 1194)",
       "The central bank's rules for licensed institutions that use cloud services, and its cybersecurity framework. Their location requirements could not be confirmed from the published list.",
       ["banking"], BANK, sec=True),
+ # ---------------------------------------------------------------- European Union
+ card("eu", "eu_gdpr", "General Data Protection Regulation (Regulation (EU) 2016/679)",
+      "Covers processing of the personal data of people in the Union, also by organisations outside it that offer them goods or services or monitor their behaviour. Personal data leaves the EU only for a country with an adequacy decision, under safeguards such as standard contractual clauses or binding corporate rules, or in listed exceptional cases (Chapter V). Article 22 limits decisions based solely on automated processing.",
+      ALL, PRIV, res="cond"),
+ card("eu", "eu_aiact", "AI Act (Regulation (EU) 2024/1689), with the 2026 timeline",
+      "Rules by level of risk. Prohibited practices have applied since 2 February 2025 and the duties for general-purpose AI models since 2 August 2025. A 2026 amendment, Regulation (EU) 2026/1744, moved the requirements for high-risk systems to 2 December 2027 for the uses listed in Annex III and to 2 August 2028 for AI built into regulated products. High-risk systems need risk management, data governance, logging, documentation and human oversight.",
+      ALL, AI),
+ card("eu", "eu_nis2", "NIS2 Directive (Directive (EU) 2022/2555)",
+      "Essential and important entities in sectors such as energy, air transport, health, digital infrastructure and public administration take cybersecurity risk-management measures (Article 21) and report significant incidents: an early warning within 24 hours, a notification within 72 hours and a final report within one month (Article 23). Member states write the directive into national law.",
+      CRIT, SEC + ["p_ocp"]),
+ card("eu", "eu_dataact", "Data Act (Regulation (EU) 2023/2854)",
+      "Applies since 12 September 2025. Users of connected products get the data their products generate and can share it with third parties. Cloud and other data processing services must make it possible to switch to another provider. Providers also guard against access by third-country governments to non-personal data held in the EU where that would conflict with EU or national law (Chapter VII).",
+      ["cross", "telecom", "energy"], ["p_ocp", "p_wxd", "wx_obj", "src_evt"]),
+ card("eu", "eu_cra", "Cyber Resilience Act (Regulation (EU) 2024/2847)",
+      "For products with digital elements placed on the EU market, software included. Since 11 September 2026 manufacturers report actively exploited vulnerabilities and severe incidents: an early warning within 24 hours and a notification within 72 hours. The main obligations, such as security by design and handling vulnerabilities through a product's life, apply from 11 December 2027.",
+      ["cross"], ["b_sc", "b_bob", "b_vault"]),
+ card("eu", "eu_dga", "Data Governance Act (Regulation (EU) 2022/868)",
+      "Applies since 24 September 2023. Sets conditions for re-using public sector data that is protected, for example because it is personal or commercially confidential, including access in a secure processing environment. It also regulates data intermediation services and data altruism organisations. A November 2025 proposal would move these rules into the Data Act.",
+      ["cross", "government"], ["di_dph", "di_dpr", "di_cat", "wx_gold"]),
+ card("eu", "eu_dora", "Digital Operational Resilience Act (Regulation (EU) 2022/2554)",
+      "Applies to financial entities since 17 January 2025: ICT risk management, incident reporting, resilience testing and control of ICT third-party risk. Contracts with ICT providers state the regions or countries where services are provided and where data is processed and stored (Article 30). The regulation sets no data localisation obligation (recital 82).",
+      ["banking"], BANK + ["b_vault"], sec=True),
+ card("eu", "eu_ai_credit", "AI Act, Annex III: credit scoring is high-risk",
+      "AI systems that evaluate the creditworthiness of natural persons or set their credit score are high-risk, except systems used to detect financial fraud. They must allow effective human oversight (Article 14). A deployer assigns that oversight to competent people, keeps the logs, and assesses the impact on fundamental rights before first use (Articles 26 and 27). The requirements apply from 2 December 2027.",
+      ["banking"], ["gv_inv", "gv_eval", "gv_risk", "or_guard", "or_cp", "m_osai", "pe_biz"], sec=True),
+ card("eu", "eu_ccd", "Consumer Credit Directive (Directive (EU) 2023/2225), Article 18",
+      "A creditor assesses the consumer's creditworthiness before a credit agreement. Where the assessment uses automated processing of personal data, the consumer can ask for human intervention: a clear explanation of the assessment, the chance to give their own view, and a review of the decision. Member states apply the directive from 20 November 2026.",
+      ["banking"], ["or_guard", "or_cp", "ba_wf", "pe_biz"], sec=True),
+ card("eu", "eu_amlr", "Anti-Money Laundering Regulation (Regulation (EU) 2024/1624)",
+      "Applies from 10 July 2027; until then national laws under Directive (EU) 2015/849 apply. Obliged entities such as banks carry out customer due diligence and identify the beneficial owners of legal entities: the natural persons who own them, directly or indirectly, or control them through ownership or by other means.",
+      ["banking"], ["p_mdm", "mdm_match", "mdm_ent", "src_crm"], sec=True),
+ card("eu", "eu_sca", "Strong customer authentication standards (Delegated Regulation (EU) 2018/389), Article 2",
+      "Payment service providers have transaction monitoring mechanisms that enable them to detect unauthorised or fraudulent payment transactions. The monitoring takes into account, at least, lists of compromised or stolen authentication elements, the amount of each transaction and known fraud scenarios.",
+      ["banking"], ["src_evt", "cf_kafka", "cf_flink", "cf_rtce"], sec=True),
+ card("eu", "eu_rdarr", "ECB Guide on effective risk data aggregation and risk reporting (May 2024)",
+      "Supervisory expectations for the banks the ECB supervises directly, built on the Basel Committee's BCBS 239 principles. The guide expects complete and up-to-date data lineage for risk indicators and their critical data elements, data quality controls and clear ownership of data. It adds no new requirements; it describes the practices supervisors look for.",
+      ["banking"], ["di_lin", "di_dq", "di_cat", "wx_gold", "bi_cog"], sec=True),
+ card("eu", "eu_eprivacy", "ePrivacy Directive (Directive 2002/58/EC), Articles 5, 6 and 9",
+      "Member states protect the confidentiality of communications and of the related traffic data. Traffic data is erased or made anonymous once it is no longer needed to carry a communication, apart from what billing needs. Using it for marketing or value added services needs the subscriber's consent, and location data other than traffic data is processed only when anonymous or with consent.",
+      ["telecom"], TEL + ["di_dpr", "mdm_ent"], sec=True),
+ card("eu", "eu_ai_infra", "AI Act, Annex III: safety components of critical infrastructure",
+      "AI systems used as safety components in the management and operation of critical digital infrastructure, road traffic, or the supply of water, gas, heating or electricity are high-risk. They need risk management, logging, human oversight and robustness before they are used. The requirements apply from 2 December 2027.",
+      ["telecom", "energy"], ["gv_inv", "gv_eval", "gv_risk", "m_osai", "cf_flink"], sec=True),
+ card("eu", "eu_partis", "Part-IS: information security in aviation (Regulations (EU) 2022/1645 and 2023/203)",
+      "Aviation organisations run an information security management system that identifies and manages information security risks with a potential impact on aviation safety. Aerodrome operators and apron management service providers have had to comply since 16 October 2025; the implementing regulation has applied to the other approved organisations and to authorities since 22 February 2026.",
+      ["airport"], SEC + ["p_ocp"], sec=True),
+ card("eu", "eu_cer", "Critical Entities Resilience Directive (Directive (EU) 2022/2557)",
+      "Member states were to identify critical entities by 17 July 2026 in sectors such as energy, transport by air, health and digital infrastructure. A critical entity assesses its own risks, takes technical, security and organisational measures to stay resilient, and reports incidents that significantly disrupt essential services. It covers physical and other non-cyber risks; NIS2 covers cybersecurity.",
+      ["airport", "energy"], ["p_ocp", "in_remote", "b_guard"], sec=True),
+ card("eu", "eu_sdg", "Single Digital Gateway Regulation (Regulation (EU) 2018/1724), Article 14",
+      "Sets up the once-only technical system. For the listed online procedures, authorities in different member states exchange evidence directly at the user's explicit request, so people and businesses do not supply the same data twice. Authorities that issue evidence in electronic form make it available to requesting authorities through the system.",
+      ["government"], ["mdm_ent", "dv_virt", "di_dph", "pe_int"], sec=True),
+ card("eu", "eu_iea", "Interoperable Europe Act (Regulation (EU) 2024/903)",
+      "Since 12 January 2025 EU bodies and public sector bodies carry out an interoperability assessment before they decide on new or changed binding requirements for digital public services that work across borders. They also share interoperability solutions, such as specifications and software, with other public bodies that ask for them.",
+      ["government"], ["di_cat", "di_dph", "wx_gold", "pe_int"], sec=True),
+ card("eu", "eu_odd", "Open Data Directive (Directive (EU) 2019/1024)",
+      "Public sector data that is open to access can be re-used for commercial and non-commercial purposes. High-value datasets, listed in Implementing Regulation (EU) 2023/138, are published free of charge, in machine-readable form and through APIs. A November 2025 proposal would move these rules into the Data Act.",
+      ["government"], ["di_dph", "wx_gold", "di_cat", "pe_int"], sec=True),
+ card("eu", "eu_ai_public", "AI Act, Annex III: access to public services",
+      "AI systems that public authorities use to evaluate whether people are eligible for essential public assistance benefits and services, or to grant, reduce, revoke or reclaim them, are high-risk. A public body that deploys a high-risk system assesses its impact on fundamental rights before first use (Article 27). The requirements apply from 2 December 2027.",
+      ["government"], ["gv_inv", "gv_eval", "gv_guard", "or_guard", "m_osai", "pe_biz"], sec=True),
+ card("eu", "eu_nccs", "Network code on cybersecurity for electricity (Delegated Regulation (EU) 2024/1366)",
+      "Sector rules for the cybersecurity of cross-border electricity flows, in force since 13 June 2024. Regular risk assessments identify the entities whose digital processes have a high or critical impact on those flows. Those entities meet common minimum cybersecurity requirements and run processes to identify, classify and respond to cyber-attacks. It complements NIS2.",
+      ["energy"], OT + ["p_ocp", "b_vault"], sec=True),
+ card("eu", "eu_meter", "Access to metering and consumption data (Directive (EU) 2019/944 and Implementing Regulation (EU) 2023/1162)",
+      "Member states organise the management of metering and consumption data so that access and exchange are efficient and secure and the data is protected (Article 23 of the directive). Final customers, and eligible parties they authorise, get access to validated historical data and to near real-time data from smart meters under common interoperability requirements.",
+      ["energy"], ["src_evt", "cf_kafka", "mdm_ent", "di_dph", "di_dpr"], sec=True),
+ card("eu", "eu_ehds", "European Health Data Space (Regulation (EU) 2025/327)",
+      "In force since 26 March 2025 and applying in stages: generally from 26 March 2027, with cross-border exchange of patient summaries and prescriptions and most secondary use from 26 March 2029. People get access to and control over their electronic health data. Researchers reach data for secondary use only with a permit from a health data access body, inside a secure processing environment.",
+      ["health"], ["wx_gold", "di_dph", "di_dpr", "mdm_ent", "wx_spark"], sec=True),
+ card("eu", "eu_ehds_loc", "European Health Data Space: storage and processing in the EU",
+      "Health data access bodies and trusted health data holders store and process personal electronic health data in the Union when they pseudonymise, anonymise or otherwise prepare it for secondary use, unless an adequacy decision covers the third country. The regulation also lets national law require that personal electronic health data for primary use is stored in the Union.",
+      ["health"], ["p_wxd", "wx_obj", "p_ocp"], res="in", rs="proc", sec=True),
+ card("eu", "eu_gdpr9", "GDPR, Article 9: health data",
+      "Data concerning health is a special category. Processing it is prohibited unless an exception applies, such as explicit consent, health care provided under professional secrecy, public health, or scientific research with safeguards such as pseudonymisation (Articles 9 and 89). Member states may add conditions for health and genetic data.",
+      ["health"], ["di_dpr", "di_cat", "wx_gold", "di_dph"], sec=True),
+ card("eu", "eu_ai_health", "AI Act, Article 6(1): AI in medical devices",
+      "AI that is a medical device, or a safety component of one, and needs third-party conformity assessment under the Medical Device Regulation (EU) 2017/745 is high-risk. Software intended for diagnosis or treatment decisions can be such a device. For AI built into regulated products the high-risk requirements apply from 2 August 2028.",
+      ["health"], ["p_gov", "gv_inv", "gv_eval", "gv_guard", "m_osai", "m_3p"], sec=True),
 ]
 
 # Existing Saudi cards that also belong in other readings once Saudi Arabia can be selected on its own.
@@ -250,6 +367,7 @@ NAMES_NOTE = {
     "ae": "The standard NESA issued is published today by the Cyber Security Council as the UAE Information Assurance Standard.",
     "tr": "The Digital Transformation Office's security guide is now published by the Cybersecurity Presidency, set up under Law No. 7545.",
     "kw": "Kuwait's privacy rule is a CITRA regulation, not a separate law.",
+    "eu": "EU regulations apply directly in every member state. Directives, such as NIS2, are written into national law, so each member state's own text adds detail.",
 }
 
 
@@ -313,7 +431,7 @@ def check(nodes):
 
 
 # A card may only link a government or regulator site.
-OFFICIAL = ("gov.ae", "centralbank.ae", "mediaoffice.ae", "gov.sa", "gov.qa", "gov.tr", "bddk.org.tr", "gov.kw", "gov.jo", "ncsc.jo", "gov.om")
+OFFICIAL = ("gov.ae", "centralbank.ae", "mediaoffice.ae", "gov.sa", "gov.qa", "gov.tr", "bddk.org.tr", "gov.kw", "gov.jo", "ncsc.jo", "gov.om", "europa.eu")
 
 
 def official(url):
