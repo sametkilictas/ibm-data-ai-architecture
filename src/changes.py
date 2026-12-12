@@ -15,6 +15,12 @@ def human(iso):
 
 CHANGES = [
     ("2026-12-12", [
+        "The whiteboard now has the same use cases as the full architecture, in the same place: a row above the board, nine for any industry and four for each industry reading. Pick one and Part 3 walks it across the board with the same steps.",
+        "On a walk the board lights the connections the step uses, and the blue dot runs along them. The last step gives the short answer to the question the use case opened with.",
+        "Each decision card says which of its parts the picked use case needs. The session, its link, the Markdown export and the designer carry the use case.",
+        "Set up this session on the whiteboard can limit the use cases, with the same uc link parameter as the full architecture. A walk link now names its use case, and older walk links still open.",
+        "The seven walks written only for the whiteboard, one per industry, are gone. The tours cover the same ground.",
+        "On the full architecture, the line that says who asks a tour's question no longer puts CISO, CRM, AI and OT in lower case.",
         "Whiteboarding keeps you on the journey. One line of dots shows all 14 decisions, the options themselves record the choice, and Back and Next stay at the bottom of the screen on phones. After Next, the board and the new step come back into view.",
         "The whiteboard now says what it saved. The card and the top bar count the decisions, each card lists what is decided so far, and the last step opens Your session with every decision and note in one place.",
         "A session can be saved as a file, sent as a link and opened in another browser. Links from a session now keep the industry reading.",

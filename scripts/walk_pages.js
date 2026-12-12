@@ -12,7 +12,9 @@
      the self-managed view. On one step that depends on local rules it expects the pointer to the location picker,
      then a rule with an official link for the UAE and for the EU. With detailed lines on, it steps through the banking tours, opens every tab of every
      step card and one connection per step, and expects the card to list the connections the diagram lights.
-   - Whiteboard: opens the decision guide of every decision point.
+   - Whiteboard: opens the decision guide of every decision point. Picks every use case of every industry reading above
+     the board and walks it to its last step: the list has to be the one the full architecture shows, and every step
+     has to light a part and name itself in the link.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
    - Facts and sources: follows every Source link on the full architecture and expects it to show its claims.
    The pages make no network request that they need, so the run works offline; the fonts are the only thing missing. */
@@ -209,6 +211,38 @@ async function rulesPointer(page) {
 }
 
 // Detailed lines: one reading, every step. The step card has its four tabs, lists the lit connections, and one opens and closes.
+// every use case of every reading, picked above the board and walked to its last step: the same list as the full architecture
+async function walks(page) {
+  await page.goto(url('index.html'), { waitUntil: 'domcontentloaded' });
+  const arch = await page.evaluate(() => { const D = JSON.parse(document.getElementById('dgdata').textContent); return D.inds.map(I => (I.tours || D.ucs).map(u => [u.id, u.name, u.steps.length])); });
+  await page.goto(url('whiteboarding.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 800);
+  await page.click('#vsum');
+  let walked = 0;
+  for (let i = 0; i < arch.length; i++) {
+    await page.click(`#pick .ib[data-i="${i}"]`);
+    await wait(page, 150);
+    const reading = await page.$eval(`#pick .ib[data-i="${i}"]`, e => e.textContent.trim());
+    const chips = await page.$$eval('#chips .chip', els => els.map(e => e.firstChild.textContent.trim()));
+    if (JSON.stringify(chips) !== JSON.stringify(arch[i].map(u => u[1]))) problems.push(`Whiteboard, ${reading}: the use cases above the board are not the tours of the full architecture.`);
+    for (let k = 0; k < arch[i].length; k++) {
+      const [id, name, n] = arch[i][k];
+      await page.click(`#chips .chip[data-u="${k}"]`);
+      await wait(page, 100);
+      await page.click('.tab[data-m="2"]');
+      await wait(page, 160);
+      for (let s = 0; s < n; s++) {
+        const st = await page.evaluate(() => ({ hash: location.hash, title: (document.querySelector('#ctitle') || {}).textContent || '', lit: document.querySelectorAll('#cam .b.hl').length }));
+        if (st.hash !== `#forward-${id}-${s + 1}`) problems.push(`Whiteboard, ${reading}, ${name}: step ${s + 1} has the link ${st.hash}.`);
+        if (!st.title || !st.lit) problems.push(`Whiteboard, ${reading}, ${name}: step ${s + 1} has no title or lights no part.`);
+        if (s < n - 1) { await page.click('#cnext'); await wait(page, 110); }
+      }
+      if (!(await page.$$eval('#card .rule', r => r.some(x => /^The answer/.test(x.textContent))))) problems.push(`Whiteboard, ${reading}, ${name}: the last step does not give the answer.`);
+      walked++;
+    }
+  }
+  return walked;
+}
 // one session from the first decision to the designer, with a location picked: the progress line counts, a rule shows, Finish opens Your session,
 // the session arrives in the designer, and a decision changed there goes back
 async function session(page) {
@@ -315,9 +349,10 @@ async function detailed(page) {
   const s = await sources(page);
   const c = await countriesWalk(page);
   const d = await detailed(page);
+  const u = await walks(page);
   const w = await session(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, walked ${u} use cases on the whiteboard, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

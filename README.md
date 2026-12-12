@@ -34,6 +34,8 @@ There is a full screen mode for presenting, and an A3 poster to print.
 
 This page is for running a workshop. It works back from the people who use the data to the sources, then adds governance, security and where to run. That makes 14 decision points. Each one gives the options, when to choose them, the IBM product, the mistake to avoid and a question for the room.
 
+Above the board is the same row of use cases as on the full architecture: nine for any industry, four for each industry reading. Pick one, and Part 3 walks it across the board with the same steps. Until then, each decision card says which of its parts that use case needs.
+
 Tap an option to record what the room decided: once for now, twice for later. One line of dots shows all 14 decisions, and the page keeps the session in your browser as you go. The walk in Part 3 checks each step against what you chose, and Part 4 suggests a path.
 
 The last step opens **Your session**, with every decision and note in one place. From there you can save it as a file, send it as a link, export Markdown, or **Continue in the designer**.
@@ -73,7 +75,7 @@ The cards are summaries for architecture conversations, not legal advice. Check 
 | Parameter | Example | What it does |
 | --- | --- | --- |
 | `ind` | `ind=banking,health` | Industry readings offered first |
-| `uc` | `uc=bankkyc,hlmpi` | Tours offered first, on the full architecture |
+| `uc` | `uc=bankkyc,hlmpi` | Use cases offered first, as tours on the full architecture and as walks on the whiteboard |
 | `depth` | `depth=exec` | Executive depth |
 | `lines` | `lines=detailed` | Opens the full architecture with detailed lines |
 | `run` | `run=self` | Where it runs: `cloud`, `self` or `country` |
@@ -81,7 +83,7 @@ The cards are summaries for architecture conversations, not legal advice. Check 
 | `s` | made by **Copy session link** | A whiteboard session carried inside the link |
 | `parts`, `steps` | `parts=back,path&steps=1,3,5` | Whiteboard parts and decision points to step through |
 
-A tour has its own link too, for example `index.html?ind=banking#trace-bankcredit`.
+A tour has its own link too, for example `index.html?ind=banking#trace-bankcredit`. The same use case on the whiteboard is `whiteboarding.html#forward-bankcredit-1`.
 
 ## Use it offline
 

@@ -20,6 +20,7 @@ OUT = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else _here.parent / "design
 import model as A  # noqa: E402
 import wb2_model as M  # noqa: E402
 import wb2_content as C  # noqa: E402
+from industries import INDUSTRIES as ARCH_INDS  # noqa: E402
 import deploy as DP  # noqa: E402
 from theme import (themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, footer_line, meta_tags, page_title, SITE)  # noqa: E402
 
@@ -114,7 +115,8 @@ alt = {k: dict(t=DP.P[v]["alt"]["t"], s=DP.P[v]["alt"]["s"], name=DP.P[v]["alt"]
        for k, v in DP.NODE.items() if DP.P[v].get("alt")}
 
 D = dict(cat=cat, dec=dec, conn=conn, deps=deps, nei=nei, lit=lit, journeys=journeys, steps=steps, dmap=C.DMAP, dep=dep, alt=alt,
-         site=SITE, arch=ARCH, wb=WB, checked=DP.CHECKED, W=M.W, H=M.H + 160, indn={I["id"]: I["name"] for I in C.INDUSTRIES})
+         site=SITE, arch=ARCH, wb=WB, checked=DP.CHECKED, W=M.W, H=M.H + 160, indn={I["id"]: I["name"] for I in C.INDUSTRIES},
+         ucn={u["id"]: u["name"] for I in ARCH_INDS for u in (I["tours"] or A.UCS)})
 DATA = json.dumps(D, ensure_ascii=False).replace("</", "<\\/")
 
 CSS = (_here / "designer.css").read_text(encoding="utf-8")

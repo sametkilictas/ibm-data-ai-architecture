@@ -29,7 +29,7 @@ h2{font-weight:300;font-size:clamp(26px,3.2vw,32px);line-height:1.15;margin:0 0 
 .il{font-size:14px;font-weight:600}
 .wb{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .cwrap{position:relative}
-.cv{position:relative;height:clamp(440px,calc(100vh - 300px),720px);background:#fff;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:grab;
+.cv{position:relative;height:clamp(440px,calc(100vh - 340px),720px);background:#fff;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:grab;
   background-image:radial-gradient(#d4d4d4 1px,transparent 1px);background-size:22px 22px}
 .cv.drag{cursor:grabbing}
 .cv svg{width:100%;height:100%;display:block}
@@ -74,7 +74,6 @@ svg text{font-family:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
 .e.cur .ln{stroke-width:3}
 @keyframes flow{to{stroke-dashoffset:-22}}
 .fr{opacity:0;transition:opacity .5s}.fr.on{opacity:1}
-#trail{fill:none;stroke:#0f62fe;stroke-width:3.5;stroke-dasharray:1 9;stroke-linecap:round;opacity:.9}
 #dot{fill:#0f62fe;stroke:#fff;stroke-width:3;display:none}
 .pin{opacity:0;pointer-events:none;transition:opacity .4s;cursor:pointer}
 .pin.on{opacity:1;pointer-events:auto}
@@ -85,7 +84,7 @@ svg text{font-family:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif}
 .co-l{fill:none;stroke:#0f62fe;stroke-width:1.6}.co-d{fill:#0f62fe;stroke:#fff;stroke-width:2}
 .cob{font:14px/1.4 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;background:#fff;border:1px solid #a6c8ff;border-left:4px solid #0f62fe;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:7px 10px;color:#161616}
 .cob b{color:#0043ce;margin-right:4px}
-.card{background:#fff;border:1px solid #c6c6c6;padding:18px 18px 12px;max-height:clamp(480px,calc(100vh - 220px),760px);overflow:auto}
+.card{background:#fff;border:1px solid #c6c6c6;padding:18px 18px 12px;max-height:clamp(480px,calc(100vh - 260px),760px);overflow:auto}
 .kick{font-size:13px;color:var(--ink2);margin:0 0 4px}
 .card h3{font-size:21px;font-weight:400;line-height:1.25;margin:0 0 10px}
 .card p{margin:0 0 10px;font-size:15px}
@@ -273,3 +272,18 @@ html[data-theme=dark] #cam .b.dnow .bx{stroke:#42be65!important;fill:#044317}
 .rlist{list-style:none;padding:0;margin:0 0 8px}.rlist li{border-left:3px solid #007d79;background:var(--l1);padding:8px 10px;margin:0 0 8px;font-size:14px}.rlist b{display:block}.rlist span{display:block;margin:2px 0}.rlist a{color:var(--link)}
 .rnote{font-size:13px;color:var(--ink2)}
 .pbtn .sg{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-left:8px;color:#198038}.pbtn[aria-pressed=true] .sg{color:#a7f0ba}
+
+/* use cases: the same row of tabs as the full architecture, under the Showing bar, with the question the picked one answers */
+.ucrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.chips{display:flex;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;max-width:100%;margin-bottom:-1px}
+@media (min-width:900px){.chips{flex-wrap:wrap;overflow:visible}}
+.chip{font:inherit;font-size:14px;cursor:pointer;border-radius:0;flex:none}.chip[hidden]{display:none}
+.chip:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.chips .chip small{font-size:11px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--blue2);margin-left:8px}
+.ucbar{flex:1 1 320px;margin:0;padding:6px 0;font-size:14px;color:var(--ink2)}.ucbar .uq{color:var(--ink)}
+.card p.uq{font-size:14px;color:var(--ink2);margin:0 0 10px}.card p.uq b{font-weight:600;color:var(--ink)}
+.card .srcl{font-size:13px;white-space:nowrap}
+.strong .e.on.cur{opacity:1}
+.dots .dot.a1{margin-left:12px}
+#wb.present .ucbar{display:none}#wb.present .ucrow{margin-bottom:8px}
+@media (max-width:760px){#wb.present .ucrow{display:none}}

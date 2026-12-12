@@ -784,7 +784,7 @@ function cardHTML(){
   const u=ucs()[tour],n=u.steps.length,prog='<div class="tprog"><span></span></div>';
   if(ts<0){const prods=[...new Set(ucAll(tour).n.map(productOf))];
     return `<p class="tk">${u.acts?`End-to-end journey, ${n} steps in ${u.acts.length} acts`:`Guided tour, ${n} steps`}, about ${Math.max(1,Math.round(n*20/60))} min</p><h3>${esc(u.q)}</h3><p>${esc(u.intro)}</p>`+
-      `<p class="tw">Asked by ${esc(u.who.toLowerCase())}. On this tour: ${esc(prods.join(', '))}.</p>`+
+      `<p class="tw">Asked by ${esc(/^[A-Z]{2,}\b/.test(u.who)?u.who:u.who.charAt(0).toLowerCase()+u.who.slice(1))}. On this tour: ${esc(prods.join(', '))}.</p>`+
       (LN==='det'?'<p class="tw">Detailed lines are on. Each step lists its connections, where its parts run and the rules that name them.</p>':'<p class="tw">Turn on Detailed lines above the diagram to see every connection, where each part runs and the rules that apply, step by step.</p>')+
       `<div class="tnav"><button type="button" class="btn" data-act="exit">Not now</button><button type="button" class="btn pri" data-act="next">Start the tour</button></div>${prog}`}
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];

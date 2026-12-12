@@ -70,6 +70,21 @@ for pattern, have, what in [(r"(\d+) guided tours", tours_all, "guided tours"),
 for n in re.findall(r"All (\d+) parts", text["designer.html"]):
     check(int(n) == len(embedded(text["designer.html"], "dzdata")["cat"]), f"The designer says {n} parts and its catalogue has another number.")
 
+# ---- the whiteboard walks the same use cases as the full architecture: same list per reading, same order, same words
+for I in data["inds"]:
+    W = next((x for x in wb["inds"] if x["id"] == I["id"]), None)
+    check(W is not None, f'The whiteboard has no {I["name"]} reading.')
+    if not W:
+        continue
+    A, B = I["tours"] or data["ucs"], W["ucs"]
+    check([u["id"] for u in A] == [u["id"] for u in B], f'The {I["name"]} reading lists other use cases on the whiteboard than on the full architecture.')
+    for a, b in zip(A, B):
+        same = (a["name"], a["q"], a["a"], a["who"], [(s["t"], s["x"], s.get("st"), s.get("sx")) for s in a["steps"]]) == \
+               (b["name"], b["q"], b["a"], b["who"], [(s["t"], s["x"], s.get("st"), s.get("sx")) for s in b["steps"]])
+        check(same, f'The use case "{a["name"]}" reads differently on the whiteboard and on the full architecture.')
+    check(W["arch"] in [u["id"] for u in B], f'The {I["name"]} reading opens the whiteboard with a use case it does not have.')
+check(len(wb["inds"]) == len(data["inds"]), "The whiteboard and the full architecture list a different number of industry readings.")
+
 # ---- dates: the newest entry in changes.py dates everything
 iso = changes.CHANGES[0][0]
 day = changes.human(iso)
@@ -208,4 +223,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, rules by location, neutral tours and page budgets agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, rules by location, neutral tours, the same use cases on both pages and page budgets agree. Last updated {day}.")
