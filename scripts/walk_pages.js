@@ -267,7 +267,7 @@ async function detailed(page) {
   const c = await countriesWalk(page);
   const d = await detailed(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} country rule cards.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} rule cards across the locations.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

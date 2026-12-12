@@ -111,7 +111,7 @@ ING = {
   ztopic="z.registry.changes", zval={"source": "Db2 for z/OS", "table": "PERSON", "op": "U", "registry_id": "R-0091"},
   src={"source": "licensing", "source_id": "LIC-55120", "name": "Sara Al Ameri", "eid": "784-1988-•••••••-1"},
   ent={"entity_id": "res-40921", "type": "resident", "household": "hh-1182", "records": [{"source": "licensing", "id": "LIC-55120"}, {"source": "payments", "id": "PAY-7731"}, {"source": "cases", "id": "CS-210"}], "confidence": 0.96},
-  rule=("mask Emirates ID unless group case_officers", "SELECT name, emirates_id FROM gold.residents\nWHERE entity_id = 'res-40921';",
+  rule=("mask the national ID unless group case_officers", "SELECT name, national_id FROM gold.residents\nWHERE entity_id = 'res-40921';",
         [("analytics", "Sara Al Ameri | 784-••••-•••••••-1"), ("case_officers", "Sara Al Ameri | 784-1988-0000000-1")]),
   doc={"id": "CS-2026-0210", "cls": "Case file", "acl": "case-officers", "query": "previous decisions", "passage": "The committee approved the variation on condition that…"},
   model={"name": "case-summary", "ver": "1.4", "use": "Case file summaries", "risk": "High", "metrics": {"faithfulness": 0.92},
