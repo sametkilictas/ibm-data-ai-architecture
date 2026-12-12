@@ -361,13 +361,18 @@ var CT=__CT__;
 var sel=document.getElementById('ctry'),rb=document.getElementById('resb');if(!sel||!rb)return;
 function esc(x){return String(x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function row(c){for(var i=0;i<CT.list.length;i++)if(CT.list[i][0]===c)return CT.list[i];return null}
-var code='global',res=false,ind='cross',hasInd=!!document.getElementById('regs'),follows=hasInd;
+var code='global',res=false,ind='cross',allOn=false,hasInd=!!document.getElementById('regs'),follows=hasInd;
 try{var q=new URLSearchParams(location.search),qc=q.get('country'),ls=localStorage.getItem('country');code=qc&&row(qc)?qc:(ls&&row(ls)?ls:'global');
   var qr=q.get('res');res=qr!==null?qr==='1':localStorage.getItem('res')==='1'}catch(e){}
 function cards(i,c){c=c||code;return CT.cards.filter(function(x){return x.c===c&&(!i||x.ind.indexOf(i)>=0)})}
 /* the strictest rule among the cards of a reading decides the mark; an in-country rule reaches the processing parts only when its text covers processing */
 function level(i){var cs=cards(i||ind),a=[],b=[],proc=false;cs.forEach(function(x){if(x.res==='in'){a.push(x);if(x.rs==='proc')proc=true}else if(x.res==='cond')b.push(x)});
   return {store:a.length?'in':b.length?'cond':'',proc:a.length&&proc?'in':b.length?'cond':'',ins:a,conds:b,n:cs.length}}
+/* rules of the picked location that name any of these parts, their layer or a part inside them; the whiteboard and the designer draw some layers under other ids */
+var ALIAS={p_osai:'m_osai',ai_reg:'m_osai',ai_serve:'m_osai',ai_wb:'m_osai',p_infra:'p_ocp',inf_hub:'p_ocp',inf_ocp:'p_ocp',inf_cpu:'p_ocp',inf_gpu:'p_ocp',inf_sto:'p_ocp',inf_net:'p_ocp'};
+function match(ids,o){o=o||{};if(code==='global'||!ids||!ids.length)return [];var want={};
+  ids.forEach(function(id){var a=[id],p=o.par?o.par(id):null;if(p)a.push(p);(o.kids?o.kids(id):[]).forEach(function(k){a.push(k)});a.forEach(function(k){want[k]=1;if(ALIAS[k])want[ALIAS[k]]=1})});
+  return cards(o.ind||null).filter(function(x){return x.n.some(function(k){return want[k]})})}
 function chip(x){return x.res==='in'?'<em class="rc in">'+(code==='eu'?'In the EU':'In-country')+'</em>':x.res==='cond'?'<em class="rc cd">Conditions</em>':''}
 var NS='http://www.w3.org/2000/svg',TXT={'in':'in-country',cond:'conditions'},busy=false;
 function els(id){return document.querySelectorAll('svg g[data-id="'+id+'"],svg g[data-k="'+id+'"],svg g[data-cid="'+id+'"]')}
@@ -393,9 +398,11 @@ function key(){var k=document.getElementById('reskey');
     if(L.conds.length)h+='<span class="rk"><i class="rk-cd"></i><span><b>Leaves '+esc(nm)+' only under conditions:</b> '+names(L.conds)+'</span></span>';
     if(!L.ins.length&&!L.conds.length)h+='<span class="rk">No rule on where data is kept was confirmed from an official text for this reading in '+esc(nm)+'.</span>';
     h+='<span class="rk rkn">Marks sit on the parts that hold or process the data. '+(follows?'They follow the industry reading you pick.':'They show the rules that reach every sector; the full architecture shows each sector.')+'</span>'}
-  if(!hasInd){var all=cards(null);h+='<details class="crules"><summary>Rules in '+esc(nm)+' ('+all.length+')</summary>'+(CT.note[code]?'<p class="cn">'+esc(CT.note[code])+'</p>':'')
+  if(!hasInd){var every=cards(null),mine=follows&&ind!=='cross'?cards(ind):every,all=allOn||mine.length===every.length?every:mine,od=k.querySelector('details.crules'),wasOpen=od&&od.open;
+    h+='<details class="crules"'+(wasOpen?' open':'')+'><summary>Rules in '+esc(nm)+(all.length<every.length?' for this reading ('+all.length+' of '+every.length+')':' ('+every.length+')')+'</summary>'+(CT.note[code]?'<p class="cn">'+esc(CT.note[code])+'</p>':'')
+    +(mine.length<every.length?'<p class="cn"><button type="button" class="linkbtn" id="rall">'+(allOn?'Show only this reading':'Show all '+every.length)+'</button></p>':'')
     +'<ul>'+all.map(function(x){return '<li><b>'+esc(x.t)+'</b>'+chip(x)+esc(x.x)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener">Source</a></li>'}).join('')+'</ul><p class="cn">Summaries to guide architecture decisions, not legal advice. Checked '+esc(CT.checked)+'.</p></details>'}
-  k.hidden=!h;k.innerHTML=h}
+  k.hidden=!h;k.innerHTML=h;var ra=document.getElementById('rall');if(ra)ra.onclick=function(){allOn=!allOn;key()}}
 function bar(){sel.value=code;var on=code!=='global',r=row(code),w=document.getElementById('ctryw'),c=document.getElementById('ctryc');
   rb.disabled=!on;rb.setAttribute('aria-pressed',String(res&&on));rb.title=on?'Residency marks for '+r[2]:'Residency marks: pick a location first';
   if(c)c.textContent=on?code.toUpperCase():'';if(w){w.classList.toggle('on',on);w.title='Rules by location: '+r[1]}}
@@ -407,7 +414,9 @@ function fire(){dispatchEvent(new CustomEvent('countrychange',{detail:{code:code
 sel.addEventListener('change',function(){code=row(sel.value)?sel.value:'global';save();paint();fire()});
 rb.addEventListener('click',function(){res=!res;save();paint();fire()});
 addEventListener('runchange',function(){setTimeout(paintMarks,0)});
-window.CTRY={cards:cards,level:level,chip:chip,paint:paint,note:function(){return CT.note[code]||''},setInd:function(i){ind=i||'cross';follows=true;paintMarks();key()},
+window.CTRY={cards:cards,level:level,chip:chip,paint:paint,match:match,checked:CT.checked,note:function(){return CT.note[code]||''},setInd:function(i){ind=i||'cross';follows=true;paintMarks();key()},
+  /* how a rule that keeps data in place reads for this location, and what a design that runs elsewhere should do */
+  get keep(){return code==='eu'?'in the EU':'in country'},get advice(){return code==='eu'?'Check that each managed service runs in an EU region, or set Where it runs to In-country.':'Set Where it runs to In-country, or record why this design can differ.'},
   get code(){return code},get name(){var r=row(code);return r?r[2]:''},get label(){var r=row(code);return r?r[1]:''},get res(){return res&&code!=='global'}};
 function start(){paint();fire();var dz=document.getElementById('dzsvg');
   if(dz&&window.MutationObserver){var t=0;new MutationObserver(function(){if(busy||t)return;t=requestAnimationFrame(function(){t=0;paintMarks()})}).observe(dz,{childList:true,subtree:true})}}

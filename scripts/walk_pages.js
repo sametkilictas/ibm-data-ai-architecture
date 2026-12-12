@@ -209,6 +209,55 @@ async function rulesPointer(page) {
 }
 
 // Detailed lines: one reading, every step. The step card has its four tabs, lists the lit connections, and one opens and closes.
+// one session from the first decision to the designer, with a location picked: the progress line counts, a rule shows, Finish opens Your session,
+// the session arrives in the designer, and a decision changed there goes back
+async function session(page) {
+  await page.goto(url('whiteboarding.html?country=eu#back-1'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 600);
+  await page.evaluate(() => localStorage.removeItem('wbRecord'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await wait(page, 900);
+  const steps = await page.evaluate(() => JSON.parse(document.getElementById('wbdata').textContent).steps.length);
+  let withRules = 0;
+  for (let i = 0; i < steps; i++) {
+    await page.click('#card .ropt');
+    await wait(page, 150);
+    if (await page.$('#card .rline [data-rules]')) withRules++;
+    const decided = await page.$$eval('#dots .dot.dec', d => d.length);
+    if (decided !== i + 1) problems.push(`Whiteboard session: after decision ${i + 1} the progress line shows ${decided} decided.`);
+    await page.click('#cnext');
+    await wait(page, 250);
+  }
+  if (!withRules) problems.push('Whiteboard session: with the EU picked, no decision listed a rule.');
+  for (let k = 0; k < 40; k++) {
+    const last = /^Finish/.test(await page.$eval('#cnext', b => b.textContent));
+    await page.click('#cnext');
+    await wait(page, 200);
+    if (last) break;
+  }
+  if (!(await page.$eval('#dlg', d => d.open && /Your session/.test(d.innerText)))) problems.push('Whiteboard session: Finish did not open Your session.');
+  await page.click('#recdz');
+  await wait(page, 2500);
+  const arrived = await page.evaluate(() => !!document.querySelector('#pan-guide .dzsess') && document.querySelectorAll('#dzsvg g[data-cid]').length);
+  if (!arrived) problems.push('Designer: the whiteboard session did not arrive.');
+  const before = await page.evaluate(() => localStorage.getItem('wbRecord'));
+  const parts = await page.$$eval('#dzsvg g[data-cid]', gs => gs.map(g => { const r = g.getBoundingClientRect(); return [r.x + Math.min(r.width / 2, 30), r.y + Math.min(r.height / 2, 12)]; }));
+  let changed = false;
+  for (const [x, y] of parts.slice(0, 25)) {
+    await page.mouse.click(x, y);
+    await wait(page, 120);
+    const b = await page.$('#pan-guide [data-act="dec"][aria-pressed="false"]');
+    if (!b) continue;
+    await b.click();
+    await wait(page, 300);
+    changed = (await page.evaluate(() => localStorage.getItem('wbRecord'))) !== before;
+    break;
+  }
+  if (!changed) problems.push('Designer: a decision changed there did not reach the whiteboard session.');
+  await page.evaluate(() => localStorage.removeItem('wbRecord'));
+  return steps;
+}
+
 async function detailed(page) {
   await page.goto(url('index.html', '?ind=banking&lines=detailed&country=ae'), { waitUntil: 'domcontentloaded' });
   await wait(page, 900);
@@ -266,8 +315,9 @@ async function detailed(page) {
   const s = await sources(page);
   const c = await countriesWalk(page);
   const d = await detailed(page);
+  const w = await session(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} rule cards across the locations.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

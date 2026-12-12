@@ -196,6 +196,11 @@ for I in industries.INDUSTRIES:
         m = NAMED.search(t)
         check(not m, f'The {I["name"]} reading names "{m.group(0) if m else ""}" in its own text. It stays neutral about place; the rule belongs in a rule card.')
 
+# the whiteboard and the designer speak of locations in general; the names live in the rule cards
+for f in ("src/whiteboarding/wb2.js", "src/designer/dz_core.js", "src/designer/dz_io.js"):
+    m = NAMED.search((ROOT / f).read_text(encoding="utf-8"))
+    check(not m, f'{f} names "{m.group(0) if m else ""}". The page script stays neutral about place; the name comes from the picked location.')
+
 for n in notes:
     print("note:", n)
 if failures:

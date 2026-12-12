@@ -44,12 +44,17 @@ const minS=()=>cv.clientWidth<700?Math.max(fitAll(),0.78):fitAll();
 function clampXY(s,x,y){const W=cv.clientWidth,H=cv.clientHeight,bw=D.W*s,bh=D.H*s;
   x=bw<=W?(W-bw)/2:Math.min(24,Math.max(W-bw-24,x));y=bh<=H?(H-bh)/2:Math.min(24,Math.max(H-bh-24,y));return[x,y]}
 function setCam(s,x,y,anim){[x,y]=clampXY(s,x,y);Z={s,x,y};cam.style.transition=anim&&!RM?'transform .7s cubic-bezier(.3,.7,.2,1)':'none';cam.style.transform=`translate(${x}px,${y}px) scale(${s})`}
-function camTo(bb,anim,pad,anchor){const W=cv.clientWidth,H=cv.clientHeight,p=pad||60;let s=Math.min((W-2*p)/bb[2],(H-2*p)/bb[3]);
-  const tooBig=s<minS();s=Math.max(Math.min(s,mode===2?1.05:1.25),minS());let cx=bb[0]+bb[2]/2,cy=bb[1]+bb[3]/2;
-  if(tooBig&&anchor){const a=D.box[anchor];if(a){cx=a[0]+a[2]/2;cy=a[1]+a[3]/2}}setCam(s,W/2-s*cx,H/2-s*cy,anim)}
-function focusCam(anim){const ids=[...focusList()];if(mode<2)stepsOf(mode)[idx].co.forEach(c=>ids.push(c[0]));const bb=bboxOf(ids);
+function camTo(bb,anim,pad,anchor,lo){const W=cv.clientWidth,H=cv.clientHeight,p=pad||60,m=Math.max(minS(),lo||0);let s=Math.min((W-2*p)/bb[2],(H-2*p)/bb[3]);
+  const tooBig=s<m;s=Math.max(Math.min(s,mode===2?1.05:1.25),m);let cx=bb[0]+bb[2]/2,cy=bb[1]+bb[3]/2;
+  if(tooBig&&anchor){const a=D.box[anchor];if(a){if(bb[2]*s>W-2*p)cx=a[0]+a[2]/2;if(bb[3]*s>H-2*p)cy=a[1]+a[3]/2}}setCam(s,W/2-s*cx,H/2-s*cy,anim)}
+/* a decision step never zooms out so far that the labels stop being readable; the Whole board button still shows everything */
+function focusCam(anim){const ids=[...focusList()],hl=bboxOf(ids);if(mode<2)stepsOf(mode)[idx].co.forEach(c=>ids.push(c[0]));const bb=bboxOf(ids),lo=mode<2&&cv.clientWidth>=700?0.66:0;
   const anchor=mode<2&&stepsOf(mode)[idx].co.length?stepsOf(mode)[idx].co[0][0]:ids[0];
-  const ex=coBounds();if(ex){const x0=Math.min(bb[0],ex[0]),y0=Math.min(bb[1],ex[1]),x1=Math.max(bb[0]+bb[2],ex[0]+ex[2]),y1=Math.max(bb[1]+bb[3],ex[1]+ex[3]);camTo([x0,y0,x1-x0,y1-y0],anim,30,anchor)}else camTo(bb,anim,60,anchor)}
+  let full=bb,pad=60;const ex=coBounds();if(ex){const x0=Math.min(bb[0],ex[0]),y0=Math.min(bb[1],ex[1]),x1=Math.max(bb[0]+bb[2],ex[0]+ex[2]),y1=Math.max(bb[1]+bb[3],ex[1]+ex[3]);full=[x0,y0,x1-x0,y1-y0];pad=30}
+  /* when the step with its pointers is too big to read, frame the parts it decides and let the pointers run off the edge. A step whose parts span the board still shows all of them */
+  const W=cv.clientWidth,H=cv.clientHeight,fits=(b,q)=>Math.min((W-2*q)/b[2],(H-2*q)/b[3]);
+  if(lo&&fits(full,pad)<lo&&fits(hl,24)>=0.58){const z=Math.min(fits(hl,24),lo);setCam(z,W/2-z*(hl[0]+hl[2]/2),H/2-z*(hl[1]+hl[3]/2),anim);return}
+  camTo(full,anim,pad,anchor)}
 function zoomBy(f){const W=cv.clientWidth,H=cv.clientHeight,s2=Math.max(fitAll(),Math.min(2.4,Z.s*f));setCam(s2,W/2-(W/2-Z.x)*(s2/Z.s),H/2-(H/2-Z.y)*(s2/Z.s),true)}
 $('#zin').onclick=()=>zoomBy(1.25);$('#zout').onclick=()=>zoomBy(0.8);$('#zfit').onclick=()=>camTo([0,0,D.W,D.H],true,12);$('#zfoc').onclick=()=>focusCam(true);
 
@@ -120,12 +125,14 @@ function applyInd(){const I=D.inds[ind];if(window.CTRY)CTRY.setInd(I.id);
 /* decision guide and how-to dialogs */
 function showDlg(html){$('#dlgin').innerHTML=`<button class="x" type="button" aria-label="Close">&times;</button>`+html;$('#dlgin .x').onclick=()=>dlg.close();
   if(!dlg.open){try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}$('#dlgin').scrollTop=0;const h=$('#dlgt');if(h)h.focus({preventScroll:true})}
-function openGuide(gi){const s=D.steps[gi];if(!s)return;
+function openGuide(gi,toRules){const s=D.steps[gi];if(!s)return;const C=window.CTRY,rs=rulesFor(stepParts(s)),flag=RSTEPS.includes(s.id);
   const t=s.cmp;const tbl=`<div class="tw"><table><thead><tr>${t[0].map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t[1].map(r=>`<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c,i)=>`<td data-l="${esc(t[0][i+1])}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const rules=C&&C.match?(C.code==='global'?(flag?`<h4 id="grules">Rules by location</h4><p>${PICK} to see which bear on this decision.</p>`:''):rs.length?`<h4 id="grules">Rules in ${esc(C.name)} that name these parts</h4>${rulesHTML(rs)}`:flag?`<h4 id="grules">Rules by location</h4><p>No rule listed here for ${esc(C.name)} names the parts in this step.</p>`:''):'';
   showDlg(`<p class="kick">Decision point ${gi+1} of ${D.steps.length}</p><h3 id="dlgt" tabindex="-1">${esc(s.t)}</h3><p class="why">${esc(s.why)}</p>`+
     `<h4>Compare the options</h4>${tbl}<h4>What follows from the choice</h4><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
-    `<h4>Decide</h4><p>${esc(s.r)}</p>`+(window.RUN?RUN.step(s.id):'')+
+    `<h4>Decide</h4><p>${esc(s.r)}</p>`+rules+(window.RUN?RUN.step(s.id):'')+
     `<div class="row">${gi!==gIdx()?`<button class="btn" type="button" id="dgo">Go to this step</button>`:''}<button class="btn pri" type="button" id="dok">Back to the board</button></div>`);
+  if(toRules){const g=$('#grules');if(g)setTimeout(()=>g.scrollIntoView({block:'start'}),60)}
   const go=$('#dgo');if(go)go.onclick=()=>{dlg.close();if(gi<NB){mode=0;idx=gi}else{mode=1;idx=gi-NB}render(true,true)};$('#dok').onclick=()=>dlg.close()}
 const LEG=[...document.querySelectorAll('.legend li')].map(li=>li.outerHTML).join('');
 function openHow(){showDlg(`<p class="kick">Before you start</p><h3 id="dlgt" tabindex="-1">How to read the board</h3>
@@ -143,27 +150,44 @@ $('#howto').onclick=openHow;
 const srcs=l=>l.length?`<p class="srcs">Sources: ${l.map(s=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join('')}</p>`:'';
 const archQ=()=>V.depth==='exec'?'?depth=exec':'';
 const archLink=(h,txt)=>`<a class="arch" href="${esc(D.arch)}${archQ()}#trace-${esc(h)}">${esc(txt)}</a>`;
-/* session record: what the room decided at each decision point */
-const REC_KEY='wbRecord';let REC=(()=>{try{const r=JSON.parse(localStorage.getItem(REC_KEY));if(r&&r.d){if(!Array.isArray(r.f))r.f=[];Object.values(r.d).forEach(x=>{if(!x.sel){x.sel={};if(x.o&&x.o!=='Something else')x.sel[x.o]='now'}delete x.o});return r}}catch(e){}return{t:'',date:'',d:{},f:[]}})();
+/* the session: what the room decided at each decision point. It lives in this browser; a file or a link carries it elsewhere */
+const REC_KEY='wbRecord';
+const newRec=()=>({id:Math.random().toString(36).slice(2,10),t:'',date:'',d:{},f:[]});
+function normRec(r){if(!r||typeof r!=='object'||!r.d||typeof r.d!=='object'||Array.isArray(r.d))return null;if(!Array.isArray(r.f))r.f=[];if(!r.id)r.id=Math.random().toString(36).slice(2,10);
+  Object.keys(r.d).forEach(k=>{const x=r.d[k];if(!x||typeof x!=='object'){delete r.d[k];return}if(!x.sel||typeof x.sel!=='object'){x.sel={};if(x.o&&x.o!=='Something else')x.sel[x.o]='now'}delete x.o;
+    Object.keys(x.sel).forEach(o=>{if(x.sel[o]!=='now'&&x.sel[o]!=='later')delete x.sel[o]});if(x.n!==undefined)x.n=String(x.n).slice(0,4000)});
+  r.f=r.f.filter(f=>f&&typeof f==='object').slice(0,200);r.t=String(r.t||'').slice(0,200);r.date=String(r.date||'').slice(0,10);return r}
+let REC=(()=>{try{const r=normRec(JSON.parse(localStorage.getItem(REC_KEY)));if(r)return r}catch(e){}return newRec()})();
 const FRESH=['Seconds','Minutes','Hours','Days'];
-function recSave(){try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}}
+const decided=s=>{const r=REC.d[s.id];return !!(r&&r.sel&&Object.keys(r.sel).length)};
+const recCount=()=>D.steps.filter(decided).length;
+const recAny=()=>recCount()>0||Object.values(REC.d).some(r=>r.n)||REC.f.length>0;
+let savedT=0;
+function sessUI(flash){const n=recCount(),t=`${n} of ${D.steps.length} decided`,b=$('#record');if(b)b.textContent=n?`Your session · ${n} of ${D.steps.length}`:'Your session';
+  $$('.sess').forEach(e=>{e.textContent=flash?'Saved · '+t:t});clearTimeout(savedT);if(flash)savedT=setTimeout(()=>sessUI(false),1600);progress()}
+function recSave(quiet){REC.ind=D.inds[ind].id;if(window.RUN)REC.run=RUN.mode;try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}sessUI(!quiet)}
 function recSum(r){const now=[],later=[];Object.entries((r&&r.sel)||{}).forEach(([k,v])=>{(v==='now'?now:later).push(k)});return{now,later}}
-function recLabel(r){const {now,later}=recSum(r);return now.length||later.length?`: <b>${now.length} now${later.length?`, ${later.length} later`:''}</b>`:''}
 const ST_NEXT={'':'now',now:'later',later:''},ST_TXT={'':'',now:'Now',later:'Later'};
-function recHTML(st){const r=REC.d[st.id]||{},sel=r.sel||{};const any=Object.keys(sel).length||r.n;
-  return `<details class="rec"${any?' open':''}><summary>Record the room's decision<span class="rsum">${recLabel(r)}</span></summary>`+
-  `<p class="rhelp">Several can apply. Tap once for now, twice for later, again to clear. The board redraws to match.</p>`+
-  `<div class="ropts" role="group" aria-label="Options for: ${esc(st.t)}">${st.o.map(o=>{const v=sel[o[0]]||'';return `<button type="button" class="ropt${v?' '+v:''}" data-step="${esc(st.id)}" data-opt="${esc(o[0])}" aria-label="${esc(o[0])}: ${v?ST_TXT[v]:'not chosen'}">${esc(o[0])}<span class="rst">${ST_TXT[v]}</span></button>`}).join('')}</div>`+
-  `<label class="rl">Notes<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
-  (st.id==='back-7'?`<p class="rl">This decision is made per flow. List each source, consumer and pattern in the flow sheet.</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet</button> `:'')+
-  `<button class="linkbtn" type="button" data-recopen>See the whole session record</button></details>`}
+const selOf=st=>((REC.d[st.id]||{}).sel)||{};
+function optBtn(st,o){const v=selOf(st)[o]||'';return `<button type="button" class="ropt${v?' '+v:''}" data-step="${esc(st.id)}" data-opt="${esc(o)}" aria-label="${esc(o)}: ${v?ST_TXT[v]:'not chosen'}">${esc(o)}<span class="rst">${ST_TXT[v]}</span></button>`}
+const RHELP='<p class="rhelp">Tap an option to record it: once for now, twice for later, again to clear. The board redraws to match.</p>';
+function notesHTML(st){const r=REC.d[st.id]||{};return `<label class="rl">Notes for this decision<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
+  (st.id==='back-7'?`<p class="rl">This decision is made per flow. List each source, consumer and pattern in the flow sheet.</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet</button>`:'')}
+/* what is decided so far, one line each, on every card */
+function sofarHTML(){const rows=D.steps.map((s,i)=>{const r=REC.d[s.id]||{},{now,later}=recSum(r);if(!now.length&&!later.length&&!r.n)return '';
+    return `<li><button class="linkbtn" type="button" data-recgo="${i}">${i+1}. ${esc(s.t)}</button>${now.length||later.length?`<span class="rd">${now.length?'Now: '+esc(now.join(', ')):''}${now.length&&later.length?' · ':''}${later.length?'Later: '+esc(later.join(', ')):''}</span>`:''}${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).filter(Boolean);
+  return rows.length?`<details class="rec sofar"><summary>Decided so far<span class="rsum">: <b>${recCount()} of ${D.steps.length}</b></span></summary><ol class="reclist">${rows.join('')}</ol></details>`:''}
+function sofar(){const d=$('#card details.sofar'),t=document.createElement('div');t.innerHTML=sofarHTML();const n=t.firstElementChild;
+  if(d){if(n){n.open=d.open;d.replaceWith(n)}else d.remove()}else if(n){const nav=$('#card .cnav');if(nav)nav.before(n)}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('.ropt');if(!b)return;const id=b.dataset.step,o=b.dataset.opt,r=REC.d[id]||(REC.d[id]={});r.sel=r.sel||{};
-  const v=ST_NEXT[r.sel[o]||''];if(v)r.sel[o]=v;else delete r.sel[o];recSave();
+  const v=ST_NEXT[r.sel[o]||''];if(v)r.sel[o]=v;else delete r.sel[o];
   b.className='ropt'+(v?' '+v:'');b.querySelector('.rst').textContent=ST_TXT[v];b.setAttribute('aria-label',`${o}: ${v?ST_TXT[v]:'not chosen'}`);
-  const sm=b.closest('details').querySelector('.rsum');if(sm)sm.innerHTML=recLabel(r);decOn=true;applyDecisions()});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave()}
-  if(t.id==='rect'){REC.t=t.value;recSave()}if(t.id==='recd'){REC.date=t.value;recSave()}});
+  const w=b.closest('.opt');if(w)w.className='opt'+(v?' '+v:'');decOn=true;recSave();applyDecisions();sofar()});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave(true)}
+  if(t.id==='rect'){REC.t=t.value;recSave(true)}if(t.id==='recd'){REC.date=t.value;recSave(true)}});
+document.addEventListener('change',ev=>{if(ev.target.id==='recn'){sessUI(true);sofar()}});
 document.addEventListener('click',ev=>{const o=ev.target.closest('[data-recopen]');if(o)openRecord(o.dataset.recopen==='flows')});
+document.addEventListener('click',ev=>{const g=ev.target.closest('[data-recgo]');if(!g)return;const i=+g.dataset.recgo;if(dlg.open)dlg.close();if(i<NB){mode=0;idx=i}else{mode=1;idx=i-NB}render(true,true)});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined&&t.tagName==='SELECT'){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
 function flowRows(){return REC.f.map((r,i)=>`<tr><td><input list="dl-src" data-fi="${i}" data-ff="s" value="${esc(r.s||'')}" aria-label="Source, flow ${i+1}"></td><td><input list="dl-con" data-fi="${i}" data-ff="c" value="${esc(r.c||'')}" aria-label="Consumer, flow ${i+1}"></td>`+
@@ -173,33 +197,64 @@ function flowLists(){const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option 
 const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
 function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
   return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
-function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any';
-  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nOpen this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.\n`;
-  D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};const {now,later}=recSum(r);md+=`\n## ${i+1}. ${s.t}\n\n- Now: ${now.length?now.join(', '):'Not decided yet'}\n`+(later.length?`- Later: ${later.join(', ')}\n`:'')+``+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
+function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any',C=window.CTRY,loc=C&&C.code!=='global',sg=suggest();
+  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nLocation for rules: ${loc?C.label:'None picked'}  \n${sg?`Suggested path: ${sg.name}  \n`:''}Open this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.${loc?' Rule summaries guide architecture decisions and are not legal advice.':''}\n`;
+  D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};const {now,later}=recSum(r),rs=rulesFor(stepParts(s));md+=`\n## ${i+1}. ${s.t}\n\n- Now: ${now.length?now.join(', '):'Not decided yet'}\n`+(later.length?`- Later: ${later.join(', ')}\n`:'')+``+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+(rs.length?`- Rules in ${C.name} that name these parts: ${rs.map(x=>`${x.t} (${x.u})`).join('; ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
   const fl=REC.f.filter(r=>r.s||r.c||r.p);if(fl.length){md+=`\n## Flow sheet\n\n| Source | Consumer | Pattern | Freshness | Owner |\n| --- | --- | --- | --- | --- |\n`+fl.map(r=>`| ${[r.s,r.c,r.p,r.fr,r.o].map(x=>(x||'').replace(/\|/g,'/')).join(' | ')} |`).join('\n')+'\n'}
   return md}
 function saveText(name,text,mime){if(window.__viewerSave){window.__viewerSave(name,text).catch(()=>{});return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
-function openRecord(toFlows){const n=Object.values(REC.d).filter(r=>r.sel&&Object.keys(r.sel).length).length;
-  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Session record</h3>
-  <p class="why">What the room decided at each decision point. It stays in this browser only; download it to keep or share it.</p>
-  <p class="reclink">Link to this view: <a href="${esc(viewURL(D.steps[0].id))}" target="_blank" rel="noopener">${esc(viewURL(D.steps[0].id))}</a></p>
+const b64e=t=>{let b='';new TextEncoder().encode(t).forEach(x=>{b+=String.fromCharCode(x)});return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
+async function deflate(txt){const s=new Blob([new TextEncoder().encode(txt)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(s).arrayBuffer());let b='';u.forEach(x=>{b+=String.fromCharCode(x)});return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function inflate(b64){const bin=Uint8Array.from(atob(b64.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const s=new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new TextDecoder().decode(await new Response(s).arrayBuffer())}
+const sessPack=()=>({app:'ibm-data-ai-architecture',kind:'whiteboard-session',v:1,saved:today(),country:window.CTRY?CTRY.code:'global',session:REC});
+async function sessLink(){const t=JSON.stringify(sessPack());let c;try{c='z'+await deflate(t)}catch(e){c='r'+b64e(t)}return (D.site||baseUrl().replace(/[^/]*$/,''))+'whiteboarding.html?s='+c}
+/* take over a session from a file or a link: its reading, where it runs and its location come with it */
+function adopt(r,country){REC=r;if(r.ind){const i=D.inds.findIndex(x=>x.id===r.ind);if(i>=0&&okInd(i))ind=i}
+  try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}
+  if(r.run&&window.RUN&&RUN.mode!==r.run)RUN.set(r.run);
+  const s=$('#ctry');if(country&&s&&s.value!==country&&[...s.options].some(o=>o.value===country)){s.value=country;s.dispatchEvent(new Event('change'))}
+  decOn=true;applyInd();render(false)}
+async function fromLink(){const q=new URLSearchParams(location.search),s=q.get('s');if(!s)return;
+  q.delete('s');const rest=q.toString().replace(/%2C/g,',');try{history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash)}catch(e){}
+  let o=null;try{o=JSON.parse(s[0]==='z'?await inflate(s.slice(1)):b64d(s.slice(1)))}catch(e){}
+  const r=o&&normRec(o.session||o);
+  if(!r){showDlg(`<p class="kick">Session link</p><h3 id="dlgt" tabindex="-1">That link could not be read</h3><p class="why">It may have been cut short by a chat or mail app. Ask for the session file instead.</p><div class="row"><button class="btn pri" type="button" id="dok">Close</button></div>`);$('#dok').onclick=()=>dlg.close();return}
+  if(!recAny()||REC.id===r.id){adopt(r,o.country);return}
+  const k=D.steps.filter(x=>r.d[x.id]&&r.d[x.id].sel&&Object.keys(r.d[x.id].sel).length).length;
+  showDlg(`<p class="kick">A link with a session</p><h3 id="dlgt" tabindex="-1">Open the linked session?</h3><p class="why">The link carries ${r.t?'“'+esc(r.t)+'”':'a session'} with ${k} of ${D.steps.length} decisions. This browser already holds a session with ${recCount()}. Opening the link replaces it here.</p>
+  <div class="row"><button class="btn" type="button" id="lkkeep">Keep mine</button><button class="btn" type="button" id="lksave">Save mine as a file first</button><button class="btn pri" type="button" id="lkopen">Open the linked session</button></div><p class="copied" id="recmsg" aria-live="polite"></p>`);
+  $('#lkkeep').onclick=()=>dlg.close();$('#lksave').onclick=()=>{saveSession();$('#recmsg').textContent='Download started.'};$('#lkopen').onclick=()=>{dlg.close();adopt(r,o.country)}}
+function saveSession(){saveText(`whiteboard-session-${REC.date||today()}.json`,JSON.stringify(sessPack(),null,1),'application/json')}
+function openRecord(toFlows){const n=recCount(),I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any',C=window.CTRY,sg=suggest();
+  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Your session</h3>
+  <p class="why">What the room decided, saved in this browser as you go. Continue in the designer, or keep it as a file or a link.</p>
+  <p class="facts"><span><b>Reading</b>${esc(I.name)}</span><span><b>Where it runs</b>${esc(run)}</span><span><b>Location</b>${C&&C.code!=='global'?esc(C.label):'None picked'}</span>${sg?`<span><b>Suggested path</b>${esc(sg.name)}</span>`:''}</p>
+  <div class="row top"><a class="btn pri${n?'':' off'}" href="designer.html${C&&C.code!=='global'?'?country='+C.code+(C.res?'&res=1':''):''}#wb" id="recdz"${n?'':' aria-disabled="true" tabindex="-1"'}>Continue in the designer</a><button class="btn" type="button" id="reclk">Copy session link</button><button class="btn" type="button" id="recsv">Save session file</button></div>
+  <p class="rl">${n?'The designer opens with the parts you chose, your decisions and notes, the flow sheet, this reading and where it runs. Decisions you change there come back here.':'Record at least one decision to continue in the designer.'}</p><p class="copied" id="recmsg" aria-live="polite"></p>
   <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
   <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button>${(()=>{const {now,later}=recSum(r);return now.length||later.length?`<span class="rd">${now.length?'Now: '+esc(now.join(', ')):''}${now.length&&later.length?'<br>':''}${later.length?'Later: '+esc(later.join(', ')):''}</span>`:'<span class="rnd">Not decided yet</span>'})()}${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
   <h4 id="flowsh">Flow sheet</h4><p class="rl">One row per flow: a source, a consumer and how fresh that consumer needs the data. One source can have several rows, one per consumer.</p>${flowLists()}
   <div class="flows"><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th><th></th></tr></thead><tbody id="flowbody">${flowRows()}</tbody></table></div><button class="btn" type="button" id="flowadd">Add a flow</button>
-  <div class="row"><a class="btn" href="designer.html#wb" id="recdz" title="Turn these decisions into an editable diagram">Open in the designer</a><button class="btn" type="button" id="recclr">Clear the record</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn pri" type="button" id="recdl">Download (Markdown)</button></div><p class="copied" id="recmsg" aria-live="polite"></p>`);
+  <div class="row"><button class="btn" type="button" id="recnew">Start a new session</button><button class="btn" type="button" id="recop">Open a session file</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn" type="button" id="recdl">Download (Markdown)</button></div><input type="file" id="recfile" accept=".json,application/json" hidden>`);
   const msg=t=>{$('#recmsg').textContent=t};
-  const fb=$('#flowbody'),bindDel=()=>$$('[data-fdel]').forEach(b=>b.onclick=()=>{REC.f.splice(+b.dataset.fdel,1);recSave();fb.innerHTML=flowRows();bindDel()});bindDel();
-  $('#flowadd').onclick=()=>{REC.f.push({});recSave();fb.innerHTML=flowRows();bindDel();const ins=fb.querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus()};
-  if(toFlows)setTimeout(()=>{$('#flowsh').scrollIntoView({block:'start'});if(!REC.f.length)$('#flowadd').focus()},60);
-  $$('[data-recgo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.recgo;dlg.close();if(i<NB){mode=0;idx=i}else{mode=1;idx=i-NB}render(true,true)});
+  const fb=$('#flowbody'),bindDel=()=>$$('[data-fdel]').forEach(b=>b.onclick=()=>{REC.f.splice(+b.dataset.fdel,1);recSave(true);fb.innerHTML=flowRows();bindDel()});bindDel();
+  $('#flowadd').onclick=()=>{REC.f.push({});recSave(true);fb.innerHTML=flowRows();bindDel();const ins=fb.querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus()};
+  if(toFlows===true)setTimeout(()=>{$('#flowsh').scrollIntoView({block:'start'});if(!REC.f.length)$('#flowadd').focus()},60);
+  $('#recdz').onclick=ev=>{if(!recCount()){ev.preventDefault();return}recSave(true)};
+  const copy=(t,ok)=>(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg(ok),()=>msg('Copy is blocked here. Use the file or the download instead.'));
+  $('#reclk').onclick=async()=>{const u=await sessLink();copy(u,u.length>7000?'Link copied. It is long, and some apps cut long links: send the session file if it does not open.':'Link copied. Whoever opens it gets a copy of this session.')};
+  $('#recsv').onclick=()=>{saveSession();msg('Download started.')};
+  $('#recop').onclick=()=>$('#recfile').click();
+  $('#recfile').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(e){}
+    const r=o&&normRec(o.session||o);if(!r||o.design||Array.isArray(o.nodes)){msg('That file is not a session saved from this page.');return}dlg.close();adopt(r,o.country)};
   $('#recdl').onclick=()=>{saveText(`architecture-decisions-${(REC.date||today())}.md`,recMD(),'text/markdown');msg('Download started.')};
-  $('#reccp').onclick=()=>{const t=recMD();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg('Copied.'),()=>msg('Copy is blocked here. Use Download instead.'))};
+  $('#reccp').onclick=()=>copy(recMD(),'Copied.');
   $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
-    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
+    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading${C&&C.code!=='global'?' · Rules for '+esc(C.label):''}</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{},rs=rulesFor(stepParts(s));return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}${rs.length?`<p><b>Rules in ${esc(C.name)} that name these parts:</b> ${esc(rs.map(x=>x.t).join('; '))}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
     dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
-  let armed=false;$('#recclr').onclick=()=>{if(!armed){armed=true;$('#recclr').textContent='Click again to clear';return}REC={t:'',date:'',d:{},f:[]};recSave();dlg.close();render(false)}}
+  let armed=false;$('#recnew').onclick=()=>{if(recAny()&&!armed){armed=true;$('#recnew').textContent='Click again to start new';msg('Starting new removes this session from the browser. Save the session file first if you want to keep it.');return}REC=newRec();recSave(true);dlg.close();mode=0;idx=0;render(false)}}
 /* where are you now: a short check that opens the matching path */
 const CHK=[['q1','What is in place today?',[['small','Little shared data platform yet'],['modernize','A warehouse, data lake or integration estate to modernize'],['big','Several platforms, and a mandate to build one foundation']]],
   ['q2','Where must data, models and agents run?',[['cloud','Public cloud is fine'],['self','Our own data centres or cloud accounts'],['country','In-country, under our own operational control']]],
@@ -226,44 +281,68 @@ function decStates(){const st={},touched={};D.steps.forEach(s=>{const sel=(REC.d
 function applyDecisions(){const st=decStates(),any=Object.keys(st).length>0,btn=$('#decview');if(btn){btn.hidden=!any;btn.setAttribute('aria-pressed',String(decOn))}
   $$('#cam .b').forEach(g=>{const v=decOn?st[g.dataset.k]:null;g.classList.toggle('dnow',v==='now');g.classList.toggle('dlater',v==='later');g.classList.toggle('dout',v==='out')});
   let k=$('#deckey');const lg=document.querySelector('ul.legend')||document.querySelector('ul.legend2');if(decOn&&any&&lg){if(!k){k=document.createElement('div');k.id='deckey';lg.parentNode.insertBefore(k,lg.nextSibling)}
-    k.innerHTML='<span class="rk"><i class="dk-now"></i>Chosen now</span><span class="rk"><i class="dk-later"></i>Later</span><span class="rk"><i class="dk-out"></i>Not chosen</span><span class="rk dk-note">From the session record</span>'}else if(k)k.remove()}
+    k.innerHTML='<span class="rk"><i class="dk-now"></i>Chosen now</span><span class="rk"><i class="dk-later"></i>Later</span><span class="rk"><i class="dk-out"></i>Not chosen</span><span class="rk dk-note">From your session</span>'}else if(k)k.remove()}
+/* which path the session points to, and why */
+function suggest(){if(!recCount())return null;const sel=id=>((REC.d[id]||{}).sel)||{},now=(id,o)=>sel(id)[o]==='now',C=window.CTRY,run=window.RUN?RUN.mode:'any';
+  const inC=!!(C&&C.code!=='global'&&C.level&&C.level(D.inds[ind].id).store==='in');let id,why;
+  if(run==='country'||inC||now('trust-5','Disconnected')){id='sovereign';why=inC?`a rule in ${C.name} keeps data ${C.keep}`:run==='country'?'the view is set to in-country':'the room chose a disconnected install'}
+  else if(now('back-8','Existing platforms')||now('back-4','Query in place')){id='modernize';why='the room starts from platforms it already has'}
+  else{const k=Object.values(sel('back-1')).filter(v=>v==='now').length;id=k>=3?'start-big':'start-small';why=k>=3?`${k} kinds of consumer start now`:'few consumers start now'}
+  const i=D.journeys.findIndex(j=>j.id===id);return i<0?null:{i,id,why,name:D.journeys[i].name}}
+/* rules of the picked location that name the parts a step decides */
+const kidsOf={};Object.keys(D.box).forEach(k=>{const q=D.box[k][7];if(q)(kidsOf[q]=kidsOf[q]||[]).push(k)});
+const stepParts=s=>[...new Set([...(s.hl||[]),...Object.values(s.dm||{}).flat()])].filter(k=>D.box[k]);
+function rulesFor(ids){const C=window.CTRY;if(!C||!C.match||C.code==='global')return [];return C.match(ids,{par:k=>D.box[k]&&D.box[k][7],kids:k=>kidsOf[k]||[],ind:D.inds[ind].id})}
+const RSTEPS=['back-5','trust-1','trust-2','trust-3','trust-5'];   /* where a location's rules most often settle the answer */
+const PICK='Rules differ from place to place. <button type="button" class="linkbtn inl" data-pickc>Pick a location</button>';
+function rulesLine(st){const C=window.CTRY;if(!C||!C.match)return '';const flag=RSTEPS.includes(st.id);
+  if(C.code==='global')return flag?`<p class="rline">${PICK} to see which bear on this decision.</p>`:'';
+  const n=rulesFor(stepParts(st)).length;if(!n)return flag?`<p class="rline">No rule listed here for ${esc(C.name)} names the parts in this step.</p>`:'';
+  return `<p class="rline">In ${esc(C.name)}, ${n===1?'one rule names':n+' rules name'} the parts in this step. <button type="button" class="linkbtn inl" data-rules="${esc(st.id)}">See ${n===1?'it':'them'}</button></p>`}
+function rulesHTML(rs){const C=window.CTRY;return `<ul class="rlist">${rs.map(x=>`<li><b>${esc(x.t)}</b>${C.chip(x)}<span>${esc(x.x)}</span><a href="${esc(x.u)}" target="_blank" rel="noopener">Source</a></li>`).join('')}</ul><p class="rnote">Summaries to guide architecture decisions, not legal advice. Checked ${esc(C.checked||'')}.</p>`}
+function openRulesAll(){const C=window.CTRY;if(!C||C.code==='global')return;const rs=C.cards(D.inds[ind].id);
+  showDlg(`<p class="kick">Rules by location · ${esc(C.label)}</p><h3 id="dlgt" tabindex="-1">${rs.length} ${rs.length===1?'rule':'rules'} for the ${esc(D.inds[ind].name.toLowerCase())} reading</h3>${rulesHTML(rs)}<div class="row"><button class="btn pri" type="button" id="dok">Back to the board</button></div>`);$('#dok').onclick=()=>dlg.close()}
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
-  const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}`;
+  const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}${mode<2?` · Decision ${gIdx()+1} of ${D.steps.length}`:''}`;
   let h=`<p class="kick">${kick}</p>`;
-  if(mode<2&&V.depth==='exec'){const ex=I.ex[st.id],gi=gIdx();
-    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.why)}</p>`+
-      `<p class="optnames"><b>Options:</b> ${st.o.map(o=>esc(o[0])).join(', ')}</p>`+
-      `<p class="rule"><b>Decide.</b> ${esc(st.r)}</p><h4 class="subh">What follows</h4><ul class="follows">${st.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+
-      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+
-      `<button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Compare the options side by side</button>`;
-  }else if(mode<2){const ex=I.ex[st.id],gi=gIdx();
-    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Open the decision guide: compare the options and what each one leads to</button>`+
-      `<p class="plain">${esc(st.p)}</p><div class="opts">`+
-      st.o.map(o=>`<div class="opt"><b>${esc(o[0])}</b><span>${esc(o[1])}</span>${o[2].length?`<span class="pcs">${o[2].map(c=>`<a class="pc" href="${esc(c[1])}">${esc(c[0])}</a>`).join('')}</span>`:''}</div>`).join('')+'</div>'+
-      `<p class="rule"><b>Decide.</b> ${esc(st.r)}</p><p class="avoid"><b>Avoid.</b> ${esc(st.a)}</p>`+
-      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+
-      `<details><summary>Architect detail</summary><ul>${st.d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${srcs(st.src)}</details>`+archLink(st.arch,'See this step in the full architecture');
-  }else if(mode===2){
-    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.x)}</p><p class="hint">The blue dot carries one record across the board. Switch the industry above to follow another.</p>`+
+  /* one line where a part hands over to the next */
+  if(mode>0&&visIdx(mode)[0]===idx){const nb=D.steps.slice(0,NB).filter(decided).length,any=recCount()>0;
+    h+=`<p class="hand">${mode===1?(any?`Part 1 is done: ${nb} of ${NB} decided. `:'')+'Part 2 adds trust to the parts drawn so far.':mode===2?(any?`Parts 1 and 2: ${recCount()} of ${D.steps.length} decided. `:'')+'Now one record walks through the board to test it.':'Last part: choose how to start.'}</p>`}
+  if(mode<2){const ex=I.ex[st.id],gi=gIdx(),exec=V.depth==='exec',sel=selOf(st);
+    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3>`+
+      (exec?`<p class="plain">${esc(st.why)}</p><div class="ropts" role="group" aria-label="Options for: ${esc(st.t)}">${st.o.map(o=>optBtn(st,o[0])).join('')}</div>`
+        :`<button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Open the decision guide: compare the options and what each one leads to</button><p class="plain">${esc(st.p)}</p><div class="opts" role="group" aria-label="Options for: ${esc(st.t)}">`+
+          st.o.map(o=>`<div class="opt${sel[o[0]]?' '+sel[o[0]]:''}">${optBtn(st,o[0])}<span>${esc(o[1])}</span>${o[2].length?`<span class="pcs">${o[2].map(c=>`<a class="pc" href="${esc(c[1])}">${esc(c[0])}</a>`).join('')}</span>`:''}</div>`).join('')+'</div>')+
+      RHELP+rulesLine(st)+
+      `<p class="rule"><b>Decide.</b> ${esc(st.r)}</p>`+(exec?`<h4 class="subh">What follows</h4><ul class="follows">${st.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="avoid"><b>Avoid.</b> ${esc(st.a)}</p>`)+
+      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+notesHTML(st)+
+      (exec?`<button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Compare the options side by side</button>`
+        :`<details><summary>Architect detail</summary><ul>${st.d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${srcs(st.src)}</details>`+archLink(st.arch,'See this step in the full architecture'));
+  }else if(mode===2){const ds=decStates(),nm=k=>D.box[k][4],out=st.p.filter(k=>ds[k]==='out'),lat=st.p.filter(k=>ds[k]==='later');
+    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.x)}</p>`+
+      (out.length||lat.length?`<p class="wchk"><b>Check against your session.</b> ${out.length?`Not chosen: ${esc(out.map(nm).join(', '))}. `:''}${lat.length?`Marked for later: ${esc(lat.map(nm).join(', '))}. `:''}Change the decision, or route this step another way.</p>`
+        :Object.keys(ds).length?`<p class="wchk ok">This step uses only parts the room chose or left open.</p>`:'')+
+      `<p class="hint">The blue dot carries one record across the board. Switch the industry above to follow another.</p>`+
       (idx===list.length-1?`<p class="rule"><b>Check the loop.</b> The record started at a source and reached a consumer through the parts chosen in Parts 1 and 2. If a step needed something missing from the board, add it now.</p>`:'')+
       archLink(I.arch+'-1',`Follow the ${I.id==='cross'?'customer 360':I.name.toLowerCase()} tour in the full architecture`);
-  }else{
-    h+=`<div class="pbtns" role="group" aria-label="Paths">${list.map((j,i)=>`<button type="button" class="pbtn" data-j="${i}" aria-pressed="${i===idx}">${esc(j.name)}</button>`).join('')}</div>`+
+  }else{const sg=suggest(),C=window.CTRY;
+    h+=`<div class="pbtns" role="group" aria-label="Paths">${list.map((j,i)=>`<button type="button" class="pbtn" data-j="${i}" aria-pressed="${i===idx}">${esc(j.name)}${sg&&sg.i===i?'<span class="sg">Suggested</span>':''}</button>`).join('')}</div>`+
+      (sg?`<p class="hand">Your session points to <b>${esc(sg.name)}</b>, because ${esc(sg.why)}.</p>`:'')+
       `<h3 id="ctitle" tabindex="-1">${esc(st.name)}</h3><p class="plain"><b>Fits when.</b> ${esc(st.fits)}</p>`+
       `<ol class="phases">${st.ph.map(p=>`<li><b>${esc(p[0])}</b><ul>${p[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}</ol>`+
       `<p class="rule"><b>Defer.</b> ${esc(st.defer)}</p><p class="rule"><b>Move on when.</b> ${esc(st.sig)}</p><p class="avoid"><b>Watch for.</b> ${esc(st.watch)}</p>`+
-      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+(st.id==='sovereign'?`<a class="arch" href="${esc(D.arch)}${archQ()}#reading-government">See the UAE and Saudi Arabia regulation cards</a>`:'');
+      `<details><summary>Sources</summary>${srcs(st.src)}</details>`+
+      (st.id==='sovereign'&&C&&C.match?(C.code==='global'?`<p class="rline">${PICK} to see the rules for this reading.</p>`:`<p class="rline">${C.cards(I.id).length} rules are listed for ${esc(C.name)} in this reading. <button type="button" class="linkbtn inl" data-rules="all">See them</button></p>`):'');
   }
-  const np=nextPos(),last=!np,first=!prevPos(),nxt=!np?'Next':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
-  if(mode<2)h+=recHTML(st);
+  const np=nextPos(),last=!np,first=!prevPos(),nxt=!np?'Finish: your session':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
   if(window.RUN&&mode<2)h+=RUN.note(st.hl||[]);
-  return h+`<div class="cnav"><button class="btn" type="button" id="cprev" ${first?'disabled':''}>Back</button><button class="btn pri" type="button" id="cnext" ${last?'disabled':''}>${nxt}</button></div>`}
+  return h+sofarHTML()+`<div class="cnav"><button class="btn" type="button" id="cprev" ${first?'disabled':''}>Back</button><button class="sess" type="button" data-recopen aria-live="polite"></button><button class="btn pri" type="button" id="cnext">${nxt}</button></div>`}
 
 function posOf(){const v=visIdx(mode);let k=v.indexOf(idx);if(k<0){const w=[...v,idx].sort((a,b)=>a-b);return[w.indexOf(idx)+1,w.length]}return[k+1,v.length]}
 function updateBars(){const st=stepsOf(mode)[idx],I=D.inds[ind],M=MODES[mode],[k,n]=posOf();
   $('#vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth`;
   $('#plab').innerHTML=`<b>${esc(M.name)}</b> · ${k} of ${n} · ${esc(st.t||st.name)}`;
-  const pp=prevPos(),np=nextPos();$('#pprev').disabled=!pp;$('#pnext').disabled=!np;$('#pnext').textContent=!np||np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
+  const pp=prevPos(),np=nextPos();$('#pprev').disabled=!pp;$('#pnext').disabled=false;$('#pnext').textContent=!np?'Finish':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
   const f=$('#filt');f.hidden=!filterOn;if(filterOn){const bits=[];if(V.inds)bits.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.parts)bits.push(`${V.parts.length} of 4 parts`);if(V.steps)bits.push(`${V.steps.length} of ${D.steps.length} decision points`);
     $('#filtt').textContent=`Starting view from your link: ${bits.join(', ')}.`}
   $$('.db').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===V.depth));document.body.classList.toggle('exec',V.depth==='exec');
@@ -279,21 +358,31 @@ function render(anim=true,focusCard=false){
   const gi=gIdx();$$('.pin').forEach(p=>{const i=+p.dataset.i,m=i<NB?0:1,ii=i<NB?i:i-NB;p.classList.toggle('on',(mode>=2||i<=gi)&&okStep(m,ii));p.classList.toggle('cur',i===gi)});
   $$('.tab:not(.db)').forEach((t,i)=>{t.setAttribute('aria-pressed',i===mode);t.hidden=!partOk(i)&&i!==mode});
   $$('.ib').forEach((b,i)=>{b.hidden=!okInd(i)&&i!==ind});
-  const vis=visIdx(mode),vn=vis.includes(idx)?vis:[...vis,idx].sort((a,b)=>a-b);
-  $('#dots').innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('');
+  progress();
   updateBars();
-  card.innerHTML=cardHTML();$('#cprev').onclick=prev;$('#cnext').onclick=next;
+  card.innerHTML=cardHTML();$('#cprev').onclick=prev;$('#cnext').onclick=next;sessUI(false);
   const og=$('#openguide');if(og)og.onclick=()=>openGuide(gIdx());
   $$('.pbtn').forEach(b=>b.onclick=()=>{idx=+b.dataset.j;render(true,true)});
   hidePop();renderCallouts();runDot();applyDecisions();requestAnimationFrame(()=>focusCam(anim));
   const h=mode===0?`#back-${idx+1}`:mode===1?`#trust-${idx+1}`:mode===2?`#forward-${D.inds[ind].id}-${idx+1}`:`#path-${list[idx].id}`;
   if(location.hash!==h)history.replaceState(null,'',h);
-  if(focusCard){card.scrollTop=0;const t=$('#ctitle');if(t&&!wb.classList.contains('present'))t.focus({preventScroll:true})}}
-function next(){const p=nextPos();if(!p)return;[mode,idx]=p;render(true,true)}
+  if(focusCard){card.scrollTop=0;
+    /* on a narrow screen the card sits under the board: bring the board and the new title back into view */
+    if(wb.classList.contains('present')){const w=$('.wb');if(w)w.scrollTop=0}
+    else if(matchMedia('(max-width:1100px)').matches){const hd=document.querySelector('header'),off=hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0,top=Math.max(0,$('.wb').getBoundingClientRect().top+scrollY-off-8);
+      if(Math.abs(scrollY-top)>30)scrollTo({top,behavior:RM?'auto':'smooth'})}
+    const t=$('#ctitle');if(t&&!wb.classList.contains('present'))t.focus({preventScroll:true})}}
+/* every decision point on one line: decided, current, open. The walk and the paths keep their own short line */
+function progress(){const list=stepsOf(mode),el=$('#dots');if(!el)return;
+  if(mode<2){const gi=gIdx();el.innerHTML=D.steps.map((s,i)=>{const m=i<NB?0:1,ii=i<NB?i:i-NB;if((!okPart(m)||!okStep(m,ii))&&i!==gi)return '';const dec=decided(s);
+      return (i===NB?'<span class="dsep" aria-hidden="true"></span>':'')+`<button class="dot ${dec?'dec':''} ${i===gi?'cur':''}" type="button" data-g="${i}" title="${i+1}. ${esc(s.t)}${dec?' (decided)':''}" aria-label="Decision ${i+1} of ${D.steps.length}: ${esc(s.t)}${dec?', decided':', open'}" ${i===gi?'aria-current="step"':''}></button>`}).join('')+`<span class="dcount">${recCount()} of ${D.steps.length} decided</span>`;return}
+  const vis=visIdx(mode),vn=vis.includes(idx)?vis:[...vis,idx].sort((a,b)=>a-b);
+  el.innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('')}
+function next(){const p=nextPos();if(!p){openRecord();return}[mode,idx]=p;render(true,true)}
 function prev(){const p=prevPos();if(!p)return;[mode,idx]=p;render(true,true)}
 $$('.tab').forEach((t,i)=>t.onclick=()=>{mode=i;const v=visIdx(i);idx=v.length?v[0]:0;render(true,true)});
-$('#dots').addEventListener('click',ev=>{const b=ev.target.closest('.dot');if(b){idx=+b.dataset.i;render(true,true)}});
-$$('.ib').forEach((b,i)=>b.onclick=()=>{ind=i;applyInd();render(true)});
+$('#dots').addEventListener('click',ev=>{const b=ev.target.closest('.dot');if(!b)return;if(b.dataset.g!==undefined){const g=+b.dataset.g;if(g<NB){mode=0;idx=g}else{mode=1;idx=g-NB}}else idx=+b.dataset.i;render(true,true)});
+$$('.ib').forEach((b,i)=>b.onclick=()=>{ind=i;applyInd();if(recAny())recSave(true);render(true)});
 $('#pprev').onclick=prev;$('#pnext').onclick=next;
 $('#pzin').onclick=()=>zoomBy(1.25);$('#pzout').onclick=()=>zoomBy(0.8);$('#pzfit').onclick=()=>camTo([0,0,D.W,D.H],true,12);
 $('#pkey').onclick=()=>{const kp=$('#keypop'),o=kp.hidden;kp.hidden=!o;$('#pkey').setAttribute('aria-expanded',o)};
@@ -342,9 +431,15 @@ function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,parts:null
   upd()}
 $('#setup').onclick=openSetup;
 {const dv=$('#decview');if(dv)dv.onclick=()=>{decOn=!decOn;applyDecisions()}}
-{const r=$('#record');if(r)r.onclick=openRecord;const c=$('#startchk');if(c)c.onclick=openCheck}
-addEventListener('runchange',()=>render(false));
-addEventListener('countrychange',()=>{if(window.CTRY)CTRY.setInd(D.inds[ind].id)});
+{const r=$('#record');if(r)r.onclick=()=>openRecord();const c=$('#startchk');if(c)c.onclick=openCheck}
+addEventListener('runchange',()=>{if(recAny())recSave(true);render(false)});
+/* the designer can change a decision of this session: pick the change up when it happens in another tab, or on the way back */
+function reloadRec(){try{const r=normRec(JSON.parse(localStorage.getItem(REC_KEY)));if(r&&JSON.stringify(r)!==JSON.stringify(REC)){REC=r;render(false)}}catch(e){}}
+addEventListener('storage',ev=>{if(ev.key===REC_KEY)reloadRec()});addEventListener('pageshow',ev=>{if(ev.persisted)reloadRec()});
+addEventListener('countrychange',()=>{if(window.CTRY)CTRY.setInd(D.inds[ind].id);render(false)});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pickc]');if(!b)return;if(dlg.open)dlg.close();if(wb.classList.contains('present'))pb.click();
+  const s=$('#ctry');if(s){s.scrollIntoView({block:'center'});s.focus();if(s.showPicker){try{s.showPicker()}catch(e){}}}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rules]');if(!b)return;const v=b.dataset.rules;if(v==='all')openRulesAll();else openGuide(D.steps.findIndex(s=>s.id===v),true)});
 {const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}
 
 
@@ -372,8 +467,9 @@ function fromHash(){const h=location.hash;let m;
   if((m=h.match(/^#path-([a-z-]+)$/))){const i=D.journeys.findIndex(j=>j.id===m[1]);if(i>=0){mode=3;idx=i;return true}}
   if((m=h.match(/^#reading-([a-z]+)$/))){const i=D.inds.findIndex(x=>x.id===m[1]);if(i>=0)ind=i;return true}
   return false}
-if(!fromHash()&&filterOn){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)ind=i;[mode,idx]=firstAllowed()}
-applyInd();render(false);
+if(!V.inds&&REC.ind){const i=D.inds.findIndex(x=>x.id===REC.ind);if(i>=0)ind=i}
+{const had=fromHash();if(filterOn&&!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)ind=i}if(!had&&filterOn)[mode,idx]=firstAllowed()}
+applyInd();render(false);fromLink();
 addEventListener('hashchange',()=>{if(fromHash()){applyInd();render(true)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderCallouts();focusCam(false)});
 })();
