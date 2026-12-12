@@ -220,7 +220,7 @@ CODE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="cu
 GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.9 3 2.9 15 0 18M12 3c-2.9 3-2.9 15 0 18"/></g></svg>'
 PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></g></svg>'
 # A globe that picks the country (its list opens the full names) and a pin that switches the residency marks on.
-COUNTRY_TOOLS = (f'<span class="hbtn hsel" id="ctryw" title="Country rules">{GLOBE}<span class="hc" id="ctryc"></span><select id="ctry" aria-label="Country rules">'
+COUNTRY_TOOLS = (f'<span class="hbtn hsel" id="ctryw" title="Rules by location">{GLOBE}<span class="hc" id="ctryc"></span><select id="ctry" aria-label="Rules by location">'
                  + "".join(f'<option value="{c}">{n}</option>' for c, n, _ in countries.COUNTRIES)
                  + f'</select></span><button class="hbtn hres" type="button" id="resb" aria-pressed="false" aria-label="Residency marks on the diagram" title="Residency marks" disabled>{PIN}</button>')
 
@@ -368,13 +368,13 @@ function cards(i,c){c=c||code;return CT.cards.filter(function(x){return x.c===c&
 /* the strictest rule among the cards of a reading decides the mark; an in-country rule reaches the processing parts only when its text covers processing */
 function level(i){var cs=cards(i||ind),a=[],b=[],proc=false;cs.forEach(function(x){if(x.res==='in'){a.push(x);if(x.rs==='proc')proc=true}else if(x.res==='cond')b.push(x)});
   return {store:a.length?'in':b.length?'cond':'',proc:a.length&&proc?'in':b.length?'cond':'',ins:a,conds:b,n:cs.length}}
-function chip(x){return x.res==='in'?'<em class="rc in">In-country</em>':x.res==='cond'?'<em class="rc cd">Conditions</em>':''}
+function chip(x){return x.res==='in'?'<em class="rc in">'+(code==='eu'?'In the EU':'In-country')+'</em>':x.res==='cond'?'<em class="rc cd">Conditions</em>':''}
 var NS='http://www.w3.org/2000/svg',TXT={'in':'in-country',cond:'conditions'},busy=false;
 function els(id){return document.querySelectorAll('svg g[data-id="'+id+'"],svg g[data-k="'+id+'"],svg g[data-cid="'+id+'"]')}
 function mark(g,kind,why){var r=g.querySelector('rect'),b;try{b=(r||g).getBBox()}catch(e){return}if(!b||!b.width)return;
   var w=document.createElementNS(NS,'g'),bx=document.createElementNS(NS,'rect'),t=document.createElementNS(NS,'text'),ti=document.createElementNS(NS,'title');
-  w.setAttribute('class','resm '+kind);ti.textContent=why;t.textContent=TXT[kind];w.appendChild(ti);w.appendChild(bx);w.appendChild(t);g.appendChild(w);
-  var tw=0;try{tw=t.getComputedTextLength()}catch(e){}if(!tw)tw=TXT[kind].length*5.6;var x0=b.x+10;
+  w.setAttribute('class','resm '+kind);ti.textContent=why;var lab=kind==='in'&&code==='eu'?'in the EU':TXT[kind];t.textContent=lab;w.appendChild(ti);w.appendChild(bx);w.appendChild(t);g.appendChild(w);
+  var tw=0;try{tw=t.getComputedTextLength()}catch(e){}if(!tw)tw=lab.length*5.6;var x0=b.x+10;
   bx.setAttribute('x',x0);bx.setAttribute('y',b.y-7);bx.setAttribute('width',tw+12);bx.setAttribute('height',14);bx.setAttribute('rx',7);t.setAttribute('x',x0+6);t.setAttribute('y',b.y+3.2)}
 function paintMarks(){busy=true;var old=document.querySelectorAll('svg .resm');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);
   if(res&&code!=='global'){var L=level(),nm=row(code)[2];
@@ -397,8 +397,8 @@ function key(){var k=document.getElementById('reskey');
     +'<ul>'+all.map(function(x){return '<li><b>'+esc(x.t)+'</b>'+chip(x)+esc(x.x)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener">Source</a></li>'}).join('')+'</ul><p class="cn">Summaries to guide architecture decisions, not legal advice. Checked '+esc(CT.checked)+'.</p></details>'}
   k.hidden=!h;k.innerHTML=h}
 function bar(){sel.value=code;var on=code!=='global',r=row(code),w=document.getElementById('ctryw'),c=document.getElementById('ctryc');
-  rb.disabled=!on;rb.setAttribute('aria-pressed',String(res&&on));rb.title=on?'Residency marks for '+r[2]:'Residency marks: pick a country first';
-  if(c)c.textContent=on?code.toUpperCase():'';if(w){w.classList.toggle('on',on);w.title='Country rules: '+r[1]}}
+  rb.disabled=!on;rb.setAttribute('aria-pressed',String(res&&on));rb.title=on?'Residency marks for '+r[2]:'Residency marks: pick a location first';
+  if(c)c.textContent=on?code.toUpperCase():'';if(w){w.classList.toggle('on',on);w.title='Rules by location: '+r[1]}}
 function save(){try{localStorage.setItem('country',code);localStorage.setItem('res',res?'1':'0');var u=new URL(location.href);
     if(code==='global')u.searchParams.delete('country');else u.searchParams.set('country',code);if(res&&code!=='global')u.searchParams.set('res','1');else u.searchParams.delete('res');
     history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}

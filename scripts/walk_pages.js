@@ -9,7 +9,8 @@
 
    What it does:
    - Full architecture: follows every tour of every industry reading to its summary, in the default view and in
-     the self-managed view. With detailed lines on, it steps through the banking tours, opens every tab of every
+     the self-managed view. On one step that depends on local rules it expects the pointer to the location picker,
+     then a rule with an official link for the UAE and for the EU. With detailed lines on, it steps through the banking tours, opens every tab of every
      step card and one connection per step, and expects the card to list the connections the diagram lights.
    - Whiteboard: opens the decision guide of every decision point.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
@@ -183,6 +184,30 @@ async function countriesWalk(page) {
   return n;
 }
 
+// Neutral tours: a step that depends on local rules points to the selector, then lists the chosen place's rules with official links.
+async function rulesPointer(page) {
+  await page.goto(url('index.html', '?ind=banking#trace-bankcredit-5'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 700);
+  if (!(await page.$('#tcard .rl [data-act=pickc]'))) problems.push('Neutral tours: with no location picked, the step does not point to the location picker.');
+  let seen = 0;
+  for (const c of ['ae', 'eu']) {
+    await page.selectOption('#ctry', c);
+    await wait(page, 200);
+    if (!(await page.$('#tcard .rl [data-act=steprules]'))) { problems.push(`Neutral tours: ${c} lists no rule for the step.`); continue; }
+    await page.click('#tcard .rl [data-act=steprules]');
+    await wait(page, 80);
+    const row = await page.$('#tcard .tdetail .crow[data-rule]');
+    if (row) { await row.click(); await wait(page, 80); }
+    const href = await page.$eval('#tcard .tdetail a[href]', a => a.getAttribute('href')).catch(() => '');
+    if (!/^https:\/\//.test(href)) problems.push(`Neutral tours: the rule opened for ${c} has no source link.`);
+    else seen++;
+    await page.click('#tcard [data-act=hidedetail]');
+  }
+  await page.selectOption('#ctry', 'global');
+  await page.keyboard.press('Escape');
+  return seen;
+}
+
 // Detailed lines: one reading, every step. The step card has its four tabs, lists the lit connections, and one opens and closes.
 async function detailed(page) {
   await page.goto(url('index.html', '?ind=banking&lines=detailed&country=ae'), { waitUntil: 'domcontentloaded' });
@@ -234,6 +259,7 @@ async function detailed(page) {
     if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) problems.push('Console error: ' + m.text().slice(0, 300));
   });
   const a = await tours(page, '');
+  await rulesPointer(page);
   const b = await tours(page, 'self');
   const g = await guides(page);
   const p = await reference(page);

@@ -44,5 +44,5 @@ ANSWERS = {
  "hle2e": "Yes. The master patient entity gives one record, a registered in-country model drafts, and a clinician signs it off.",
  "hlmpi": "The master patient record says so when the match is certain. When it is not, health information staff decide, and each of those merges has a reviewer and a reason.",
  "hlresearch": "Yes. They work on a data product with direct identifiers masked for every subscriber, each patient counted once, and each study's access approved on record.",
- "hlassist": "The inventory names the model version and holds its evaluations, and the model ran inside the UAE. A clinician signed the summary before it entered the record.",
+ "hlassist": "The inventory names the model version and holds its evaluations, and the model ran in country. A clinician signed the summary before it entered the record.",
 }

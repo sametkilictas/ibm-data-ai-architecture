@@ -10,6 +10,7 @@ from screens import CSS as SCR_CSS
 from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, SOURCES_PAGE, footer_line, meta_tags, page_title, write_site_files
 from facts import FACTS
 from answers import ANSWERS
+from rulesteps import RULE_STEPS
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -164,10 +165,13 @@ def tour_steps(u):
     visited = {n for st in u["steps"] for n in st[2]}
     visited_self = {n for st in u["steps"] for n in route(st)}
     out = []
+    local = RULE_STEPS.get(u["id"], [])
+    assert set(local) <= {st[0] for st in u["steps"]}, ("rulesteps.py names a step this tour does not have", u["id"], local)
     for st in u["steps"]:
         d = step(st)
         d["l"] = step_lines(st[2], st[3], visited)
         if d.get("sn"): d["sl"] = step_lines(d["sn"], st[3], visited_self)
+        if st[0] in local: d["r"] = 1      # its point depends on local rules: the card points to the location picker
         out.append(d)
     return out
 
@@ -188,6 +192,7 @@ data = {"srcpage": SOURCES_PAGE,
                         "steps": tour_steps(u)}, **({"acts": u["acts"]} if u.get("acts") else {})) for u in I["tours"]]}
              for I in INDUSTRIES],
 }
+assert set(RULE_STEPS) <= {u["id"] for u in UCS} | {u["id"] for I in INDUSTRIES for u in (I["tours"] or [])}, "rulesteps.py names a tour that is gone"
 _TOUR_IDS = {u["id"] for u in UCS} | {u["id"] for I in INDUSTRIES for u in (I["tours"] or [])}
 assert set(ANSWERS) == _TOUR_IDS, ("every tour needs a short answer, and only tours have one", sorted(set(ANSWERS) ^ _TOUR_IDS))
 for _k, _v in ANSWERS.items(): assert 8 <= len(_v.split()) <= 40, ("a short answer is one or two sentences", _k, len(_v.split()))
@@ -410,6 +415,8 @@ pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f
 html[data-theme=dark] .crow i{background:#a8a8a8}html[data-theme=dark] .crow i.k-s{background:#ff7eb6}html[data-theme=dark] .crow i.k-m{background:#42be65}html[data-theme=dark] .crow i.k-h{background:#78a9ff}html[data-theme=dark] .crow i.k-meta{background:#be95ff}html[data-theme=dark] .crow i.k-pol{background:#08bdba}html[data-theme=dark] .crow i.k-z{background:#c6c6c6}
 #tdet[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .tdetail pre.code.mini{max-height:118px}
+.tcard p.rl{font-size:13px;line-height:1.4;color:var(--ink2);margin:-2px 0 10px}
+.tcard .linkbtn.inl{padding:0;min-height:0;font-size:inherit}
 .tdetail{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
 .tdetail .k{font-size:12px;color:var(--ink2);margin:0 0 2px}.tdetail h4{margin:0 0 6px;font-size:16px}.tdetail p{font-size:14px;margin:0 0 6px}.tdetail .r{color:#0043ce}.tdetail .c{color:var(--ink2);font-size:13px}.tdetail a{font-size:14px}
 .linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:8px 0;min-height:40px;text-decoration:underline}
