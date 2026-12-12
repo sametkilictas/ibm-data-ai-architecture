@@ -268,7 +268,7 @@ html[data-theme=dark] #cam .b.dnow .bx{stroke:#42be65!important;fill:#044317}
 .sess{font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:40px;padding:0 6px;text-align:center}
 .sofar .reclist{list-style:none;padding-left:0}
 .facts{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:0 0 12px}.facts b{display:block;font-weight:600;color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-.dlgin .row.top{justify-content:flex-start;margin:0 0 4px}.btn.off{opacity:.45;pointer-events:none}
+.dlgin .row.lead{justify-content:flex-start;margin:0 0 4px}.fbtns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.btn.off{opacity:.45;pointer-events:none}
 .rlist{list-style:none;padding:0;margin:0 0 8px}.rlist li{border-left:3px solid #007d79;background:var(--l1);padding:8px 10px;margin:0 0 8px;font-size:14px}.rlist b{display:block}.rlist span{display:block;margin:2px 0}.rlist a{color:var(--link)}
 .rnote{font-size:13px;color:var(--ink2)}
 .pbtn .sg{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-left:8px;color:#198038}.pbtn[aria-pressed=true] .sg{color:#a7f0ba}
@@ -287,3 +287,11 @@ html[data-theme=dark] #cam .b.dnow .bx{stroke:#42be65!important;fill:#044317}
 .dots .dot.a1{margin-left:12px}
 #wb.present .ucbar{display:none}#wb.present .ucrow{margin-bottom:8px}
 @media (max-width:760px){#wb.present .ucrow{display:none}}
+
+/* reset: a quiet link at the end of the progress line, and the line in the card that offers the undo */
+.dreset{font-size:13px;margin-left:14px;align-self:center;white-space:nowrap}
+.preset[disabled]{opacity:.45;cursor:default}.preset[disabled]:hover{border-color:#c6c6c6}
+.hand.undo{border-left-color:#198038}
+.fchk{border-left:3px solid #f1c21b;padding:2px 0 2px 10px;color:var(--ink)}.fchk.ok{border-left-color:#198038}.fchk.none{border-left-color:#8d8d8d;color:var(--ink2)}.fchk:empty{display:none}
+#flowcon[hidden]{display:none}
+@media (max-width:760px){.flows table{min-width:0}.flows .fx{margin-left:auto;display:block}}

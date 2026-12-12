@@ -14,7 +14,8 @@
      step card and one connection per step, and expects the card to list the connections the diagram lights.
    - Whiteboard: opens the decision guide of every decision point. Picks every use case of every industry reading above
      the board and walks it to its last step: the list has to be the one the full architecture shows, and every step
-     has to light a part and name itself in the link.
+     has to light a part and name itself in the link. Starts the flow sheet from the consumers of decision 1, then
+     resets the session both ways and takes one reset back.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
    - Facts and sources: follows every Source link on the full architecture and expects it to show its claims.
    The pages make no network request that they need, so the run works offline; the fonts are the only thing missing. */
@@ -243,6 +244,53 @@ async function walks(page) {
   }
   return walked;
 }
+// the flow sheet starts from decision 1; Reset clears the session, gives it back once, and puts the whole whiteboard back
+async function resetAndFlows(page) {
+  await page.goto(url('whiteboarding.html', '#back-1'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 600);
+  await page.evaluate(() => localStorage.removeItem('wbRecord'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await wait(page, 800);
+  const state = () => page.evaluate(() => ({
+    decided: document.querySelectorAll('#dots .dot.dec').length, reset: !!document.querySelector('#dots [data-reset]'), undo: !!document.querySelector('#card [data-undo]'),
+    flows: (JSON.parse(localStorage.getItem('wbRecord') || '{"f":[]}').f || []).length, reading: document.getElementById('vsumt').textContent }));
+  if ((await state()).reset) problems.push('Reset: offered on a whiteboard that has nothing to reset.');
+  const opts = await page.$$('#card .ropt');
+  await opts[0].click();
+  await opts[1].click();
+  await wait(page, 200);
+  await page.click('#card [data-recopen="flows"]');
+  await wait(page, 300);
+  const offer = await page.$eval('#flowcon', b => (b.hidden ? 0 : +b.textContent.replace(/\D/g, '')));
+  if (offer !== 2) problems.push(`Flow sheet: with two consumers chosen it offers ${offer} rows.`);
+  await page.click('#flowcon');
+  await wait(page, 200);
+  const sheet = await page.evaluate(() => ({ rows: document.querySelectorAll('#flowbody tr').length, ok: document.getElementById('flowchk').classList.contains('ok') }));
+  if (sheet.rows !== 2 || !sheet.ok) problems.push('Flow sheet: a row per consumer did not leave every chosen consumer with a flow.');
+  await page.click('#dlgin .x');
+  await wait(page, 150);
+  await page.click('#dots [data-reset]');
+  await wait(page, 250);
+  await page.click('#rstdec');
+  await wait(page, 500);
+  let st = await state();
+  if (st.decided || st.flows || !st.undo) problems.push('Reset: Clear decisions left a decision or a flow, or offers no undo.');
+  await page.click('#card [data-undo]');
+  await wait(page, 500);
+  st = await state();
+  if (st.decided !== 1 || st.flows !== 2) problems.push('Reset: Undo did not bring the session back.');
+  await page.click('#vsum');
+  await page.click('#pick .ib[data-i="1"]');
+  await wait(page, 200);
+  await page.click('#vsum');
+  await page.click('#dots [data-reset]');
+  await wait(page, 250);
+  await page.click('#rstall');
+  await wait(page, 600);
+  st = await state();
+  if (st.decided || st.flows || !/^Cross-industry/.test(st.reading)) problems.push('Reset: Reset the whiteboard did not put the first reading and an empty session back.');
+  await page.evaluate(() => localStorage.removeItem('wbRecord'));
+}
 // one session from the first decision to the designer, with a location picked: the progress line counts, a rule shows, Finish opens Your session,
 // the session arrives in the designer, and a decision changed there goes back
 async function session(page) {
@@ -350,9 +398,10 @@ async function detailed(page) {
   const c = await countriesWalk(page);
   const d = await detailed(page);
   const u = await walks(page);
+  await resetAndFlows(page);
   const w = await session(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, walked ${u} use cases on the whiteboard, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, walked ${u} use cases on the whiteboard, started a flow sheet and reset it, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

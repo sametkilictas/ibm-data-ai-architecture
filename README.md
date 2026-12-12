@@ -1,6 +1,6 @@
 # IBM Data and AI Platform Architecture
 
-> Not an official IBM publication. Last updated 12 December 2026.
+> Not an official IBM publication. Last updated 13 December 2026.
 
 I built this to walk customers and colleagues through IBM's data and AI stack without a slide deck. It is one architecture, shown four ways:
 
@@ -39,6 +39,10 @@ Above the board is the same row of use cases as on the full architecture: nine f
 Tap an option to record what the room decided: once for now, twice for later. One line of dots shows all 14 decisions, and the page keeps the session in your browser as you go. The walk in Part 3 checks each step against what you chose, and Part 4 suggests a path.
 
 The last step opens **Your session**, with every decision and note in one place. From there you can save it as a file, send it as a link, export Markdown, or **Continue in the designer**.
+
+Your session also holds a flow sheet: one row for each source and consumer, with the pattern, the freshness and the owner. It can start with a row for every consumer chosen in decision 1, and it says which of them still has no flow.
+
+**Reset**, next to the count of decisions, clears the decisions or puts the whole whiteboard back to how it opens. You can undo it until you record the next decision.
 
 ![Presenting the whiteboard in full screen](docs/whiteboarding.png)
 

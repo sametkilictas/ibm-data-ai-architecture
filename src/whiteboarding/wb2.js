@@ -189,7 +189,24 @@ const selOf=st=>((REC.d[st.id]||{}).sel)||{};
 function optBtn(st,o){const v=selOf(st)[o]||'';return `<button type="button" class="ropt${v?' '+v:''}" data-step="${esc(st.id)}" data-opt="${esc(o)}" aria-label="${esc(o)}: ${v?ST_TXT[v]:'not chosen'}">${esc(o)}<span class="rst">${ST_TXT[v]}</span></button>`}
 const RHELP='<p class="rhelp">Tap an option to record it: once for now, twice for later, again to clear. The board redraws to match.</p>';
 function notesHTML(st){const r=REC.d[st.id]||{};return `<label class="rl">Notes for this decision<textarea id="recn" data-step="${esc(st.id)}" rows="2" placeholder="Why the room chose it, open questions, owners">${esc(r.n||'')}</textarea></label>`+
-  (st.id==='back-7'?`<p class="rl">This decision is made per flow. List each source, consumer and pattern in the flow sheet.</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet</button>`:'')}
+  (FLOWTIP[st.id]?`<p class="rl">${FLOWTIP[st.id]}</p><button class="linkbtn" type="button" data-recopen="flows">Open the flow sheet (<span class="flown">${flowLbl()}</span>)</button>`:'')}
+/* the flow sheet: one row per source and consumer. It starts from the consumers of decision 1, speaks the words of the decisions, and says which consumer still has no flow */
+const FLOWTIP={'back-1':'Each consumer chosen here gets a row in the flow sheet: its source, pattern, freshness and owner.','back-7':'This decision is made per flow. List each source, consumer and pattern in the flow sheet.','back-8':'Each source feeds one or more flows. Name it and its owner in the flow sheet.'};
+const stepById=id=>D.steps.find(s=>s.id===id);
+const optsOf=id=>{const st=stepById(id);return st?st.o.map(o=>o[0]):[]};
+const chosenOf=id=>{const sel=((REC.d[id]||{}).sel)||{};return optsOf(id).filter(o=>sel[o])};
+const flowsFilled=()=>REC.f.filter(r=>r.s||r.c||r.p);
+const flowK=()=>{const n=flowsFilled().length;return `${n} flow${n===1?'':'s'}`};
+const flowLbl=()=>flowsFilled().length?flowK():'empty';
+const lc=t=>String(t||'').trim().toLowerCase();
+/* a row can name a consumer in the words of decision 1 or by the name of its box on the board */
+function conNames(o){const st=stepById('back-1'),ids=(st&&st.dm&&st.dm[o])||[];return [o,...ids.map(k=>D.box[k]&&D.box[k][4]).filter(Boolean)].map(lc)}
+const conNoFlow=()=>chosenOf('back-1').filter(o=>{const n=conNames(o);return !REC.f.some(r=>n.includes(lc(r.c)))});
+function flowChk(){const ch=chosenOf('back-1'),no=conNoFlow();
+  if(!ch.length)return 'Decision 1 has no consumers yet. Once it has, the sheet can start with a row for each.';
+  return no.length?`No flow yet for: ${no.join('; ')}.`:'Every consumer chosen in decision 1 has a flow.'}
+function flowUI(){$$('.flown').forEach(e=>{e.textContent=flowLbl()});$$('.flowk').forEach(e=>{e.textContent=flowK()});const c=$('#flowchk');if(c){const no=conNoFlow();c.textContent=flowChk();c.classList.toggle('ok',chosenOf('back-1').length>0&&!no.length);c.classList.toggle('none',!chosenOf('back-1').length)}
+  const b=$('#flowcon');if(b){const k=conNoFlow().length;b.hidden=!k;b.textContent=`Add a row per consumer (${k})`}}
 /* what is decided so far, one line each, on every card */
 function sofarHTML(){const rows=D.steps.map((s,i)=>{const r=REC.d[s.id]||{},{now,later}=recSum(r);if(!now.length&&!later.length&&!r.n)return '';
     return `<li><button class="linkbtn" type="button" data-recgo="${i}">${i+1}. ${esc(s.t)}</button>${now.length||later.length?`<span class="rd">${now.length?'Now: '+esc(now.join(', ')):''}${now.length&&later.length?' · ':''}${later.length?'Later: '+esc(later.join(', ')):''}</span>`:''}${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).filter(Boolean);
@@ -199,18 +216,19 @@ function sofar(){const d=$('#card details.sofar'),t=document.createElement('div'
 document.addEventListener('click',ev=>{const b=ev.target.closest('.ropt');if(!b)return;const id=b.dataset.step,o=b.dataset.opt,r=REC.d[id]||(REC.d[id]={});r.sel=r.sel||{};
   const v=ST_NEXT[r.sel[o]||''];if(v)r.sel[o]=v;else delete r.sel[o];
   b.className='ropt'+(v?' '+v:'');b.querySelector('.rst').textContent=ST_TXT[v];b.setAttribute('aria-label',`${o}: ${v?ST_TXT[v]:'not chosen'}`);
-  const w=b.closest('.opt');if(w)w.className='opt'+(v?' '+v:'');decOn=true;recSave();applyDecisions();sofar()});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;recSave(true)}
+  const w=b.closest('.opt');if(w)w.className='opt'+(v?' '+v:'');decOn=true;dropUndo();recSave();applyDecisions();sofar()});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='recn'){const r=REC.d[t.dataset.step]||(REC.d[t.dataset.step]={});r.n=t.value;dropUndo();recSave(true)}
   if(t.id==='rect'){REC.t=t.value;recSave(true)}if(t.id==='recd'){REC.date=t.value;recSave(true)}});
 document.addEventListener('change',ev=>{if(ev.target.id==='recn'){sessUI(true);sofar()}});
 document.addEventListener('click',ev=>{const o=ev.target.closest('[data-recopen]');if(o)openRecord(o.dataset.recopen==='flows')});
 document.addEventListener('click',ev=>{const g=ev.target.closest('[data-recgo]');if(!g)return;const i=+g.dataset.recgo;if(dlg.open)dlg.close();if(i<NB){mode=0;idx=i}else{mode=1;idx=i-NB}render(true,true)});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;dropUndo();recSave();flowUI()}}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.fi!==undefined&&t.tagName==='SELECT'){const r=REC.f[+t.dataset.fi];if(r){r[t.dataset.ff]=t.value;recSave()}}});
-function flowRows(){return REC.f.map((r,i)=>`<tr><td><input list="dl-src" data-fi="${i}" data-ff="s" value="${esc(r.s||'')}" aria-label="Source, flow ${i+1}"></td><td><input list="dl-con" data-fi="${i}" data-ff="c" value="${esc(r.c||'')}" aria-label="Consumer, flow ${i+1}"></td>`+
-  `<td><input list="dl-pat" data-fi="${i}" data-ff="p" value="${esc(r.p||'')}" aria-label="Pattern, flow ${i+1}"></td><td><select data-fi="${i}" data-ff="fr" aria-label="Freshness, flow ${i+1}"><option value=""></option>${FRESH.map(f=>`<option${r.fr===f?' selected':''}>${f}</option>`).join('')}</select></td>`+
-  `<td><input data-fi="${i}" data-ff="o" value="${esc(r.o||'')}" aria-label="Owner, flow ${i+1}"></td><td><button class="fx" type="button" data-fdel="${i}" aria-label="Remove flow ${i+1}">&times;</button></td></tr>`).join('')}
-function flowLists(){const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;return dl('dl-src',D.flowsrc||[])+dl('dl-con',D.flowcon||[])+dl('dl-pat',D.flowpat||[])}
+function flowRows(){return REC.f.map((r,i)=>`<tr><td data-l="Source"><input list="dl-src" data-fi="${i}" data-ff="s" value="${esc(r.s||'')}" aria-label="Source, flow ${i+1}"></td><td data-l="Consumer"><input list="dl-con" data-fi="${i}" data-ff="c" value="${esc(r.c||'')}" aria-label="Consumer, flow ${i+1}"></td>`+
+  `<td data-l="Pattern"><input list="dl-pat" data-fi="${i}" data-ff="p" value="${esc(r.p||'')}" aria-label="Pattern, flow ${i+1}"></td><td data-l="Freshness"><select data-fi="${i}" data-ff="fr" aria-label="Freshness, flow ${i+1}"><option value=""></option>${FRESH.map(f=>`<option${r.fr===f?' selected':''}>${f}</option>`).join('')}</select></td>`+
+  `<td data-l="Owner"><input data-fi="${i}" data-ff="o" value="${esc(r.o||'')}" aria-label="Owner, flow ${i+1}"></td><td><button class="fx" type="button" data-fdel="${i}" aria-label="Remove flow ${i+1}">&times;</button></td></tr>`).join('')}
+function flowLists(){const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`,words=(id,rest)=>{const ch=chosenOf(id);return [...new Set([...ch,...optsOf(id).filter(o=>!ch.includes(o)),...rest])]};
+  return dl('dl-src',words('back-8',D.flowsrc||[]))+dl('dl-con',words('back-1',D.flowcon||[]))+dl('dl-pat',words('back-7',D.flowpat||[]))}
 const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
 function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);p.set('uc',UC().id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
   return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
@@ -228,7 +246,7 @@ async function inflate(b64){const bin=Uint8Array.from(atob(b64.replace(/-/g,'+')
 const sessPack=()=>({app:'ibm-data-ai-architecture',kind:'whiteboard-session',v:1,saved:today(),country:window.CTRY?CTRY.code:'global',session:REC});
 async function sessLink(){const t=JSON.stringify(sessPack());let c;try{c='z'+await deflate(t)}catch(e){c='r'+b64e(t)}return (D.site||baseUrl().replace(/[^/]*$/,''))+'whiteboarding.html?s='+c}
 /* take over a session from a file or a link: its reading, where it runs and its location come with it */
-function adopt(r,country){REC=r;if(r.ind){const i=D.inds.findIndex(x=>x.id===r.ind);if(i>=0&&okInd(i))ind=i}setUcId(r.ind===D.inds[ind].id?r.uc:null);
+function adopt(r,country){UNDO=null;REC=r;if(r.ind){const i=D.inds.findIndex(x=>x.id===r.ind);if(i>=0&&okInd(i))ind=i}setUcId(r.ind===D.inds[ind].id?r.uc:null);
   try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}
   if(r.run&&window.RUN&&RUN.mode!==r.run)RUN.set(r.run);
   const s=$('#ctry');if(country&&s&&s.value!==country&&[...s.options].some(o=>o.value===country)){s.value=country;s.dispatchEvent(new Event('change'))}
@@ -245,19 +263,20 @@ async function fromLink(){const q=new URLSearchParams(location.search),s=q.get('
   $('#lkkeep').onclick=()=>dlg.close();$('#lksave').onclick=()=>{saveSession();$('#recmsg').textContent='Download started.'};$('#lkopen').onclick=()=>{dlg.close();adopt(r,o.country)}}
 function saveSession(){saveText(`whiteboard-session-${REC.date||today()}.json`,JSON.stringify(sessPack(),null,1),'application/json')}
 function openRecord(toFlows){const n=recCount(),I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any',C=window.CTRY,sg=suggest();
-  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Your session</h3>
+  showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · <span class="flowk">${flowK()}</span></p><h3 id="dlgt" tabindex="-1">Your session</h3>
   <p class="why">What the room decided, saved in this browser as you go. Continue in the designer, or keep it as a file or a link.</p>
   <p class="facts"><span><b>Reading</b>${esc(I.name)}</span><span><b>Use case</b>${esc(UC().name)}</span><span><b>Where it runs</b>${esc(run)}</span><span><b>Location</b>${C&&C.code!=='global'?esc(C.label):'None picked'}</span>${sg?`<span><b>Suggested path</b>${esc(sg.name)}</span>`:''}</p>
-  <div class="row top"><a class="btn pri${n?'':' off'}" href="designer.html${C&&C.code!=='global'?'?country='+C.code+(C.res?'&res=1':''):''}#wb" id="recdz"${n?'':' aria-disabled="true" tabindex="-1"'}>Continue in the designer</a><button class="btn" type="button" id="reclk">Copy session link</button><button class="btn" type="button" id="recsv">Save session file</button></div>
+  <div class="row lead"><a class="btn pri${n?'':' off'}" href="designer.html${C&&C.code!=='global'?'?country='+C.code+(C.res?'&res=1':''):''}#wb" id="recdz"${n?'':' aria-disabled="true" tabindex="-1"'}>Continue in the designer</a><button class="btn" type="button" id="reclk">Copy session link</button><button class="btn" type="button" id="recsv">Save session file</button></div>
   <p class="rl">${n?'The designer opens with the parts you chose, your decisions and notes, the flow sheet, this reading and where it runs. Decisions you change there come back here.':'Record at least one decision to continue in the designer.'}</p><p class="copied" id="recmsg" aria-live="polite"></p>
   <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
   <ol class="reclist">${D.steps.map((s,i)=>{const r=REC.d[s.id]||{};return `<li><button class="linkbtn" type="button" data-recgo="${i}">${esc(s.t)}</button>${(()=>{const {now,later}=recSum(r);return now.length||later.length?`<span class="rd">${now.length?'Now: '+esc(now.join(', ')):''}${now.length&&later.length?'<br>':''}${later.length?'Later: '+esc(later.join(', ')):''}</span>`:'<span class="rnd">Not decided yet</span>'})()}${r.n?`<span class="rn">${esc(r.n)}</span>`:''}</li>`}).join('')}</ol>
   <h4 id="flowsh">Flow sheet</h4><p class="rl">One row per flow: a source, a consumer and how fresh that consumer needs the data. One source can have several rows, one per consumer.</p>${flowLists()}
-  <div class="flows"><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th><th></th></tr></thead><tbody id="flowbody">${flowRows()}</tbody></table></div><button class="btn" type="button" id="flowadd">Add a flow</button>
-  <div class="row"><button class="btn" type="button" id="recnew">Start a new session</button><button class="btn" type="button" id="recop">Open a session file</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn" type="button" id="recdl">Download (Markdown)</button></div><input type="file" id="recfile" accept=".json,application/json" hidden>`);
+  <div class="flows"><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th><th></th></tr></thead><tbody id="flowbody">${flowRows()}</tbody></table></div><p class="rl fchk" id="flowchk"></p><div class="fbtns"><button class="btn" type="button" id="flowadd">Add a flow</button><button class="btn" type="button" id="flowcon" hidden></button></div>
+  <div class="row"><button class="btn" type="button" id="recnew">Reset</button><button class="btn" type="button" id="recop">Open a session file</button><button class="btn" type="button" id="reccp">Copy as text</button><button class="btn" type="button" id="recpr">Print</button><button class="btn" type="button" id="recdl">Download (Markdown)</button></div><input type="file" id="recfile" accept=".json,application/json" hidden>`);
   const msg=t=>{$('#recmsg').textContent=t};
-  const fb=$('#flowbody'),bindDel=()=>$$('[data-fdel]').forEach(b=>b.onclick=()=>{REC.f.splice(+b.dataset.fdel,1);recSave(true);fb.innerHTML=flowRows();bindDel()});bindDel();
-  $('#flowadd').onclick=()=>{REC.f.push({});recSave(true);fb.innerHTML=flowRows();bindDel();const ins=fb.querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus()};
+  const fb=$('#flowbody'),bindDel=()=>$$('[data-fdel]').forEach(b=>b.onclick=()=>{REC.f.splice(+b.dataset.fdel,1);dropUndo();recSave(true);fb.innerHTML=flowRows();bindDel();flowUI()});bindDel();flowUI();
+  $('#flowadd').onclick=()=>{REC.f.push({});dropUndo();recSave(true);fb.innerHTML=flowRows();bindDel();flowUI();const ins=fb.querySelectorAll('tr:last-child input');if(ins[0])ins[0].focus()};
+  $('#flowcon').onclick=()=>{const add=conNoFlow();if(!add.length)return;const at=REC.f.length;add.forEach(o=>REC.f.push({c:o}));dropUndo();recSave(true);fb.innerHTML=flowRows();bindDel();flowUI();const first=fb.querySelectorAll('tr')[at];if(first){const i=first.querySelector('input');if(i)i.focus()}};
   if(toFlows===true)setTimeout(()=>{$('#flowsh').scrollIntoView({block:'start'});if(!REC.f.length)$('#flowadd').focus()},60);
   $('#recdz').onclick=ev=>{if(!recCount()){ev.preventDefault();return}recSave(true)};
   const copy=(t,ok)=>(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>msg(ok),()=>msg('Copy is blocked here. Use the file or the download instead.'));
@@ -271,7 +290,33 @@ function openRecord(toFlows){const n=recCount(),I=D.inds[ind],run=window.RUN?RUN
   $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
     p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading · ${esc(UC().name)}${C&&C.code!=='global'?' · Rules for '+esc(C.label):''}</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{},rs=rulesFor(stepParts(s));return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}${rs.length?`<p><b>Rules in ${esc(C.name)} that name these parts:</b> ${esc(rs.map(x=>x.t).join('; '))}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
     dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
-  let armed=false;$('#recnew').onclick=()=>{if(recAny()&&!armed){armed=true;$('#recnew').textContent='Click again to start new';msg('Starting new removes this session from the browser. Save the session file first if you want to keep it.');return}REC=newRec();recSave(true);dlg.close();mode=0;idx=0;render(false)}}
+  $('#recnew').onclick=openReset}
+/* reset: clear the session, or put the whole whiteboard back to how it opens. One step of undo, kept until the next thing is recorded */
+let UNDO=null;
+function dropUndo(){if(!UNDO)return;UNDO=null;const u=$('#card .undo');if(u)u.remove()}
+const viewDef=()=>ind===0&&uc===defUc()&&!filterOn&&V.depth!=='exec'&&(!window.RUN||RUN.mode==='any');
+const canReset=()=>recAny()||!viewDef();
+function doReset(all){UNDO={rec:JSON.parse(JSON.stringify(REC)),ind,uc,mode,idx,V:Object.assign({},V),filterOn,run:window.RUN?RUN.mode:'any',url:location.href,all};
+  REC=newRec();mode=0;idx=0;decOn=true;
+  if(all){filterOn=false;V={inds:null,uc:null,parts:null,steps:null,depth:'arch'};ind=0;uc=defUc();
+    try{const u=new URL(location.href);['ind','uc','parts','steps','depth'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search.replace(/%2C/g,',')+u.hash)}catch(e){}
+    if(window.RUN&&RUN.mode!=='any')RUN.set('any')}
+  else if(!partOk(0)||!okStep(0,0))[mode,idx]=firstAllowed();
+  applyInd();recSave(true);render(true,true)}
+function undoReset(){const u=UNDO;if(!u)return;UNDO=null;REC=u.rec;V=u.V;filterOn=u.filterOn;ind=u.ind;uc=u.uc;mode=u.mode;idx=u.idx;decOn=true;
+  try{history.replaceState(null,'',u.url)}catch(e){}
+  if(window.RUN&&RUN.mode!==u.run)RUN.set(u.run,false);
+  applyInd();recSave(true);render(true,true)}
+function openReset(){const n=recCount(),any=recAny(),nf=REC.f.filter(r=>r.s||r.c||r.p).length;
+  showDlg(`<p class="kick">${any?`${n} of ${D.steps.length} decisions recorded · ${nf} flow${nf===1?'':'s'}`:'Nothing recorded yet'}</p><h3 id="dlgt" tabindex="-1">Reset</h3>
+  <p class="why">Choose how far back to go. You can undo it until you record the next decision. The location in the top bar stays, because it applies to all three pages.</p>
+  <div class="presets"><button type="button" class="preset" id="rstdec"${any?'':' disabled'}><b>Clear decisions</b><span>Removes the choices, notes and flow sheet, and goes back to the first step. The reading, the use case and where it runs stay.</span></button>
+  <button type="button" class="preset" id="rstall"><b>Reset the whiteboard</b><span>Clears the decisions too, and puts back the ${esc(D.inds[0].name.toLowerCase())} reading and its use case, Any for where it runs, Architect depth, and every part and step a link had left out.</span></button></div>
+  <p class="copied" id="recmsg" aria-live="polite"></p>
+  <div class="row"><button class="btn" type="button" id="dok">Cancel</button>${any?'<button class="btn" type="button" id="rstsave">Save a session file first</button>':''}</div>`);
+  $('#dok').onclick=()=>dlg.close();const sv=$('#rstsave');if(sv)sv.onclick=()=>{saveSession();$('#recmsg').textContent='Download started.'};
+  $('#rstdec').onclick=()=>{dlg.close();doReset(false)};$('#rstall').onclick=()=>{dlg.close();doReset(true)}}
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-reset]'))openReset();else if(ev.target.closest('[data-undo]'))undoReset()});
 /* where are you now: a short check that opens the matching path */
 const CHK=[['q1','What is in place today?',[['small','Little shared data platform yet'],['modernize','A warehouse, data lake or integration estate to modernize'],['big','Several platforms, and a mandate to build one foundation']]],
   ['q2','Where must data, models and agents run?',[['cloud','Public cloud is fine'],['self','Our own data centres or cloud accounts'],['country','In-country, under our own operational control']]],
@@ -337,7 +382,7 @@ function openRulesAll(){const C=window.CTRY;if(!C||C.code==='global')return;cons
   showDlg(`<p class="kick">Rules by location · ${esc(C.label)}</p><h3 id="dlgt" tabindex="-1">${rs.length} ${rs.length===1?'rule':'rules'} for the ${esc(D.inds[ind].name.toLowerCase())} reading</h3>${rulesHTML(rs)}<div class="row"><button class="btn pri" type="button" id="dok">Back to the board</button></div>`);$('#dok').onclick=()=>dlg.close()}
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
   const [pk,pn]=posOf(),U=UC(),act=mode===2&&U.acts?U.acts.filter(a=>a.at<=idx).pop():null;const kick=`${M.part}: ${M.name}${mode===2?' · '+esc(U.name):''} · ${act?esc(act.n)+' · ':''}${mode===3?'Path':'Step'} ${pk} of ${pn}${mode<2?` · Decision ${gIdx()+1} of ${D.steps.length}`:''}`;
-  let h=`<p class="kick">${kick}</p>`;
+  let h=`<p class="kick">${kick}</p>`+(UNDO?`<p class="hand undo">${UNDO.all?'The whiteboard is back to how it opens.':'Decisions cleared.'} <button type="button" class="linkbtn inl" data-undo>Undo</button></p>`:'');
   /* one line where a part hands over to the next */
   if(mode>0&&visIdx(mode)[0]===idx){const nb=D.steps.slice(0,NB).filter(decided).length,any=recCount()>0;
     h+=`<p class="hand">${mode===1?(any?`Part 1 is done: ${nb} of ${NB} decided. `:'')+'Part 2 adds trust to the parts drawn so far.':mode===2?(any?`Parts 1 and 2: ${recCount()} of ${D.steps.length} decided. `:'')+'Now a use case walks through the board to test it.':'Last part: choose how to start.'}</p>`}
@@ -410,12 +455,12 @@ function render(anim=true,focusCard=false){
       if(Math.abs(scrollY-top)>30)scrollTo({top,behavior:RM?'auto':'smooth'})}
     const t=$('#ctitle');if(t&&!wb.classList.contains('present'))t.focus({preventScroll:true})}}
 /* every decision point on one line: decided, current, open. The walk and the paths keep their own short line */
-function progress(){const list=stepsOf(mode),el=$('#dots');if(!el)return;
+function progress(){const list=stepsOf(mode),el=$('#dots');if(!el)return;const rst=canReset()?'<button type="button" class="linkbtn dreset" data-reset>Reset</button>':'';
   if(mode<2){const gi=gIdx();el.innerHTML=D.steps.map((s,i)=>{const m=i<NB?0:1,ii=i<NB?i:i-NB;if((!okPart(m)||!okStep(m,ii))&&i!==gi)return '';const dec=decided(s);
-      return (i===NB?'<span class="dsep" aria-hidden="true"></span>':'')+`<button class="dot ${dec?'dec':''} ${i===gi?'cur':''}" type="button" data-g="${i}" title="${i+1}. ${esc(s.t)}${dec?' (decided)':''}" aria-label="Decision ${i+1} of ${D.steps.length}: ${esc(s.t)}${dec?', decided':', open'}" ${i===gi?'aria-current="step"':''}></button>`}).join('')+`<span class="dcount">${recCount()} of ${D.steps.length} decided</span>`;return}
+      return (i===NB?'<span class="dsep" aria-hidden="true"></span>':'')+`<button class="dot ${dec?'dec':''} ${i===gi?'cur':''}" type="button" data-g="${i}" title="${i+1}. ${esc(s.t)}${dec?' (decided)':''}" aria-label="Decision ${i+1} of ${D.steps.length}: ${esc(s.t)}${dec?', decided':', open'}" ${i===gi?'aria-current="step"':''}></button>`}).join('')+`<span class="dcount">${recCount()} of ${D.steps.length} decided</span>`+rst;return}
   const vis=visIdx(mode),vn=vis.includes(idx)?vis:[...vis,idx].sort((a,b)=>a-b);
   const acts=mode===2&&UC().acts||[];
-  el.innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}${i&&acts.some(a=>a.at===i)?' a1':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('')}
+  el.innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}${i&&acts.some(a=>a.at===i)?' a1':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('')+rst}
 function next(){const p=nextPos();if(!p){openRecord();return}[mode,idx]=p;render(true,true)}
 function prev(){const p=prevPos();if(!p)return;[mode,idx]=p;render(true,true)}
 $$('.tab').forEach((t,i)=>t.onclick=()=>{mode=i;const v=visIdx(i);idx=v.length?v[0]:0;render(true,true)});
