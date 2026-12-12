@@ -58,6 +58,15 @@ check(heading.startswith(want + " "), f'The use case heading says "{heading}" an
 wb = embedded(text["whiteboarding.html"], "wbdata")
 for n in re.findall(r"Decision points? 1 to (\d+)", readme):
     check(int(n) == len(wb["steps"]), f"The README counts {n} decision points and the whiteboard has {len(wb['steps'])}.")
+# the numbers the README states in its own words
+tours_all = tours + sum(len(i["tours"] or []) for i in data["inds"])
+for pattern, have, what in [(r"(\d+) guided tours", tours_all, "guided tours"),
+                            (r"all (\d+) connections", len(data["detail"]["lines"]), "connections in the detailed view"),
+                            (r"(\d+) decision points", len(wb["steps"]), "decision points on the whiteboard")]:
+    said = re.findall(pattern, readme)
+    check(bool(said), f"The README no longer states the number of {what}.")
+    for n in said:
+        check(int(n) == have, f"The README says {n} {what} and the pages have {have}.")
 for n in re.findall(r"All (\d+) parts", text["designer.html"]):
     check(int(n) == len(embedded(text["designer.html"], "dzdata")["cat"]), f"The designer says {n} parts and its catalogue has another number.")
 
@@ -152,6 +161,10 @@ for p in PAGES:
 import countries  # noqa: E402
 import model  # noqa: E402
 cards = countries.check(model.NODES)
+for n in re.findall(r"(\d+) cards in all", readme):
+    check(int(n) == len(cards), f"The README says {n} rule cards and there are {len(cards)}.")
+for _, name, _s in countries.COUNTRIES:
+    check(name == "Global" or name in readme, f"The README does not list {name} among the locations.")
 for p in ("index.html", "whiteboarding.html", "designer.html"):
     t = (ROOT / p).read_text(encoding="utf-8")
     for code, name, _ in countries.COUNTRIES:
@@ -190,4 +203,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, country rules, neutral tours and page budgets agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, rules by location, neutral tours and page budgets agree. Last updated {day}.")
