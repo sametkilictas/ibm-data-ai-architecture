@@ -34,13 +34,17 @@ There is a full screen mode for presenting, and an A3 poster to print.
 
 This page is for running a workshop. It works back from the people who use the data to the sources, then adds governance, security and where to run. That makes 14 decision points. Each one gives the options, when to choose them, the IBM product, the mistake to avoid and a question for the room.
 
-You can record what the room decided, mark each choice as now or later, and export the record as Markdown. **Open in the designer** turns the session into a design you can keep editing.
+Tap an option to record what the room decided: once for now, twice for later. One line of dots shows all 14 decisions, and the page keeps the session in your browser as you go. The walk in Part 3 checks each step against what you chose, and Part 4 suggests a path.
+
+The last step opens **Your session**, with every decision and note in one place. From there you can save it as a file, send it as a link, export Markdown, or **Continue in the designer**.
 
 ![Presenting the whiteboard in full screen](docs/whiteboarding.png)
 
 ## Design your own
 
 Add parts from the list, or your own shapes, and connect them. The designer knows the reference architecture, so it tells you when a connection is not possible or not recommended, why, and which route works instead. A review tab lists what the design still needs.
+
+A design that starts from a whiteboard session brings its decisions, notes, flow sheet and where it runs. Change a decision in the designer and the session gets it too.
 
 You can export to draw.io, PNG, SVG or a decision record, or share the whole design as a link. Designs stay in your browser. Nothing is uploaded.
 
@@ -58,6 +62,8 @@ The globe in the top bar picks a location: the UAE, Saudi Arabia, Qatar, Türkiy
 
 Tours never name a country, a regulator or a law. Where a step depends on local rules, it points to the picker, or lists the rules of the location you picked.
 
+The whiteboard and the designer do the same. A decision lists the rules that name its parts, in the card and in the decision guide. In the designer a part shows its rules, and the review warns when a rule keeps data in the country and the design runs somewhere else. Both exports name the location and the rules.
+
 The cards are summaries for architecture conversations, not legal advice. Check the current texts with your legal and compliance teams. For the EU, directives are written into national law, so a member state's own text adds detail the cards do not carry.
 
 ## Share a view
@@ -72,6 +78,7 @@ The cards are summaries for architecture conversations, not legal advice. Check 
 | `lines` | `lines=detailed` | Opens the full architecture with detailed lines |
 | `run` | `run=self` | Where it runs: `cloud`, `self` or `country` |
 | `country`, `res` | `country=eu&res=1` | The location, and residency marks on |
+| `s` | made by **Copy session link** | A whiteboard session carried inside the link |
 | `parts`, `steps` | `parts=back,path&steps=1,3,5` | Whiteboard parts and decision points to step through |
 
 A tour has its own link too, for example `index.html?ind=banking#trace-bankcredit`.

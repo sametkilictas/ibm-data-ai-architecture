@@ -55,6 +55,8 @@ function where(n){if(!n.cid||!D.dep[n.cid])return '';if(D.dep[n.cid]==='cloud')r
 function record(){const L=[],parts=doc.nodes.filter(n=>!plainShape(n)),F=review(),link=lastShare;
   L.push('# '+(doc.title||'Data and AI architecture design'),'',`Decision record, ${today()}.`+(doc.run&&doc.run!=='any'?` Where it runs: ${RUNTXT[doc.run]}.`:''),'',
     `Made with the data and AI architecture designer. Not an official IBM publication. Deployment facts checked ${D.checked||''}.`.replace(' checked .','.'),'');
+  {const C=window.CTRY,loc=C&&C.match&&C.code!=='global';if(doc.sess)L.push(`From the whiteboard session${doc.sess.date?' of '+doc.sess.date:''}${D.indn[doc.sess.ind]?', '+D.indn[doc.sess.ind].toLowerCase()+' reading':''}.`,'');
+    if(loc)L.push(`Location for rules: ${C.label}. Rule summaries guide architecture decisions and are not legal advice.`,'')}
   if(doc.note)L.push('## Scope and notes','',doc.note,'');
   L.push('## Decisions','');let any=false;
   D.steps.forEach(s=>{const d=doc.dec[s.id]||{},now=Object.keys(d).filter(o=>d[o]==='now'),lat=Object.keys(d).filter(o=>d[o]==='later'),rel=doc.nodes.some(n=>n.cid&&(D.dec[n.cid]||[]).some(x=>x.st===s.id));
@@ -68,6 +70,8 @@ function record(){const L=[],parts=doc.nodes.filter(n=>!plainShape(n)),F=review(
     L.push(`- **${n.t}**${n.s?` (${n.s})`:''}: ${bits.join(', ')}.`);if(m.owner||m.runs||m.fresh)L.push(`  - ${[m.owner&&'Owner: '+m.owner,m.runs&&'Runs: '+m.runs,m.fresh&&'Freshness: '+m.fresh].filter(Boolean).join('. ')}.`);if(n.note)L.push(`  - Notes: ${n.note.replace(/\n+/g,' ')}`)});L.push('')});
   if(doc.edges.length){L.push('## Connections','','| From | To | Freshness | Label | What happens | Notes |','|---|---|---|---|---|---|');
     doc.edges.forEach(e=>{const A=M[e.a],B=M[e.b];if(!A||!B)return;const c=s=>String(s||'').replace(/\|/g,'/').replace(/\n+/g,' ');L.push(`| ${c(A.t)} | ${c(B.t)} | ${EK[e.k][0]} | ${c(e.l)} | ${c(whatOf(e))} | ${c([e.warn?'Against guidance: '+e.warn:'',e.note].filter(Boolean).join('. '))} |`)});L.push('')}
+  if(doc.flows&&doc.flows.length){const c=x=>String(x||'').replace(/\|/g,'/');L.push('## Flow sheet','','| Source | Consumer | Pattern | Freshness | Owner |','|---|---|---|---|---|');doc.flows.forEach(f=>L.push(`| ${c(f.s)} | ${c(f.c)} | ${c(f.p)} | ${c(f.fr)} | ${c(f.o)} |`));L.push('')}
+  {const C=window.CTRY,rs=rulesOf([...new Set(doc.nodes.filter(n=>n.cid).map(n=>n.cid))]);if(rs.length){L.push(`## Rules in ${C.name} that name parts of this design`,'');rs.forEach(x=>L.push(`- **${x.t}.** ${x.x} [Source](${x.u})`));L.push('')}}
   const notes=doc.nodes.filter(n=>plainShape(n)&&n.t);if(notes.length){L.push('## Notes on the diagram','');notes.forEach(n=>L.push('- '+n.t.replace(/\n+/g,' ')));L.push('')}
   L.push('## Design review','');if(F.length)F.forEach(f=>L.push(`- **${f.l==='warn'?'Fix':'Check'}: ${f.t}.** ${f.d}`));else L.push('- No gaps found by the checks.');L.push('');
   const src=[];doc.nodes.forEach(n=>{const c=n.cid&&CAT[n.cid];if(c&&c.u&&/^https:/.test(c.u)&&!src.some(s=>s[1]===c.u))src.push([c.n,c.u])});
@@ -141,9 +145,10 @@ async function openShare(){const u=await shareLink();if(!u){dialog('Share link',
 async function loadHash(){const h=location.hash;if(h.startsWith('#d=')){try{const o=JSON.parse(await inflate(h.slice(3)));const d=validDoc(o);if(d){d.nodes.forEach(n=>{if(!n.st)n.st='now'});
     const had=doc.nodes.length;replaceDoc(d,'Opened a shared design.'+(had?' Undo brings back the design you had before.':''))}}catch(e){msg('That share link could not be read. It may have been cut short.')}
     history.replaceState(null,'',location.pathname+location.search);return true}
-  if(h==='#wb'){const d=fromWb();history.replaceState(null,'',location.pathname+location.search);if(d){d.run=doc.run;d.auto=true;d._arr=true;replaceDoc(d,'Started from your whiteboard session.'+(UNDO.length>1?' Undo brings back the previous design.':''));return true}}
+  if(h==='#wb'){const d=fromWb();history.replaceState(null,'',location.pathname+location.search);if(d){d.run=d.run||doc.run;d.auto=true;d._arr=true;replaceDoc(d,'Started from your whiteboard session.'+(UNDO.length>1?' Undo brings back the previous design.':''));return true}}
   return false}
 addEventListener('hashchange',loadHash);
+addEventListener('countrychange',()=>{panel();badge()});
 
 /* ---------- dialogs and menus ---------- */
 function dialog(title,body,extra){const d=$('#dzdlg');$('#dzdlgin').innerHTML=`<h3 id="dzdlgt">${esc(title)}</h3>${body}<div class="row">${extra||''}<button class="btn" type="button" id="dzclose">Close</button></div>`;

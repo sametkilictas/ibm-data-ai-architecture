@@ -15,6 +15,13 @@ def human(iso):
 
 CHANGES = [
     ("2026-12-12", [
+        "Whiteboarding keeps you on the journey. One line of dots shows all 14 decisions, the options themselves record the choice, and Back and Next stay at the bottom of the screen on phones. After Next, the board and the new step come back into view.",
+        "The whiteboard now says what it saved. The card and the top bar count the decisions, each card lists what is decided so far, and the last step opens Your session with every decision and note in one place.",
+        "A session can be saved as a file, sent as a link and opened in another browser. Links from a session now keep the industry reading.",
+        "Continue in the designer carries the decisions, notes, flow sheet, reading, location and where it runs. A decision changed in the designer goes back to the session, and each one links to its whiteboard step.",
+        "With a location picked, each decision on the whiteboard lists the rules that name its parts, in the card and in the decision guide. In the designer a part shows its rules, and the review warns when a rule keeps data in the country and the design runs somewhere else. Both exports name the location and the rules.",
+        "Walk forward checks each step against the session, and Choose a path suggests one.",
+        "Parts that were not chosen are drawn as outlines instead of fading out.",
         "End-to-end journeys: every industry now lists one longer tour first, marked end to end. Each has eight steps in four acts (Capture, Trust, Decide and act, Prove and learn) and crosses most of the map, including business automation, reporting and planning.",
         "The journeys are Application to audit (banking), Fault to follow-up (telecom), A fog morning (airport), Ask once (government), Before it fails (energy and utilities) and Emergency admission (healthcare).",
         "During a journey the tour bar and the step card name the act, and the summary groups the steps by act.",

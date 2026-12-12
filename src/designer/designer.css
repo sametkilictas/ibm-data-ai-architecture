@@ -142,3 +142,8 @@ html[data-theme=dark] .dzlvl.no{color:#ff8389}html[data-theme=dark] .dzlvl.avoid
 .dzsp{display:inline-flex;border:1px solid #8d8d8d}.dzsp button{font:inherit;font-size:13px;min-height:32px;padding:0 10px;border:0;background:var(--s0);color:var(--ink);cursor:pointer}
 .dzsp button+button{border-left:1px solid #8d8d8d}.dzsp button[aria-pressed=true]{background:#0f62fe;color:#fff}.dzsp button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .dzarrg{flex-wrap:wrap;max-width:calc(100% - 16px)}
+
+/* a design that came from a whiteboard session, and the rules of the picked location */
+.dzsess{font-size:13px;border-left:3px solid #8a3ffc;padding-left:8px;margin:0 0 10px}.dzsess a{color:var(--link)}
+.dzflows,.dzrules{list-style:none;padding:0;margin:0 0 8px}.dzflows li{font-size:13px;border:1px solid var(--line);background:var(--l1);padding:6px 10px;margin:0 0 6px}.dzflows b{display:block}
+.dzrules li{font-size:13px;border-left:3px solid #007d79;background:var(--l1);padding:6px 10px;margin:0 0 6px}.dzrules b{display:block}.dzrules span{display:block;margin:2px 0}.dzrules a{color:var(--link)}

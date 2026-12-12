@@ -114,7 +114,7 @@ alt = {k: dict(t=DP.P[v]["alt"]["t"], s=DP.P[v]["alt"]["s"], name=DP.P[v]["alt"]
        for k, v in DP.NODE.items() if DP.P[v].get("alt")}
 
 D = dict(cat=cat, dec=dec, conn=conn, deps=deps, nei=nei, lit=lit, journeys=journeys, steps=steps, dmap=C.DMAP, dep=dep, alt=alt,
-         site=SITE, arch=ARCH, wb=WB, checked=DP.CHECKED, W=M.W, H=M.H + 160)
+         site=SITE, arch=ARCH, wb=WB, checked=DP.CHECKED, W=M.W, H=M.H + 160, indn={I["id"]: I["name"] for I in C.INDUSTRIES})
 DATA = json.dumps(D, ensure_ascii=False).replace("</", "<\\/")
 
 CSS = (_here / "designer.css").read_text(encoding="utf-8")

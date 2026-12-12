@@ -310,6 +310,7 @@ function guide(){
     if(c.shape==='group'){const kids=D.cat.filter(k=>k.p===c.id),miss=kids.filter(k=>!onCanvas(k.id));
       h+=`<h4>Parts of this layer</h4><ul class="dzkids">${kids.map(k=>`<li><span>${esc(k.n)}<small>${esc(k.s)}</small></span>${onCanvas(k.id)?'<span class="dzok">On canvas</span>':`<button type="button" class="btn sm" data-act="add" data-cid="${k.id}" data-keep="1">Add</button>`}</li>`).join('')}</ul>${miss.length>1?`<p><button type="button" class="btn sm" data-act="addall" data-cid="${c.id}">Add all ${miss.length}</button></p>`:''}`}
     if(window.RUN&&D.dep[n.cid]){h+='<h4>Where it runs</h4>'+RUN.info(n.cid,!!n.alt);if(A)h+=`<p><button type="button" class="btn sm" data-act="swap">${n.alt?'Use '+esc(A.of)+' again':'Use the self-managed route: '+esc(A.name)}</button></p>`}
+    h+=rulesPart(n);
     const dl=D.dec[n.cid]||[];h+='<h4>Decision points</h4>'+(dl.length?'<p class="dzsm">Set what you chose for this design. Decisions apply to the whole design and go into the decision record.</p>'+dl.map(x=>stepBox(x.st,x.o,n.cid)).join(''):'<p>No whiteboard step names this part. Record your reasoning below.</p>');
     h+=`<h4>When</h4>${statusRow(n)}<label class="dzf">Your notes<textarea data-f="note" placeholder="Why it is here, sizing, owners, open questions">${esc(n.note||'')}</textarea></label>`;
     if(c.shape!=='group'||(D.nei[n.cid]||[]).length)h+='<h4>Usually connects to</h4>'+neiList(n);
@@ -317,8 +318,10 @@ function guide(){
   const parts=doc.nodes.filter(n=>!plainShape(n)),touched=D.steps.filter(s=>doc.dec[s.id]&&Object.keys(doc.dec[s.id]).length||doc.nodes.some(n=>n.cid&&(D.dec[n.cid]||[]).some(x=>x.st===s.id)));
   let h=`<p class="k">Design overview</p><h3>${esc(doc.title||'Untitled design')}</h3><p>${parts.length} part${parts.length===1?'':'s'}, ${doc.edges.length} connection${doc.edges.length===1?'':'s'}. Select a part for its guidance and decision points.</p>`;
   if(!doc.nodes.length)h+='<h4>Ways to start</h4><ul class="dzhow"><li>Pick <b>Start from</b> for one of the four paths, the full reference, or your whiteboard session.</li><li>Click a part on the left. It lands on the canvas and this panel shows what to decide.</li><li>Use the shapes for anything outside the catalogue.</li></ul>';
+  if(doc.sess){const nm=D.indn[doc.sess.ind];h+=`<p class="dzsess">From your whiteboard session${doc.sess.date?' of '+esc(doc.sess.date):''}${nm?', '+esc(nm.toLowerCase())+' reading':''}. Decisions you change here go back to the session in this browser. <a href="${esc(D.wb)}">Back to the whiteboard</a></p>`}
+  if(doc.flows&&doc.flows.length)h+='<h4>Flow sheet</h4><ul class="dzflows">'+doc.flows.map(f=>`<li><b>${esc(f.s||'?')} to ${esc(f.c||'?')}</b>${esc([f.p,f.fr,f.o&&'owner '+f.o].filter(Boolean).join(' · '))}</li>`).join('')+'</ul>';
   if(touched.length){h+='<h4>Decisions by step</h4>'+touched.map(s=>{const d=doc.dec[s.id]||{},now=Object.keys(d).filter(o=>d[o]==='now'),lat=Object.keys(d).filter(o=>d[o]==='later');
-    return `<div class="dzdec"><p class="dt">${esc(MODEN[s.mode])}, step ${D.steps.filter(x=>x.mode===s.mode).indexOf(s)+1}</p><p class="dq">${esc(s.t)}</p><p class="dw">${now.length?'<b>Now:</b> '+now.map(esc).join(', ')+'. ':''}${lat.length?'<b>Later:</b> '+lat.map(esc).join(', ')+'.':''}${!now.length&&!lat.length?'<span class="dzopen">Open</span>':''}</p>${doc.sn[s.id]?`<p class="dzsn"><b>Session note:</b> ${esc(doc.sn[s.id])}</p>`:''}<button type="button" class="lnk" data-act="showstep" data-st="${s.id}">Show its parts</button></div>`}).join('')}
+    return `<div class="dzdec"><p class="dt">${esc(MODEN[s.mode])}, step ${D.steps.filter(x=>x.mode===s.mode).indexOf(s)+1}</p><p class="dq">${esc(s.t)}</p><p class="dw">${now.length?'<b>Now:</b> '+now.map(esc).join(', ')+'. ':''}${lat.length?'<b>Later:</b> '+lat.map(esc).join(', ')+'.':''}${!now.length&&!lat.length?'<span class="dzopen">Open</span>':''}</p>${doc.sn[s.id]?`<p class="dzsn"><b>Session note:</b> ${esc(doc.sn[s.id])}</p>`:''}<button type="button" class="lnk" data-act="showstep" data-st="${s.id}">Show its parts</button>${doc.sess?` · <a class="lnk" href="${esc(wbStep(s))}">Open on the whiteboard</a>`:''}</div>`}).join('')}
   h+=`<h4>Design notes</h4><label class="dzf"><span class="sr">Design notes</span><textarea data-f="dnote" placeholder="Scope, constraints, who was in the room">${esc(doc.note||'')}</textarea></label>`;return h}
 function style(){
   if(selE){const e=doc.edges.find(x=>x.id===selE);return e?`<p class="k">Connection</p><h3>Line style</h3><label class="dzf">Freshness and colour<select data-f="k">${Object.keys(EK).map(k=>`<option value="${k}"${k===e.k?' selected':''}>${EK[k][0]}</option>`).join('')}</select></label><label class="dzf">Label<input data-f="l" value="${esc(e.l)}"></label>`:''}
@@ -336,7 +339,7 @@ function style(){
 /* ---------- panel actions ---------- */
 const side_=$('.dzside');
 side_.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,n=sel.size===1?byId([...sel][0]):null;
-  if(a==='dec'){const st=b.dataset.st,o=b.dataset.opt,v=b.dataset.v;doc.dec[st]=doc.dec[st]||{};if(doc.dec[st][o]===v)delete doc.dec[st][o];else doc.dec[st][o]=v;if(!Object.keys(doc.dec[st]).length)delete doc.dec[st];commit();return}
+  if(a==='dec'){const st=b.dataset.st,o=b.dataset.opt,v=b.dataset.v;doc.dec[st]=doc.dec[st]||{};if(doc.dec[st][o]===v)delete doc.dec[st][o];else doc.dec[st][o]=v;if(!Object.keys(doc.dec[st]).length)delete doc.dec[st];syncSess(st);commit();return}
   if(a==='stat'){[...sel].forEach(i=>{const x=byId(i);if(x)x.st=b.dataset.v});commit();return}
   if(a==='add'){const keep=b.dataset.keep&&n;const m=addCat(b.dataset.cid,null,{select:!keep});commit();if(m&&!keep){reveal(m);afterAdd(m)}return}
   if(a==='addall'){D.cat.filter(k=>k.p===b.dataset.cid&&!onCanvas(k.id)).forEach(k=>addCat(k.id,null,{select:false}));commit();return}
@@ -393,8 +396,12 @@ function review(){const ids=new Set(doc.nodes.filter(n=>n.cid).map(n=>n.cid)),ha
     if(miss.length){W('warn',n.t+' is missing what it needs',miss.map(d=>d.alts.map(c=>CAT[c].n).join(' or ')+': '+d.why.replace(/ Source: \S+/,'')).join(' '),miss.map(d=>d.alts[0]),[n.id]);F[F.length-1].for=n.id}});
   if(has('ai_serve','ai_reg','p_osai','or_agents')&&!has('gv_inv'))W('warn','Models without an AI inventory','Register each model and where it is used before agents or apps rely on it, then evaluate and monitor it.',['gv_inv','gv_eval'],nodesOf('ai_serve','ai_reg','m_3p','or_agents'));
   if(has(...SRCS)&&has(...USERS)&&!has('di_dpr'))W('warn','Data reaches people without protection rules','Mask and restrict sensitive fields where data is queried, so every engine, tool and agent applies the same rules.',['di_dpr'],nodesOf(...USERS));
-  if(doc.run==='self'||doc.run==='country')doc.nodes.filter(n=>n.cid&&D.dep[n.cid]==='cloud'&&!n.alt).forEach(n=>{const A=D.alt[n.cid];
-    F.push({l:'warn',t:n.t+' runs only in Confluent Cloud',d:A?`This design is ${RUNTXT[doc.run].toLowerCase()}. Use the self-managed route, ${A.name}, or record why a managed service is acceptable.`:'Record why a managed service is acceptable.',fix:[],ids:[n.id],swap:A?n.id:''})});
+  const C=window.CTRY,loc=C&&C.match&&C.code!=='global',LV=loc?C.level(ruleInd()):null,inRule=!!(LV&&LV.store==='in'),inNames=inRule?LV.ins.map(x=>x.t).join('; '):'';
+  if(doc.run==='self'||doc.run==='country'||inRule)doc.nodes.filter(n=>n.cid&&D.dep[n.cid]==='cloud'&&!n.alt).forEach(n=>{const A=D.alt[n.cid],why=doc.run==='self'||doc.run==='country'?`This design is ${RUNTXT[doc.run].toLowerCase()}.`:`A rule in ${C.name} keeps data ${C.keep}.`;
+    F.push({l:'warn',t:n.t+' runs only in Confluent Cloud',d:A?`${why} Use the self-managed route, ${A.name}, or record why a managed service is acceptable.`:`${why} Record why a managed service is acceptable.`,fix:[],ids:[n.id],swap:A?n.id:''})});
+  if(inRule&&doc.run!=='country'&&doc.nodes.some(n=>n.cid))W('warn','A rule in '+C.name+' keeps data '+C.keep,inNames+'. This design is set to '+RUNTXT[doc.run||'any'].toLowerCase()+'. '+C.advice,[],[]);
+  if(loc){const cids=[...new Set(doc.nodes.filter(n=>n.cid).map(n=>n.cid))],rs=rulesOf(cids);if(rs.length){const hit=doc.nodes.filter(n=>n.cid&&!isGroup(n)&&rulesOf([n.cid]).length).map(n=>n.id);
+      W('info',(rs.length===1?'One rule in ':rs.length+' rules in ')+C.name+(rs.length===1?' names':' name')+' parts of this design',rs.slice(0,6).map(x=>x.t).join('; ')+(rs.length>6?'; and '+(rs.length-6)+' more':'')+'. Select a part to read the rules that name it.',[],hit)}}
   if(doc.run==='cloud')doc.nodes.filter(n=>n.cid&&D.dep[n.cid]==='self').forEach(n=>W('info',n.t+' is self-managed software','This design is managed cloud, and '+n.t+' is not offered as a service. Plan who runs it and how it reaches the managed services.',[],[n.id]));
   doc.nodes.filter(n=>(n.shape==='cyl'||STORES.includes(n.cid))&&n.cid!=='cf_kafka').forEach(s=>{const w=new Set(doc.edges.filter(e=>e.b===s.id&&['s','m','h','plain'].includes(e.k)).map(e=>e.a));
     if(w.size>1)W('info','Two or more writers into '+s.t,'Agree which writer owns each table, or give each its own zone, so loads do not overwrite each other.',[],[s.id,...w])});
@@ -601,8 +608,19 @@ function fromWb(){let r=null;try{r=JSON.parse(localStorage.getItem('wbRecord'))}
   const res=fromCids(Object.keys(ids));res.d.nodes.forEach(n=>{if(ids[n.cid]==='later')n.st='later'});
   /* a layer is "later" only when every part in it is */
   res.d.nodes.filter(isGroup).forEach(g=>{const k=res.d.nodes.filter(n=>n.p===g.id);g.st=k.length&&k.every(n=>n.st==='later')?'later':'now'});
+  const t5=(r.d['trust-5']||{}).sel||{},self=t5['Self-managed on OpenShift']==='now'||t5['Disconnected']==='now',saas=t5['SaaS or bring your own cloud']==='now';
+  const run=r.run&&r.run!=='any'&&RUNTXT[r.run]?r.run:self&&!saas?'self':saas&&!self?'cloud':'';if(run)res.d.run=run;
+  res.d.sess={id:r.id||'',date:r.date||'',ind:r.ind||''};res.d.flows=(r.f||[]).filter(f=>f&&(f.s||f.c||f.p)).map(f=>({s:f.s||'',c:f.c||'',p:f.p||'',fr:f.fr||'',o:f.o||''}));
   res.d.dec=dec;res.d.sn=sn;res.d.title=r.t||'From the whiteboard session';return res.d}
+/* a design that came from a session keeps one record: a decision changed here goes back to the session in this browser */
+function syncSess(st){if(!doc.sess||!doc.sess.id)return;try{const r=JSON.parse(localStorage.getItem('wbRecord'));if(!r||!r.d||r.id!==doc.sess.id)return;const x=r.d[st]||(r.d[st]={});x.sel=Object.assign({},doc.dec[st]||{});localStorage.setItem('wbRecord',JSON.stringify(r))}catch(e){}}
+const wbStep=s=>D.wb+'#'+s.mode+'-'+(D.steps.filter(x=>x.mode===s.mode).indexOf(s)+1);
+/* rules of the picked location: for one part, and for the whole design */
+const ruleInd=()=>(doc.sess&&doc.sess.ind)||'cross';
+function rulesOf(cids){const C=window.CTRY;if(!C||!C.match||C.code==='global')return [];return C.match(cids,{par:id=>CAT[id]&&CAT[id].p,kids:id=>D.cat.filter(c=>c.p===id).map(c=>c.id),ind:ruleInd()})}
+function rulesPart(n){const C=window.CTRY,rs=n.cid?rulesOf([n.cid]):[];if(!rs.length)return '';
+  return `<h4>Rules in ${esc(C.name)} for this part</h4><ul class="dzrules">${rs.map(x=>`<li><b>${esc(x.t)}</b>${C.chip(x)}<span>${esc(x.x)}</span> <a href="${esc(x.u)}" target="_blank" rel="noopener">Source</a></li>`).join('')}</ul><p class="dzsm">Summaries to guide architecture decisions, not legal advice.</p>`}
 function applyTpl(t){let d,extra='';if(t==='blank')d=blank();else if(t==='full')d=fromCids(D.cat.filter(c=>!c.opt).map(c=>c.id)).d;else if(t==='wb')d=fromWb();else if(D.lit[t]){const c=needClosure(D.lit[t]);d=fromCids(c.list).d;if(c.added.length)extra=' Added what its parts need: '+c.added.map(x=>CAT[x].n).join(', ')+'.'}
   else if(t==='platform')d=fromCids(D.cat.filter(c=>c.p==='p_infra').map(c=>c.id)).d;
-  if(!d)return;d.auto=true;d._arr=t!=='blank';d.spacing=doc.spacing;if(t!=='blank'&&t!=='wb'){const j=D.journeys.find(x=>x.id===t);d.title=j?j.name:t==='platform'?'Platform first':'Full reference architecture'}d.run=t==='platform'&&doc.run!=='country'?'self':doc.run;
+  if(!d)return;d.auto=true;d._arr=t!=='blank';d.spacing=doc.spacing;if(t!=='blank'&&t!=='wb'){const j=D.journeys.find(x=>x.id===t);d.title=j?j.name:t==='platform'?'Platform first':'Full reference architecture'}d.run=t==='wb'&&d.run?d.run:t==='platform'&&doc.run!=='country'?'self':doc.run;
   replaceDoc(d,(doc.nodes.length?'Started a new design. Undo brings back the previous one.':'')+extra)}
