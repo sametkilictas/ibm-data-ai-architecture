@@ -18,6 +18,7 @@ CHANGES = [
         "End-to-end journeys: every industry now lists one longer tour first, marked end to end. Each has eight steps in four acts (Capture, Trust, Decide and act, Prove and learn) and crosses most of the map, including business automation, reporting and planning.",
         "The journeys are Application to audit (banking), Fault to follow-up (telecom), A fog morning (airport), Ask once (government), Before it fails (energy and utilities) and Emergency admission (healthcare).",
         "During a journey the tour bar and the step card name the act, and the summary groups the steps by act.",
+        "Six tours grew from four steps to six, with parts they did not use before: Explainable credit, Network fault, Passenger flow, Share between entities, Asset failure and One patient. They now bring in master entities, workflow approvals with rules in Decisions, live streams, Planning Analytics and Data Virtualization where the question needs them.",
     ]),
     ("2026-12-11", [
         "Country rules: pick the UAE, Saudi Arabia, Qatar, Türkiye, Kuwait, Jordan or Oman on any of the three pages to see its cyber, central bank, data protection and sector rules, each from an official source. Global shows none.",
