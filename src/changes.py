@@ -14,6 +14,12 @@ def human(iso):
 
 
 CHANGES = [
+    ("2026-12-13", [
+        "The whiteboard has a Reset, next to the count of decisions. It clears the decisions, or puts the whole whiteboard back to how it opens. One undo is kept until the next decision is recorded, and the location stays because it applies to every page.",
+        "The flow sheet starts from the decisions. One button adds a row for each consumer chosen in decision 1, the suggestions use the words of decisions 1, 8 and 9, and a line under the sheet names the consumers that still have no flow.",
+        "Decisions 1 and 9 link to the flow sheet as decision 8 does, with the number of flows.",
+        "Fixed on phones: the flow sheet showed its fields without labels and scrolled sideways. Fixed in Your session: the first row of buttons was indented and stayed on top while scrolling.",
+    ]),
     ("2026-12-12", [
         "The whiteboard now has the same use cases as the full architecture, in the same place: a row above the board, nine for any industry and four for each industry reading. Pick one and Part 3 walks it across the board with the same steps.",
         "On a walk the board lights the connections the step uses, and the blue dot runs along them. The last step gives the short answer to the question the use case opened with.",
