@@ -9,6 +9,7 @@ from samples import GENERIC, industry_samples
 from screens import CSS as SCR_CSS
 from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, SOURCES_PAGE, footer_line, meta_tags, page_title, write_site_files
 from facts import FACTS
+from answers import ANSWERS
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 esc = lambda s: html.escape(s, quote=True)
@@ -135,15 +136,18 @@ data = {"srcpage": SOURCES_PAGE,
               for i, n in NODES.items()},
     "edges": {i: {"a": e["ends"], "t": e["title"]} for i, e in EDGES.items()},
     "detail": detail_lines(),
-    "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
+    "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "a": ANSWERS[u["id"]], "intro": u["intro"], "who": u["who"],
              "steps": [step(s) for s in u["steps"]]} for u in UCS],
     "samples": GENERIC,
     "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"], "note": I.get("regnote"),
               "samp": industry_samples(I["id"]),
-              "tours": None if I["tours"] is None else [dict({"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
+              "tours": None if I["tours"] is None else [dict({"id": u["id"], "name": u["name"], "q": u["q"], "a": ANSWERS[u["id"]], "intro": u["intro"], "who": u["who"],
                         "steps": [step(st) for st in u["steps"]]}, **({"acts": u["acts"]} if u.get("acts") else {})) for u in I["tours"]]}
              for I in INDUSTRIES],
 }
+_TOUR_IDS = {u["id"] for u in UCS} | {u["id"] for I in INDUSTRIES for u in (I["tours"] or [])}
+assert set(ANSWERS) == _TOUR_IDS, ("every tour needs a short answer, and only tours have one", sorted(set(ANSWERS) ^ _TOUR_IDS))
+for _k, _v in ANSWERS.items(): assert 8 <= len(_v.split()) <= 40, ("a short answer is one or two sentences", _k, len(_v.split()))
 for I in INDUSTRIES:
     for k in I["labels"]: assert k in NODES, (I["id"], k)
     for k in I["roles"]: assert k in NODES, (I["id"], k)
@@ -331,8 +335,9 @@ pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f
 .dot.done::before{background:#393939;border-color:#393939}.dot.cur::before{background:var(--blue);width:13px;height:13px}
 .dot.a1{margin-left:10px}
 .chips .chip small{font-size:11px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--blue2);margin-left:8px}
-.ra{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:14px 0 2px}
-.ra+.recap button{min-height:30px;padding:3px 0}
+.tcard .actl{font-size:12px;line-height:1.3;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:8px 0 0}
+.actl+.recap button{min-height:30px;padding:3px 0}.tcard.dock .actl+.recap button{min-height:26px;padding:2px 0}
+.tcard h3.tq{font-size:17px}.tcard .ta{margin:0 0 12px}.tcard .rt{font-size:13px;color:var(--ink2);margin:0 0 2px}.rt+.recap button{min-height:32px;padding:4px 0}
 .dot:focus-visible{outline:2px solid var(--blue)}
 .tctl{display:flex;gap:8px;margin-left:auto}
 #play[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}

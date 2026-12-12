@@ -130,7 +130,7 @@ JOURNEYS["energy"] = J("ene2e", "Before it fails",
  ])
 
 JOURNEYS["health"] = J("hle2e", "Emergency admission",
- "A patient arrives in the emergency department. Can the care team see one record and trust what the assistant drafts?",
+ "A patient arrives in emergency. Can the care team see one record and trust the assistant's draft?",
  "Emergency care, health information management and clinical AI governance",
  "You will follow one emergency admission from registration, through the patient match and the clinical documents, to the summary a clinician signs and the research data it later feeds.", [
  [("Register the arrival", "Each facility's registration system feeds IBM Master Data Management with its own medical record number.",

@@ -240,8 +240,8 @@ function cardHTML(){
       `<div class="tnav"><button type="button" class="btn" data-act="exit">Not now</button><button type="button" class="btn pri" data-act="next">Start the tour</button></div>${prog}`}
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];
     const li=(s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`;
-    const rec=u.acts?u.acts.map((a,i)=>{const to=i+1<u.acts.length?u.acts[i+1].at:n;return `<p class="ra">${esc(a.n)}</p><ol class="recap" start="${a.at+1}">${u.steps.slice(a.at,to).map((s,k)=>li(s,a.at+k)).join('')}</ol>`}).join(''):`<ol class="recap">${u.steps.map(li).join('')}</ol>`;
-    return `<p class="tk">Tour complete</p><h3>What you traced</h3>${rec}`+
+    const rec=u.acts?u.acts.map((a,i)=>{const to=i+1<u.acts.length?u.acts[i+1].at:n;return `<p class="actl">${esc(a.n)}</p><ol class="recap" start="${a.at+1}">${u.steps.slice(a.at,to).map((s,k)=>li(s,a.at+k)).join('')}</ol>`}).join(''):`<ol class="recap">${u.steps.map(li).join('')}</ol>`;
+    return `<p class="tk">Tour complete</p><h3 class="tq">${esc(u.q)}</h3><p class="ta">${esc(u.a)}</p>${u.acts?'':'<p class="rt">What you traced</p>'}${rec}`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
   /* a step that states a dated fact links to it on the facts page, in a new tab so the tour keeps its place */
