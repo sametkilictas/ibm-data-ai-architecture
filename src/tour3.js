@@ -18,9 +18,10 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const beh=()=>reduce.matches?'auto':'smooth';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let curRegs=[];
+let dtab='conn',dmore=false,zoomL=false;
 let ind=0,tour=-1,ts=-1,pinned=null,regSel=null,z=1,timer=null,playing=false,anim=null,lastB=null,dragging=false,moved=false,d0=null;
 /* in the self-managed views a step that crosses a swapped part uses its own title, text and parts */
-const vstep=s=>(window.RUN&&RUN.swap&&(s.sx||s.sn))?Object.assign({},s,{t:s.st||s.t,x:s.sx||s.x,n:s.sn||s.n,f:null}):s;
+const vstep=s=>(window.RUN&&RUN.swap&&(s.sx||s.sn))?Object.assign({},s,{t:s.st||s.t,x:s.sx||s.x,n:s.sn||s.n,l:s.sn?(s.sl||[]):s.l,f:null}):s;
 const ucs=()=>(D.inds[ind].tours||D.ucs).map(u=>Object.assign({},u,{steps:u.steps.map(vstep)}));
 /* a swapped connection can end at another part */
 const ends=e=>{const x=window.RUN&&RUN.edgeAlt(e);return (x&&x.ends)||D.edges[e].a};
@@ -36,19 +37,24 @@ function related(id){
   es.forEach(e=>ends(e).forEach(a=>ns.add(a)));
   return {n:[...ns],e:es};
 }
-function focus(on,onE,ctx,ctxE,onL){
+function focus(on,onE,ctx,ctxE,onL,ctxL){
   const N=new Set(on||[]),E=new Set(onE||[]),C=new Set(ctx||[]),CE=new Set(ctxE||[]);
   svg.classList.toggle('focus',!!(N.size||E.size));
   const par=new Set();N.forEach(i=>{const p=D.nodes[i]&&D.nodes[i].p;if(p)par.add(p)});
   for(const [id,el] of Object.entries(nodeEl)){el.classList.toggle('on',N.has(id));el.classList.toggle('ctx',!N.has(id)&&C.has(id));el.classList.toggle('onp',par.has(id))}
   for(const [id,el] of Object.entries(edgeEl)){el.classList.toggle('on',E.has(id));el.classList.toggle('ctx',!E.has(id)&&CE.has(id))}
   /* detailed lines: the ones asked for, or else every line whose two parts are lit */
-  if(dlG){const L=onL?new Set(onL):null,both=(S,l)=>S.has(l.a)&&S.has(l.b);D.detail.lines.forEach((l,i)=>{const on=L?L.has(i):both(N,l);dlEl[i].classList.toggle('on',on);dlEl[i].classList.toggle('ctx',!on&&!L&&both(new Set([...N,...C]),l))})}
+  if(dlG){const L=onL?new Set(onL):null,CL=ctxL?new Set(ctxL):null,both=(S,l)=>S.has(l.a)&&S.has(l.b);D.detail.lines.forEach((l,i)=>{const on=L?L.has(i):both(N,l);dlEl[i].classList.toggle('on',on);dlEl[i].classList.toggle('ctx',!on&&(CL?CL.has(i):!L&&both(new Set([...N,...C]),l)))})}
 }
-function ucAll(i){const n=new Set(),e=new Set();ucs()[i].steps.forEach(s=>{s.n.forEach(x=>n.add(x));s.e.forEach(x=>e.add(x))});return {n:[...n],e:[...e]}}
+function ucAll(i){const n=new Set(),e=new Set(),l=new Set();ucs()[i].steps.forEach(s=>{s.n.forEach(x=>n.add(x));s.e.forEach(x=>e.add(x));(s.l||[]).forEach(x=>l.add(x))});return {n:[...n],e:[...e],l:[...l]}}
+/* detailed lines: a step or a tour also lights the parts its connections reach */
+const lineEnds=ls=>{const o=[];(ls||[]).forEach(i=>{const l=D.detail.lines[i];o.push(l.a,l.b)});return o};
+const litN=x=>LN==='det'?[...new Set([...x.n,...lineEnds(x.l)])]:x.n;
 function regEdges(ns){const S=new Set(ns);return Object.keys(D.edges).filter(e=>ends(e).filter(a=>S.has(a)).length>=2)}
 function restore(){
-  if(tour>=0){const u=ucs()[tour],all=ucAll(tour);if(ts<0||ts>=u.steps.length)focus(all.n,all.e);else{const s=u.steps[ts];focus(s.n,s.e,all.n,all.e)}return}
+  if(tour>=0){const u=ucs()[tour],all=ucAll(tour),det=LN==='det';
+    if(ts<0||ts>=u.steps.length)focus(litN(all),all.e,null,null,det?all.l:null);
+    else{const s=u.steps[ts];focus(litN(s),s.e,litN(all),all.e,det?(s.l||[]):null,det?all.l:null)}return}
   if(pinned){if(pinned.startsWith('e:')){const e=pinned.slice(2);focus(ends(e),[e])}else if(pinned.startsWith('l:')){const i=+pinned.slice(2),l=D.detail.lines[i];focus([l.a,l.b],[],null,null,[i])}else{const r=related(pinned);focus(r.n,r.e,null,null,r.l)}return}
   if(regSel){focus(regSel,regEdges(regSel));return}
   focus();
@@ -91,9 +97,10 @@ function cardDetail(html,el){
   if(!box)return false;
   clearPinMark();if(el)el.classList.add('pin');
   box.innerHTML=html+'<br><button type="button" class="linkbtn" data-act="hidedetail">Back to the step</button>';box.hidden=false;
-  card.querySelectorAll('.parts').forEach(p=>p.hidden=true);placeCard();return true;
+  card.querySelectorAll('.parts,.dv').forEach(p=>p.hidden=true);placeCard();return true;
 }
-function hideCardDetail(){const box=card.querySelector('.tdetail');if(box){box.hidden=true;box.innerHTML=''}card.querySelectorAll('.parts').forEach(p=>p.hidden=false);clearPinMark();placeCard()}
+function hideCardDetail(){const box=card.querySelector('.tdetail');if(box){box.hidden=true;box.innerHTML=''}card.querySelectorAll('.parts,.dv').forEach(p=>p.hidden=false);clearPinMark();
+  if(zoomL){zoomL=false;const u=ucs()[tour],x=u&&u.steps[ts];if(x)frame(litN(x),x.e,true)}placeCard()}
 svg.addEventListener('click',ev=>{
   if(moved){moved=false;return}
   const mk=ev.target.closest('.mk');if(mk){goStep(+mk.dataset.mark);return}
@@ -144,10 +151,10 @@ function camTo(nz,sl,st){
     if(k<1)anim=requestAnimationFrame(f);else{anim=null;placeCard()}};
   anim=requestAnimationFrame(f);
 }
-function frame(ids,eids){
+function frame(ids,eids,keep){
   const b=bbox(ids,eids);if(!b)return;lastB=b;
   const pad=46,bw=b.w+pad*2,bh=b.h+pad*2,cw=cv.clientWidth,ch=cv.clientHeight,dk=docked();
-  const side=b.cx>W*.56?'left':'right';card.dataset.side=side;
+  const side=keep&&card.dataset.side?card.dataset.side:(b.cx>W*.56?'left':'right');card.dataset.side=side;
   const aw=dk?Math.max(240,cw-card.offsetWidth-48):cw;
   let nz=Math.min(aw/bw,ch/bh,1.25);if(!dk)nz=Math.max(nz,.55);
   const vx=dk?(side==='right'?aw/2:cw-aw/2):cw/2;
@@ -232,11 +239,44 @@ function clearMarks(){const g=$('marks');if(g)g.remove()}
 const actOf=(u,k)=>{let a=null;(u.acts||[]).forEach(x=>{if(x.at<=k)a=x});return a};
 const stepLabel=(u,k)=>(u.acts?actOf(u,k).n+' \u00b7 ':'')+`Step ${k+1} of ${u.steps.length}`;
 function buildDots(){const u=ucs()[tour];dots.innerHTML=u.steps.map((s,k)=>`<button type="button" class="dot${k&&u.acts&&u.acts.some(a=>a.at===k)?' a1':''}" data-k="${k}" aria-label="Step ${k+1}: ${esc(s.t)}"></button>`).join('')}
+/* ---------- detailed lines: a step card that goes deeper ----------
+   The card swaps its two chip lists for four tabs: every connection the step lights, its parts, where those parts run,
+   and the rules of the chosen country that name them. */
+const DTABS=[['conn','Connections'],['parts','Parts'],['run','Where it runs'],['rules','Rules']];
+function stepRules(s){return curRegs.map((r,k)=>[r,k]).filter(([r])=>{const R=new Set(r.n);return s.n.some(p=>R.has(p)||R.has(D.nodes[p].p)||(kids[p]||[]).some(c=>R.has(c)))})}
+function detPanel(s){
+  const chip=id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`;
+  if(dtab==='parts')return `<div class="parts"><span class="pl">Tap a part to learn more</span>${[...new Set(s.n)].map(chip).join('')}</div>`;
+  if(dtab==='run'){const g=new Map();[...new Set(s.n)].forEach(id=>{const w=window.RUN&&RUN.where&&RUN.where(id);if(!w)return;const key=w.lead+(w.alt?'. Self-managed route: '+w.alt:'');if(!g.has(key))g.set(key,[]);g.get(key).push(id)});
+    if(!g.size)return '<p class="pl">The parts in this step are sources or consumers, so there is no deployment choice to make here.</p>';
+    return (window.RUN?RUN.note(s.n):'')+[...g].map(([k,ids])=>`<div class="parts"><span class="pl">${esc(k)}</span>${ids.map(chip).join('')}</div>`).join('')}
+  if(dtab==='rules'){const C=window.CTRY,code=C?C.code:'global';
+    if(code==='global')return '<p class="pl">Pick a country with the globe in the top bar to see the rules that name the parts in this step.</p>';
+    const rs=stepRules(s);if(!rs.length)return `<p class="pl">No rule listed for ${esc(C.name)} names the parts in this step.</p>`;
+    return `<span class="pl">${rs.length===1?'One rule':(NUMW[rs.length]||rs.length)+' rules'} in ${esc(C.name)} ${rs.length===1?'names':'name'} parts in this step</span>`+rs.map(([r,k])=>`<button type="button" class="crow" data-rule="${k}"><i class="k-pol"></i><span>${esc(r.t)}<small>${esc(r.sc||C.label)}</small></span></button>`).join('')}
+  const ls=s.l||[],cap=dmore?ls.length:5,X=D.detail;
+  if(!ls.length)return '<p class="pl">No connection is drawn between the parts in this step. Tap a part on the diagram to see what it connects to.</p>';
+  return `<span class="pl">${ls.length===1?'One connection':(NUMW[ls.length]||ls.length)+' connections'} in this step. Tap one to zoom in and read what moves.</span>`+
+    ls.slice(0,cap).map(i=>{const l=X.lines[i];return `<button type="button" class="crow" data-line="${i}"><i class="k-${l.k}"></i><span>${esc(NN(l.a))} \u2192 ${esc(NN(l.b))}<small>${esc(l.l)} \u00b7 ${esc(X.kinds[l.k]||'')}</small></span></button>`}).join('')+
+    (ls.length>cap?`<button type="button" class="linkbtn" data-act="morelines">Show all ${ls.length}</button>`:'');
+}
+function detBody(s){
+  /* the note on a swapped part moves into Where it runs, and the tab counts it */
+  const cnt={conn:(s.l||[]).length,parts:new Set(s.n).size,run:window.RUN?(RUN.note(s.n).match(/runnote/g)||[]).length:0,rules:stepRules(s).length};
+  return `<div class="dv"><div class="dvt" role="tablist" aria-label="More on this step">${DTABS.map(([k,n])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${k===dtab}">${n}${cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`).join('')}</div><div class="dvp" role="tabpanel">${detPanel(s)}</div></div>`;
+}
+/* the sample payload of the flow a connection belongs to: the step's own flows first, then any flow with both ends */
+function lineSample(i,st){if(V.depth==='exec')return '';const l=D.detail.lines[i],has=e=>{const en=D.edges[e].a;return en.includes(l.a)&&en.includes(l.b)&&samp(e)&&!(window.RUN&&RUN.edgeAlt(e))};
+  const e=(st?st.e:[]).find(has)||Object.keys(D.edges).find(has);if(!e)return '';const x=samp(e);
+  return `<p class="fmt">${esc(x.f)}</p><pre class="code mini">${esc(x.c)}</pre><p class="c">Illustrative sample.${x.n?' '+esc(x.n):''}</p>`}
+function ruleDetail(k){const r=curRegs[k],C=window.CTRY;if(!r)return '';
+  return `<p class="k">Rule \u00b7 ${esc(r.sc||(C?C.label:''))}</p><h4>${esc(r.t)}</h4><p>${esc(r.x)}</p><a href="${esc(r.u)}" target="_blank" rel="noopener">Source: ${esc(new URL(r.u).hostname.replace(/^www\./,''))}</a>`}
 function cardHTML(){
   const u=ucs()[tour],n=u.steps.length,prog='<div class="tprog"><span></span></div>';
   if(ts<0){const prods=[...new Set(ucAll(tour).n.map(productOf))];
     return `<p class="tk">${u.acts?`End-to-end journey, ${n} steps in ${u.acts.length} acts`:`Guided tour, ${n} steps`}, about ${Math.max(1,Math.round(n*20/60))} min</p><h3>${esc(u.q)}</h3><p>${esc(u.intro)}</p>`+
       `<p class="tw">Asked by ${esc(u.who.toLowerCase())}. On this tour: ${esc(prods.join(', '))}.</p>`+
+      (LN==='det'?'<p class="tw">Detailed lines are on. Each step lists its connections, where its parts run and the rules that name them.</p>':'<p class="tw">Turn on Detailed lines above the diagram to see every connection, where each part runs and the rules that apply, step by step.</p>')+
       `<div class="tnav"><button type="button" class="btn" data-act="exit">Not now</button><button type="button" class="btn pri" data-act="next">Start the tour</button></div>${prog}`}
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];
     const li=(s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`;
@@ -246,9 +286,10 @@ function cardHTML(){
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
   /* a step that states a dated fact links to it on the facts page, in a new tab so the tour keeps its place */
   const srcs=s.f?` <a class="srcl" href="${esc(D.srcpage+(s.f.length>1?'#f='+s.f.join(','):'#fact-'+s.f[0]))}" target="_blank" rel="noopener">${s.f.length>1?'Sources':'Source'}</a>`:'';
-  return `<p class="tk">${esc(stepLabel(u,ts))}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(window.RUN?RUN.note(s.n):'')+
+  return `<p class="tk">${esc(stepLabel(u,ts))}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(LN==='det'?'':(window.RUN?RUN.note(s.n):''))+
+    (LN==='det'?detBody(s):
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
-    (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
+    (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:''))+
     `<div class="tdetail" hidden></div>`+
     `<div class="tnav"><button type="button" class="btn" data-act="prev">Back</button><button type="button" class="btn pri" data-act="next">${ts===n-1?'Finish':'Next'}</button></div>${prog}`;
 }
@@ -267,13 +308,13 @@ function renderTour(scrollPage){
   restore();
   const all=ucAll(tour);
   if(ts>=0&&ts<n)stagger(u.steps[ts].n);
-  layoutMode();
+  zoomL=false;layoutMode();
   if(full){}
   else if(scrollPage){const head=document.querySelector('.stagehead'),sticky=getComputedStyle(head).position==='sticky';
     const target=(sticky?stage:head).getBoundingClientRect().top+scrollY-(sticky?head.offsetHeight+8:0)-topH()-(sticky?0:8);
     scrollTo({top:Math.max(0,target),behavior:beh()})}
   else if(!docked()){const r=cwrap.getBoundingClientRect(),hh=topH();if(r.top<hh||r.top>innerHeight*.3)scrollTo({top:Math.max(0,r.top+scrollY-hh-8),behavior:beh()})}
-  if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);
+  if(ts<0||ts>=n)frame(litN(all),all.e);else frame(litN(u.steps[ts]),u.steps[ts].e);
   setHash('trace-'+u.id+(ts>=0&&ts<n?'-'+(ts+1):''));
   if(playing)schedule();
 }
@@ -282,7 +323,9 @@ function startTour(i,k,scrollPage){unpin();regSel=null;document.querySelectorAll
 function exitTour(quiet){stopPlay();tour=-1;ts=-1;document.body.classList.remove('touring');svg.classList.remove('tour');clearMarks();card.hidden=true;lastB=null;
   clearPinMark();renderChips();exbar.hidden=false;tbar.hidden=true;restore();applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0;
   if(!quiet)setHash(ind?'reading-'+D.inds[ind].id:'')}
-function goStep(k){if(tour<0)return;const n=ucs()[tour].steps.length;ts=Math.max(-1,Math.min(n,k));renderTour(false)}
+function goStep(k){if(tour<0)return;const n=ucs()[tour].steps.length;ts=Math.max(-1,Math.min(n,k));dmore=false;renderTour(false)}
+/* redraw the card in place, for a tab or a longer list */
+function redrawCard(){if(tour<0||card.hidden)return;card.innerHTML=cardHTML();placeCard()}
 function schedule(){
   clearTimeout(timer);const u=ucs()[tour],n=u.steps.length;if(ts>=n){stopPlay();return}
   const txt=ts<0?u.intro:u.steps[ts].x,ms=5000+txt.length*40;
@@ -298,10 +341,14 @@ card.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.node){cardDetail(detail(b.dataset.node,true),nodeEl[b.dataset.node]);return}
   if(b.dataset.edge){cardDetail(edgeDetail(b.dataset.edge),edgeEl[b.dataset.edge]);return}
+  if(b.dataset.tab){dtab=b.dataset.tab;redrawCard();const t=card.querySelector(`[data-tab="${dtab}"]`);if(t)t.focus();return}
+  if(b.dataset.line){const i=+b.dataset.line,l=D.detail.lines[i];stopPlay();cardDetail(lineDetail(i)+lineSample(i,ucs()[tour].steps[ts]),dlEl[i]);zoomL=true;frame([l.a,l.b],[],true);return}
+  if(b.dataset.rule){cardDetail(ruleDetail(+b.dataset.rule),null);return}
   if(b.dataset.step){goStep(+b.dataset.step);return}
   const a=b.dataset.act;
   if(a==='next')goStep(ts+1);else if(a==='prev')goStep(ts-1);else if(a==='exit')exitTour();
   else if(a==='restart')goStep(0);else if(a==='nexttour')startTour((tour+1)%ucs().length,-1,false);else if(a==='hidedetail')hideCardDetail();
+  else if(a==='morelines'){dmore=true;redrawCard()}
 });
 chipRow.addEventListener('click',ev=>{const c=ev.target.closest('.chip');if(!c)return;const k=+c.dataset.u;if(k<0)exitTour();else startTour(k,-1,true)});
 $('ucs').addEventListener('click',ev=>{const b=ev.target.closest('.trace');if(b)startTour(+b.dataset.u,-1,true)});
@@ -382,10 +429,10 @@ $('setup').addEventListener('click',openSetup);
   p.appendChild(c);if(lg)p.appendChild(lg.cloneNode(true));
   const theme=document.documentElement.dataset.theme;delete document.documentElement.dataset.theme;document.body.classList.add('printposter');
   const off=()=>{document.body.classList.remove('printposter');if(theme)document.documentElement.dataset.theme=theme;removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)})}
-addEventListener('countrychange',()=>{if(regSel){regSel=null;if(tour<0)restore()}renderRegs()});
+addEventListener('countrychange',()=>{if(regSel){regSel=null;if(tour<0)restore()}renderRegs();if(LN==='det')redrawCard()});
 addEventListener('runchange',()=>{if(tour>=0){buildMarks();buildDots();renderTour(false)}else restore()});
 const sec=$('architecture'),fb=$('zfull');
-function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(all.n,all.e);else frame(u.steps[ts].n,u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}
+function refit(){if(tour>=0){layoutMode();const u=ucs()[tour],n=u.steps.length,all=ucAll(tour);if(ts<0||ts>=n)frame(litN(all),all.e);else frame(litN(u.steps[ts]),u.steps[ts].e);placeCard()}else{applyZ(defZ(),false);cv.scrollTop=0;cv.scrollLeft=0}}
 function setFull(on){full=on;sec.classList.toggle('full',on);document.body.classList.toggle('archfull',on);document.body.style.overflow=on?'hidden':'';
   fb.setAttribute('aria-pressed',String(on));fb.textContent=on?'Exit full screen':'Full screen';fb.setAttribute('aria-label',on?'Exit full screen':'Show the diagram full screen');
   setTimeout(refit,60);setTimeout(refit,350);if(!on)sec.scrollIntoView({block:'start'})}
@@ -399,7 +446,8 @@ const dlEl=[],GEO0={},cur={};
 for(const id in nodeEl){const r=nodeEl[id].querySelector('rect');GEO0[id]=['x','y','width','height'].map(a=>+r.getAttribute(a));cur[id]=GEO0[id].slice()}
 const srcH0=(()=>{const t=$('srch');return t?[+t.getAttribute('x'),+t.getAttribute('y')]:null})();
 function lineDetail(i){const l=D.detail.lines[i],A=NN(l.a),B=NN(l.b);
-  return `<p class="k">Connection · ${esc(D.detail.kinds[l.k]||'')}</p><h4>${esc(A)} to ${esc(B)}</h4><p class="c">${esc(l.l)}</p><p>${esc(l.w)}</p>`}
+  return `<p class="k">Connection · ${esc(D.detail.kinds[l.k]||'')}</p><h4>${esc(A)} to ${esc(B)}</h4><p class="c">${esc(l.l)}</p><p>${esc(l.w)}</p>`+
+    (window.RUN&&(RUN.alt(l.a)||RUN.alt(l.b))?'<p class="runb">This line describes the cloud service. The self-managed route stands in its place in this view.</p>':'')}
 function buildDL(){const X=D.detail;dlG=document.createElementNS(NS,'g');dlG.id='dl';
   let h='<defs>'+Object.keys(X.kinds).map(k=>`<marker id="dh-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dmh k-${k}" d="M0 0L10 5L0 10z"/></marker>`).join('')+'</defs>';
   X.lines.forEach((l,i)=>{h+=`<g class="dle k-${l.k}" data-dl="${i}" tabindex="0" role="button" aria-label="${esc(NN(l.a)+' to '+NN(l.b)+', '+l.l)}"><path class="hit" d="${l.d}"/><path class="ln" d="${l.d}" marker-end="url(#dh-${l.k})"/>`;
@@ -417,13 +465,14 @@ function setLines(m,quiet){LN=m==='det'?'det':'sum';const det=LN==='det';if(det&
   const sh=$('srch');if(sh&&srcH0){const a=G.src_db,b=GEO0.src_db;sh.setAttribute('x',srcH0[0]+a[0]-b[0]);sh.setAttribute('y',srcH0[1]+a[1]-b[1])}
   W=det?D.detail.W:D.W;H=det?D.detail.H:D.H;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.classList.toggle('det',det);document.body.classList.toggle('lndet',det);if(dlG)dlG.style.display=det?'':'none';
-  document.querySelectorAll('.lnb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===LN)));
-  $('lnote').textContent=det?`Every connection between two parts, ${D.detail.lines.length} in all, coloured by how fresh the data is. The diagram opens up to give each line room.`:'One line per flow between layers, as the tours use them.';
+  document.querySelectorAll('.lnb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===LN)));$('tdet').setAttribute('aria-pressed',String(det));
+  $('lnote').textContent=det?`Every connection between two parts, ${D.detail.lines.length} in all, coloured by how fresh the data is. The diagram opens up to give each line room.`:'One line per flow between layers.';
   if(pinned&&pinned.startsWith(det?'e:':'l:'))unpin();
-  if(tour>=0){buildMarks();refit()}else{setZ(z);applyZ(defZ(),false)}
+  if(tour>=0){buildMarks();card.innerHTML=cardHTML();refit()}else{setZ(z);applyZ(defZ(),false)}
   restore();updSum();
   if(!quiet)try{const u=new URL(location.href);if(det)u.searchParams.set('lines','detailed');else u.searchParams.delete('lines');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
 document.querySelectorAll('.lnb').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.l!==LN)setLines(b.dataset.l)}));
+$('tdet').addEventListener('click',()=>setLines(LN==='det'?'sum':'det'));
 let i0=0;if(filterOn&&V.inds){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)i0=i}
 setInd(i0,true);if(LN==='det')setLines('det',true);fromHash();updSum();
 

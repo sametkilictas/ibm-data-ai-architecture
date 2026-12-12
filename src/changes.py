@@ -21,6 +21,9 @@ CHANGES = [
         "Every industry tour now has six steps instead of four. The added steps use parts the tours left out before: master entities, workflow approvals with rules in Decisions, live streams, Cognos Analytics, Planning Analytics, Data Virtualization, Guardium Data Protection, IBM Integration and StreamSets streaming flows.",
         "Cross-industry tours: Audit a number, Customer 360, Real-time fraud and Document AI gained a step each, and Ship a pipeline went from four steps to six, with an agreed spec and a watch on the first runs.",
         "Every tour now ends on a short answer. The summary card repeats the question the tour opened with and answers it in a sentence or two, above the list of steps.",
+        "Tours go deeper with detailed lines on. A step lights the part-to-part connections it uses, and its card lists them with what moves and how fresh it is. Tap a connection to zoom in and read its explanation and a sample payload.",
+        "In the same view the step card has tabs for its parts, for where those parts run, and for the rules of the chosen country that name them, each with its official source.",
+        "The tour bar has a Detailed lines switch, so the view can change in the middle of a tour.",
     ]),
     ("2026-12-11", [
         "Country rules: pick the UAE, Saudi Arabia, Qatar, Türkiye, Kuwait, Jordan or Oman on any of the three pages to see its cyber, central bank, data protection and sector rules, each from an official source. Global shows none.",

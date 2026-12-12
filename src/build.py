@@ -129,20 +129,63 @@ def step(s):
     return d
 
 
+DETAIL = detail_lines()
+_KIDS = {}
+for _i, _n in NODES.items():
+    if _n["p"]: _KIDS.setdefault(_n["p"], []).append(_i)
+
+
+def step_lines(parts, edges, tour_parts):
+    """The connections a tour step lights in the detailed view, in the order the step names its parts.
+
+    Every line between two of the step's parts counts, and so does a line from one of them into a layer the step names.
+    When the step follows a flow whose line ends outside its own parts, the line is added if the tour visits that
+    other part in another step. The sink connector line needs the table it writes to."""
+    L = DETAIL["lines"]
+    S = set(parts)
+    T = S | set(tour_parts)
+    K = {k for x in S for k in _KIDS.get(x, [])}
+    ok = lambda l: not (l["a"] == "cf_kafka" and l["b"] == "cf_conn" and "wx_ice" not in S)
+    out = [i for i, l in enumerate(L) if ok(l) and ((l["a"] in S and l["b"] in S) or (l["a"] in S and l["b"] in K) or (l["a"] in K and l["b"] in S))]
+    for e in edges:
+        en = set(EDGES[e]["ends"])
+        if any(L[i]["a"] in en and L[i]["b"] in en for i in out): continue
+        out += [i for i, l in enumerate(L) if i not in out and ok(l) and l["a"] in en and l["b"] in en
+                and (l["a"] in S or l["b"] in S) and l["a"] in T and l["b"] in T]
+    pos = {x: k for k, x in enumerate(parts)}
+    # a line that comes in from outside the step sits just before the part it reaches
+    at = lambda i: (pos[L[i]["a"]] if L[i]["a"] in pos else pos.get(L[i]["b"], 99) - .5, pos.get(L[i]["b"], 99))
+    return sorted(out, key=lambda i: (at(i), i))
+
+
+def tour_steps(u):
+    """A tour's steps for the page, each with the detailed connections it lights (l), and those of its self-managed route (sl)."""
+    route = lambda st: st[4].get("sn") if len(st) > 4 and st[4].get("sn") else st[2]
+    visited = {n for st in u["steps"] for n in st[2]}
+    visited_self = {n for st in u["steps"] for n in route(st)}
+    out = []
+    for st in u["steps"]:
+        d = step(st)
+        d["l"] = step_lines(st[2], st[3], visited)
+        if d.get("sn"): d["sl"] = step_lines(d["sn"], st[3], visited_self)
+        out.append(d)
+    return out
+
+
 data = {"srcpage": SOURCES_PAGE, 
     "W": W, "H": H,
     "nodes": {i: dict({"n": SHORT.get(i, n["t"]), "p": n["p"], "t": INFO[i][0], "d": INFO[i][1], "r": INFO[i][2], "r0": INFO[i][2], "u": INFO[i][3]},
                       **({"bt": n["t"], "bs": n["s"]} if not n["c"] and n["k"] != "s" else {}))
               for i, n in NODES.items()},
     "edges": {i: {"a": e["ends"], "t": e["title"]} for i, e in EDGES.items()},
-    "detail": detail_lines(),
+    "detail": DETAIL,
     "ucs": [{"id": u["id"], "name": u["name"], "q": u["q"], "a": ANSWERS[u["id"]], "intro": u["intro"], "who": u["who"],
-             "steps": [step(s) for s in u["steps"]]} for u in UCS],
+             "steps": tour_steps(u)} for u in UCS],
     "samples": GENERIC,
     "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"], "note": I.get("regnote"),
               "samp": industry_samples(I["id"]),
               "tours": None if I["tours"] is None else [dict({"id": u["id"], "name": u["name"], "q": u["q"], "a": ANSWERS[u["id"]], "intro": u["intro"], "who": u["who"],
-                        "steps": [step(st) for st in u["steps"]]}, **({"acts": u["acts"]} if u.get("acts") else {})) for u in I["tours"]]}
+                        "steps": tour_steps(u)}, **({"acts": u["acts"]} if u.get("acts") else {})) for u in I["tours"]]}
              for I in INDUSTRIES],
 }
 _TOUR_IDS = {u["id"] for u in UCS} | {u["id"] for I in INDUSTRIES for u in (I["tours"] or [])}
@@ -354,6 +397,19 @@ pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f
 .parts .pl{font-size:12px;color:var(--ink2);width:100%}
 .pchip{font:inherit;font-size:13px;min-height:36px;padding:0 10px;border:1px solid #c6c6c6;background:var(--l1);color:var(--ink);cursor:pointer;border-radius:0}
 .pchip:hover{border-color:var(--blue)}
+.dv{margin:2px 0 4px}.dv[hidden]{display:none}
+.dvt{display:flex;border-bottom:1px solid var(--line);margin:0 0 8px}
+.dvt button{font:inherit;font-size:13px;min-height:38px;padding:0 9px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.dvt button:first-child{padding-left:0}.dvt button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue);font-weight:600}
+.dvt small{font-size:11px;font-weight:400;color:var(--ink2);margin-left:4px}
+.dvp .pl{display:block;font-size:12px;color:var(--ink2);margin:0 0 2px}.tcard .dvp p.pl{font-size:13px;margin:0 0 8px}
+.crow{display:grid;grid-template-columns:10px 1fr;column-gap:9px;width:100%;text-align:left;font:inherit;font-size:13.5px;line-height:1.3;background:none;border:0;border-top:1px solid var(--line);padding:5px 0;min-height:42px;align-items:center;color:var(--ink);cursor:pointer}
+.dvp .pl+.crow{border-top:0}.crow small{display:block;font-size:12px;color:var(--ink2)}.crow:hover>span,.crow:focus-visible>span{color:var(--blue2)}
+.crow i{width:10px;height:10px;border-radius:50%;background:#6f6f6f}
+.crow i.k-s{background:#d02670}.crow i.k-m{background:#198038}.crow i.k-h{background:#0f62fe}.crow i.k-meta{background:#8a3ffc}.crow i.k-pol{background:#007d79}.crow i.k-z{background:#393939}
+html[data-theme=dark] .crow i{background:#a8a8a8}html[data-theme=dark] .crow i.k-s{background:#ff7eb6}html[data-theme=dark] .crow i.k-m{background:#42be65}html[data-theme=dark] .crow i.k-h{background:#78a9ff}html[data-theme=dark] .crow i.k-meta{background:#be95ff}html[data-theme=dark] .crow i.k-pol{background:#08bdba}html[data-theme=dark] .crow i.k-z{background:#c6c6c6}
+#tdet[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tdetail pre.code.mini{max-height:118px}
 .tdetail{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
 .tdetail .k{font-size:12px;color:var(--ink2);margin:0 0 2px}.tdetail h4{margin:0 0 6px;font-size:16px}.tdetail p{font-size:14px;margin:0 0 6px}.tdetail .r{color:#0043ce}.tdetail .c{color:var(--ink2);font-size:13px}.tdetail a{font-size:14px}
 .linkbtn{font:inherit;font-size:14px;background:none;border:0;color:var(--blue2);cursor:pointer;padding:8px 0;min-height:40px;text-decoration:underline}
@@ -533,14 +589,14 @@ page = f"""<!DOCTYPE html>
 <div class="pick" id="pick" hidden>
 <div class="indrow"><span class="il" id="ilabel">Industry reading</span><div class="inds" id="inds" role="group" aria-labelledby="ilabel">{ind_btns}</div></div>
 <div class="indrow"><span class="il" id="dlabel">Depth</span><div class="inds" role="group" aria-labelledby="dlabel"><button class="ib db" type="button" data-d="exec">Executive</button><button class="ib db" type="button" data-d="arch">Architect</button></div></div>
-<div class="indrow lnrow"><span class="il" id="llabel">Lines</span><div class="inds" role="group" aria-labelledby="llabel"><button class="ib lnb" type="button" data-l="sum" aria-pressed="true">Summary</button><button class="ib lnb" type="button" data-l="det" aria-pressed="false">Detailed</button></div><p class="lnote" id="lnote">One line per flow between layers, as the tours use them.</p></div>
+<div class="indrow lnrow"><span class="il" id="llabel">Lines</span><div class="inds" role="group" aria-labelledby="llabel"><button class="ib lnb" type="button" data-l="sum" aria-pressed="true">Summary</button><button class="ib lnb" type="button" data-l="det" aria-pressed="false">Detailed</button></div><p class="lnote" id="lnote">One line per flow between layers.</p></div>
 <p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
 <div class="stagehead">
 <div class="chips" id="chips" role="group" aria-label="Guided tours" data-hint="Pick a use case to take its guided tour"></div>
 <p class="exbar" id="exbar"></p>
 <div class="tourbar" id="tourbar" hidden><p class="tname"><span id="tname"></span><span id="tstep"></span></p>
 <div class="dots" id="dots" role="group" aria-label="Tour steps"></div>
-<div class="tctl"><button type="button" class="btn" id="play" aria-pressed="false">Play</button><button type="button" class="btn" id="exit">Exit tour</button></div></div>
+<div class="tctl"><button type="button" class="btn" id="tdet" aria-pressed="false" title="Show every connection, and more on each step">Detailed lines</button><button type="button" class="btn" id="play" aria-pressed="false">Play</button><button type="button" class="btn" id="exit">Exit tour</button></div></div>
 </div>
 <figure class="stage" id="stage">
 <div class="tools"><p class="hint">Drag to move around. Hover or tap a connection to see what flows through it.</p><div class="zoom"><button type="button" class="btn" id="zout" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zfit">Fit</button><button type="button" class="btn" id="zfull" aria-pressed="false" aria-label="Show the diagram full screen">Full screen</button></div></div>
