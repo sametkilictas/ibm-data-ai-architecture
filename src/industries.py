@@ -29,27 +29,33 @@ INDUSTRIES.append(dict(id="banking", name="Banking",
  regs=[],
  tours=[
   T("bankfraud", "Stop card fraud", "Can we stop a fraudulent card payment before it settles?", "Fraud operations",
-    "You will follow a card authorization through Kafka and Flink to an investigator's agent, then into the lakehouse for retraining.", [
+    "You will follow a card authorization through Kafka and Flink to an investigator's agent, the customer behind the card and the hold the investigator confirms, then into the lakehouse for retraining.", [
     ("Capture the authorization", "Card authorizations arrive through Kafka Connect, and IBM Data Gate for Confluent streams account changes from Db2 for z/OS on the IBM Z core into Kafka topics on Confluent Platform, so both sit on the same event log. Where later steps use a Confluent Cloud service, Cluster Linking mirrors those topics to the cloud cluster.", ["src_evt", "src_z", "cf_conn", "cf_dg", "cf_kafka"], ["e_evt_conn", "e_z_dg", "e_cf1"], dict(f=["datagate", "clink"])),
     ("Score it in the stream", "Flink joins each authorization with recent account activity and flags patterns, such as a new device and a foreign merchant within minutes, while the payment is still pending.", ["cf_kafka", "cf_flink", "cf_sr"], ["e_cf2"]),
     ("Brief the investigator", "The Real-Time Context Engine hands the live case state to a watsonx Orchestrate agent over MCP, and the agent drafts the case note for a human investigator.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"],
       dict(sx="Flink keeps the live case state in OpenSearch or Cassandra in watsonx.data. A watsonx Orchestrate agent reads it through MCP tools that you expose, and drafts the case note for a human investigator.")),
+    ("See the whole customer", "The agent calls the master entity API, so the case note covers one customer across cards and accounts. It reads card history from watsonx.data under its own identity, and account numbers stay masked for anyone outside the case.", ["or_agents", "mdm_ent", "wx_presto", "di_dpr"], ["e_mdm_orch", "e_orch_wxd", "e_rules"]),
+    ("Hold, then confirm", "The agent starts a workflow. Rules in Decisions set the action for the score, for example hold the payment or call the customer, and the investigator confirms or releases the hold as a task. The hold reaches the card system through a managed API in IBM Integration.", ["or_agents", "ba_wf", "ba_dec", "pe_biz", "pe_int"], ["e_orch_ba", "e_ba_people"]),
     ("Retrain on history", "Tableflow keeps the topic as an Iceberg table that Spark reads in place. The retrained model enters the watsonx.governance inventory with its risk rating before it scores live payments.", ["cf_tf", "wx_ext", "wx_spark", "gv_inv", "gv_eval"], ["e_cf3", "e_tf_ext", "e_read", "e_read2"],
       dict(sn=["cf_tf", "wx_ice", "wx_spark", "gv_inv", "gv_eval"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the topic into an Iceberg table in watsonx.data, a copy that Spark reads there. The retrained model enters the watsonx.governance inventory with its risk rating before it scores live payments.")),
   ]),
   T("bankkyc", "Know your customer", "Is this the same person who opened three accounts under different spellings?", "Compliance and onboarding",
-    "You will follow customer records from onboarding, CRM and the core into one master entity that KYC checks and agents can rely on.", [
+    "You will follow customer records from onboarding, CRM and the core into one master entity, with the ID documents checked in place, identifiers masked and flagged cases decided by a compliance officer.", [
     ("Load every customer record", "Onboarding, CRM and card systems each hold their own version of the customer. Engineers load them into IBM Master Data Management.", ["src_crm", "src_db", "mdm_match"], ["e_crm_mdm"]),
     ("Match people and firms", "The matching engine resolves spelling variants and duplicate IDs into one entity, and stewards review uncertain pairs. The 2025 AML executive regulations trace beneficial owners through chains of ownership or control, so entities must link people to the firms they control.", ["mdm_match", "mdm_ent", "di_dq"], []),
-    ("Keep identifiers masked", "Data protection rules mask account numbers and IDs for anyone outside compliance, and watsonx.data applies them when the query runs.", ["di_dpr", "wx_presto", "wx_gold"], ["e_rules", "e_mdm_gold"]),
+    ("Check the documents in place", "Passport scans and company registration documents stay in IBM Content Cortex under its retention and access rules. An onboarding agent reads them over MCP, with repository permissions applied to each request, and compares them with the master entity.", ["p_cc", "or_mcp", "or_agents", "mdm_ent"], ["e_cc_orch", "e_mdm_orch"]),
+    ("Keep identifiers masked", "Data protection rules mask account numbers and IDs for anyone outside compliance. watsonx.data applies them when the query runs, and Guardium Data Protection enforces the same rules at the source databases.", ["di_dpr", "wx_presto", "wx_gold", "b_guard"], ["e_rules", "e_mdm_gold", "e_rules_guard"]),
+    ("Decide the flagged cases", "When a match or a document raises a flag, the agent opens a workflow task. Screening rules run in Decisions, and a compliance officer approves or escalates the customer, so each onboarding decision has a reviewer and a reason.", ["or_agents", "ba_wf", "ba_dec", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
     ("Serve one customer everywhere", "Relationship managers and onboarding agents call the entity API instead of searching three systems.", ["mdm_ent", "or_agents", "pe_biz"], ["e_mdm_orch", "e_orch_people"]),
   ]),
   T("bankcredit", "Explainable credit", "Why did the assistant recommend declining this loan?", "Credit risk and model risk management",
-    "You will follow a credit recommendation from the data it read to the model it called and the controls CBUAE's AI guidance expects.", [
+    "You will follow a credit recommendation from the file and the customer record it read, to the model it called, the officer who decided and the controls CBUAE's AI guidance expects.", [
     ("Read the loan file", "The agent reads the applicant's file from Content Cortex over MCP, with repository permissions applied to each request.", ["p_cc", "or_mcp", "or_agents"], ["e_cc_orch"]),
+    ("Count the customer once", "The agent calls the master entity API, so the applicant's exposure is counted for one person across accounts and spellings.", ["src_crm", "mdm_match", "mdm_ent", "or_agents"], ["e_crm_mdm", "e_mdm_orch"]),
     ("Ground it in governed data", "It takes income and exposure definitions from the watsonx.data intelligence MCP server, then queries watsonx.data under its own identity so masking rules apply.", ["di_mcp", "or_mcp", "wx_presto", "di_dpr"], ["e_dmcp_orch", "e_orch_wxd", "e_rules"]),
     ("Call a registered model", "The scoring model runs on OpenShift AI and sits in the watsonx.governance inventory with its purpose and risk rating, as the February 2026 guidance expects.", ["m_osai", "gv_inv", "gv_eval", "or_agents"], ["e_models_gov", "e_models_orch"]),
-    ("Keep a human and an off switch", "Content guardrails block non-compliant wording, a credit officer approves or rejects the recommendation, and the bank can promptly suspend the model if it malfunctions, as CBUAE guidance expects.", ["or_guard", "or_cp", "gv_risk", "pe_biz"], ["e_gov_orch", "e_orch_people"]),
+    ("Decide in a workflow", "Content guardrails block non-compliant wording. The agent starts a workflow, lending policy runs as rules in Decisions, and a credit officer approves or rejects the recommendation as a task, the human oversight CBUAE guidance expects.", ["or_guard", "or_agents", "ba_wf", "ba_dec", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
+    ("Keep an off switch", "The agentic control plane shows which agents can reach which data, and the bank can promptly suspend the model if it malfunctions, as CBUAE guidance expects.", ["or_cp", "gv_risk", "gv_eval"], ["e_gov_orch"]),
   ]),
  ]))
 
@@ -66,27 +72,33 @@ INDUSTRIES.append(dict(id="telecom", name="Telecom",
  regs=[],
  tours=[
   T("telfault", "Network fault", "Which customers will notice this cell outage, and what do we tell them?", "Network operations and customer care",
-    "You will follow network telemetry from the probes through Flink to a care agent who already knows about the outage.", [
+    "You will follow network telemetry from the probes through Flink to the subscribers affected, a care agent who already knows about the outage, and the notice that reaches customers first.", [
     ("Stream the telemetry", "Probes and network elements send events into Kafka through Kafka Connect, and Schema Registry keeps each feed's format stable.", ["src_evt", "cf_conn", "cf_kafka", "cf_sr"], ["e_evt_conn", "e_cf1"]),
     ("Detect the degradation", "Flink correlates alarms and dropped sessions across cells and flags a degradation as it builds.", ["cf_kafka", "cf_flink"], ["e_cf2"]),
+    ("Find who is affected", "Flink's result names the affected cells and sessions. Master entities link each line to one subscriber and household, and data protection rules mask identifiers outside care and fraud teams.", ["src_crm", "mdm_match", "mdm_ent", "di_dpr", "wx_presto"], ["e_crm_mdm", "e_rules"]),
     ("Brief care before the calls", "The Real-Time Context Engine gives care agents in watsonx Orchestrate the live outage state over MCP, so the first caller gets an accurate answer.", ["cf_rtce", "or_mcp", "or_agents", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_people"],
       dict(sx="Flink keeps the live outage state in OpenSearch or Cassandra in watsonx.data. Care agents in watsonx Orchestrate read it through MCP tools that you expose, so the first caller gets an accurate answer.")),
-    ("Review the incident", "Tableflow keeps the telemetry as Iceberg tables that Spark and Presto query in place for the post-incident review.", ["cf_tf", "wx_ext", "wx_presto", "wx_spark", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_read2"],
-      dict(sn=["cf_tf", "wx_ice", "wx_presto", "wx_spark", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the telemetry into Iceberg tables in watsonx.data, a copy that Spark and Presto query there for the post-incident review.")),
+    ("Tell customers first", "The agent starts a workflow for a proactive notice. Rules in Decisions set what each customer is offered, for example a service credit, and a care lead approves the message before it goes out.", ["or_agents", "or_guard", "ba_wf", "ba_dec", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
+    ("Review the incident", "Tableflow keeps the telemetry as Iceberg tables that Spark and Presto query in place, and Cognos Analytics shows the incident for the post-incident review.", ["cf_tf", "wx_ext", "wx_presto", "wx_spark", "bi_cog", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_read2", "e_wxd_bi", "e_bi_people"],
+      dict(sn=["cf_tf", "wx_ice", "wx_presto", "wx_spark", "bi_cog", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the telemetry into Iceberg tables in watsonx.data, a copy that Spark and Presto query there, and Cognos Analytics shows the incident for the post-incident review.")),
   ]),
   T("telsub", "One subscriber", "Are the prepaid line, the home fibre and the business account the same customer?", "Marketing and customer care",
-    "You will follow subscriber records from SIM, retail and digital systems into one master entity, with identifiers masked.", [
+    "You will follow subscriber records from SIM, retail and digital systems into one master entity, add billing and usage without copying them, and see care, marketing and reports work from the same subscriber.", [
     ("Load subscriber records", "SIM registration, retail and digital systems feed IBM Master Data Management, each with its own subscriber ID.", ["src_crm", "src_db", "mdm_match"], ["e_crm_mdm"]),
     ("Match into one subscriber", "The matching engine links lines, accounts and households into one entity, and stewards check uncertain matches.", ["mdm_match", "mdm_ent", "di_dq"], []),
-    ("Protect subscriber information", "TDRA's Consumer Protection Regulations count call records and usage details as subscriber information with its own privacy article. Data protection rules mask identifiers outside care and fraud teams.", ["di_dpr", "wx_presto", "wx_gold", "mdm_ent"], ["e_rules", "e_mdm_gold"]),
+    ("Add billing and usage in place", "The master entities land in the curated zone. Billing and usage stay in the OSS and BSS systems, and IBM Data Virtualization joins them to the entities where they are, so the single view shows what each line spends and uses without another copy.", ["mdm_ent", "wx_gold", "src_db", "dv_virt"], ["e_mdm_gold", "e_dv_src", "e_dv_wxd"]),
+    ("Protect subscriber information", "TDRA's Consumer Protection Regulations count call records and usage details as subscriber information with its own privacy article. Data protection rules mask identifiers outside care and fraud teams, in watsonx.data and on the virtual tables.", ["di_dpr", "wx_presto", "dv_push", "mdm_ent"], ["e_rules", "e_rules_dv"]),
     ("Serve care and offers", "Care agents call the entity API for the whole relationship, and marketing works from a governed data product.", ["mdm_ent", "or_agents", "pe_biz", "di_dph"], ["e_mdm_orch", "e_orch_people", "e_dph"]),
+    ("Count customers once", "Cognos Analytics reads the curated tables through Presto and counts customers by subscriber and household. Churn and revenue per customer stop being distorted by one person who holds three IDs.", ["wx_gold", "wx_presto", "bi_cog", "pe_bi"], ["e_wxd_bi", "e_bi_people"]),
   ]),
   T("telchurn", "Churn model", "Which churn model decides who gets a retention offer?", "Data science and model risk",
-    "You will follow a churn model from training on usage history to an agent that makes retention offers, with registration and evaluation on the way.", [
-    ("Build features from history", "Data scientists use Spark on usage and billing tables in watsonx.data, and lineage shows which pipelines built each feature.", ["wx_ice", "wx_spark", "pe_ds", "di_lin"], ["e_read2", "e_wxd_lin"]),
+    "You will follow a churn model from the billing and usage feeds it learns from, through registration and evaluation, to an agent that makes retention offers and the report that shows whether they worked.", [
+    ("Land billing and usage", "Batch pipelines land billing history from the BSS as Iceberg tables. StreamSets streaming flows land rated usage beside them and adapt when a feed changes its schema. Lineage is recorded for each run.", ["src_db", "in_batch", "in_stream", "wx_ice", "di_lin"], ["e_db_rep", "e_int_ice", "e_int_lin"]),
+    ("Build features per subscriber", "Data scientists use Spark on those tables in watsonx.data. Master entities give one row per subscriber, so a household with three lines is one customer, and lineage shows which pipelines built each feature.", ["wx_ice", "mdm_ent", "wx_gold", "wx_spark", "pe_ds", "di_lin"], ["e_read2", "e_mdm_gold", "e_wxd_lin"]),
     ("Register the model", "The trained model is versioned in the OpenShift AI model registry and reported to the watsonx.governance inventory.", ["m_osai", "gv_inv"], ["e_models_gov"]),
     ("Watch fairness and drift", "watsonx.governance evaluates quality, fairness and drift, so the team sees when offers start to skew against a customer group.", ["gv_eval", "gv_inv"], []),
-    ("Offer within guardrails", "An Orchestrate agent makes the retention offer through the registered model, and content guardrails block offers that break policy.", ["or_agents", "or_guard", "m_osai", "pe_biz"], ["e_models_orch", "e_orch_people"]),
+    ("Offer within limits", "An Orchestrate agent scores the customer with the registered model and starts a workflow. Offer limits run as rules in Decisions, and content guardrails block wording that breaks policy.", ["or_agents", "or_guard", "m_osai", "ba_wf", "ba_dec", "pe_biz"], ["e_models_orch", "e_orch_ba", "e_orch_people"]),
+    ("Measure what the offers did", "Cognos Analytics compares customers who got an offer with those who did not, from the same governed tables. Planning Analytics holds the retention budget, and the results feed the next training run.", ["wx_presto", "bi_cog", "bi_pa", "pe_bi"], ["e_wxd_bi", "e_bi_people"]),
   ]),
  ]))
 
@@ -103,27 +115,35 @@ INDUSTRIES.append(dict(id="airport", name="Airport",
  regs=[],
  tours=[
   T("airdisrupt", "Disruption recovery", "Which flights, stands and connections does this fog delay hit first?", "Airport operations center",
-    "You will follow flight milestones and sensor events through Flink to an operations agent that proposes stand and gate changes.", [
+    "You will follow flight milestones and sensor events through Flink to the passengers affected, an operations agent that proposes stand and gate changes, the duty manager's approval and the notice to airlines and handlers.", [
     ("Stream the milestones", "A-CDM milestones, bag scans and queue sensors arrive through Kafka Connect into Kafka topics.", ["src_evt", "cf_conn", "cf_kafka"], ["e_evt_conn", "e_cf1"]),
     ("See the knock-on effects", "Flink joins delayed arrivals with the stand plan and connection times and flags conflicts as they form.", ["cf_kafka", "cf_flink", "cf_sr"], ["e_cf2"]),
+    ("Find the passengers affected", "Flink's result lists the connections at risk. Master entities link loyalty, retail and assistance records to one passenger, so staff see who needs rebooking or help. Identifiers stay masked for roles that only need counts.", ["src_crm", "mdm_match", "mdm_ent", "di_dpr", "wx_presto"], ["e_crm_mdm", "e_rules"]),
     ("Propose the recovery", "An Orchestrate agent reads the live state over MCP and the stand allocation SOP from Content Cortex, then proposes changes for the duty manager to approve.", ["cf_rtce", "or_mcp", "or_agents", "p_cc", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_cc_orch", "e_orch_people"],
      dict(sx="An Orchestrate agent reads the live state that Flink keeps in OpenSearch or Cassandra, through MCP tools, and the stand allocation SOP from Content Cortex, then proposes changes for the duty manager to approve.")),
+    ("Approve and tell everyone", "The proposal becomes a workflow task, and allocation rules run in Decisions. Once the duty manager approves, the changes go to a Kafka topic that IBM Integration publishes as a governed event product, so airlines and ground handlers subscribe instead of phoning the ops center.", ["or_agents", "ba_wf", "ba_dec", "pe_biz", "cf_kafka", "pe_int"], ["e_orch_ba", "e_ba_people"]),
     ("Review the day", "Tableflow keeps the events as Iceberg tables, and the ops center reviews the disruption in Presto without a separate export.", ["cf_tf", "wx_ext", "wx_presto", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_wxd_people"],
       dict(sn=["cf_tf", "wx_ice", "wx_presto", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the events into Iceberg tables in watsonx.data, and the ops center reviews the disruption in Presto from that copy.")),
   ]),
   T("airflow", "Passenger flow", "How many security lanes do we need at 6 a.m. tomorrow?", "Terminal planning",
-    "You will follow flight and queue history into a forecasting model, through registration and evaluation, to the planners who staff the lanes.", [
+    "You will follow flight and queue history into a forecasting model, through registration and evaluation, to the planners who staff the lanes and the change they make on the day.", [
     ("Build the history", "Pipelines land schedules from the operations database and queue history as Iceberg tables, with lineage recorded for each run.", ["src_db", "in_batch", "wx_ice", "di_lin"], ["e_db_rep", "e_int_ice", "e_int_lin"]),
+    ("Add the live queues", "Queue sensors send events through Kafka Connect into Kafka topics, and Tableflow keeps them as Iceberg tables beside the history.", ["src_evt", "cf_conn", "cf_kafka", "cf_tf", "wx_ext"], ["e_evt_conn", "e_cf1", "e_cf3", "e_tf_ext"],
+      dict(sn=["src_evt", "cf_conn", "cf_kafka", "cf_tf", "wx_ice"], sx="Queue sensors send events through Kafka Connect into Kafka topics, and the Apache Iceberg Sink Connector writes them into Iceberg tables in watsonx.data beside the history.")),
     ("Train the forecast", "Data scientists train the model with Spark and version it in the OpenShift AI model registry.", ["wx_spark", "pe_ds", "m_osai"], ["e_read2"]),
     ("Register and evaluate", "The model joins the watsonx.governance inventory, and evaluations track accuracy and drift as seasons and airline schedules change.", ["m_osai", "gv_inv", "gv_eval"], ["e_models_gov"]),
-    ("Plan the lanes", "Planners see the forecast in the ops center, and an agent answers staffing questions from the same governed tables.", ["pe_bi", "or_agents", "wx_presto"], ["e_wxd_people", "e_orch_wxd", "e_models_orch"]),
+    ("Plan the lanes", "Planners build the staffing plan in Planning Analytics and test what-ifs, and an agent answers staffing questions from the same governed tables.", ["bi_pa", "pe_bi", "or_agents", "wx_presto"], ["e_bi_people", "e_orch_wxd", "e_models_orch"]),
+    ("Adjust on the day", "Flink compares live queues with the forecast. When they drift, an agent reads the live state over MCP and proposes opening a lane, and the shift lead approves it as a workflow task.", ["cf_flink", "cf_rtce", "or_mcp", "or_agents", "ba_wf", "pe_biz"], ["e_flink_rtce", "e_rtce_orch", "e_orch_ba", "e_ba_people"],
+      dict(sx="Flink compares live queues with the forecast and keeps the live state in OpenSearch or Cassandra. When they drift, an agent proposes opening a lane, and the shift lead approves it as a workflow task.")),
   ]),
   T("airdocs", "SOPs for agents", "Can an ops agent quote the right procedure without exposing restricted documents?", "Safety and quality",
-    "You will follow SOPs and incident reports from Content Cortex to an operations agent, with permissions and lineage intact.", [
+    "You will follow SOPs and incident reports from Content Cortex to an operations agent, with permissions and lineage intact, superseded procedures retired and new incidents filed back as records.", [
     ("Govern the documents", "SOPs, manuals and incident reports live in IBM Content Cortex under its retention and access rules.", ["p_cc"], []),
     ("Answer in place", "Agents query Content Cortex over MCP, and repository security applies to every request, so restricted reports stay restricted.", ["p_cc", "or_mcp", "or_agents"], ["e_cc_orch"]),
     ("Index for retrieval", "Unstructured Data Integration turns approved manuals into embeddings in Milvus, with lineage back to each source document.", ["in_udi", "wx_milvus", "di_lin"], ["e_cc_udi", "e_int_milvus", "e_int_lin"]),
+    ("Retire superseded procedures", "When a procedure is revised or withdrawn, the pipeline runs again, and the old embeddings in Milvus need their own deletion path. Data observability flags a run that failed, so the agent does not quote a superseded SOP.", ["p_cc", "in_udi", "in_obs", "wx_milvus"], ["e_cc_udi", "e_int_milvus"]),
     ("Keep answers in policy", "Content guardrails block answers that cite restricted material, and the watsonx.governance inventory records which model the agent used.", ["or_guard", "gv_inv", "gv_guard"], []),
+    ("File the incident", "When staff report an incident, the agent starts a workflow. The safety manager reviews the report as a task, and it is filed in Content Cortex as a record under the same retention rules.", ["or_agents", "ba_wf", "pe_biz", "p_cc"], ["e_orch_ba", "e_ba_people"]),
   ]),
  ]))
 
@@ -140,24 +160,30 @@ INDUSTRIES.append(dict(id="government", name="Government",
  regs=[],
  tours=[
   T("govshare", "Share between entities", "Can the licensing department reuse the address a resident already gave another entity?", "Chief data officers across entities",
-    "You will follow a resident's record from one entity's systems to a governed data product another entity subscribes to.", [
+    "You will follow a resident's record from one entity's systems, through the match, the classification and the owner's approval, to a governed data product another entity subscribes to.", [
     ("Land the source data", "Pipelines replicate licensing and case data into watsonx.data, with lineage recorded for each run.", ["src_db", "in_rep", "wx_ice", "di_lin"], ["e_db_rep", "e_int_ice", "e_int_lin"]),
+    ("Match the resident first", "IBM Master Data Management links the record to one resident, so both entities mean the same person before anything is shared. Stewards resolve uncertain pairs.", ["src_crm", "mdm_match", "mdm_ent", "wx_gold"], ["e_crm_mdm", "e_mdm_gold"]),
     ("Classify before sharing", "Stewards catalog and classify the tables before anything leaves the entity, as Dubai's data policies require.", ["di_cat", "di_dq", "wx_ice"], ["e_wxd_lin"]),
     ("Publish a data product", "The curated table becomes a data product with an owner and a contract in Data Product Hub.", ["wx_gold", "di_dph"], ["e_dph"]),
-    ("Subscribe without copying", "The other entity subscribes and queries the product through watsonx.data, with protection rules masking fields it has no basis to see.", ["di_dph", "wx_presto", "di_dpr", "pe_biz"], ["e_rules", "e_wxd_people"]),
+    ("Approve the request", "The other entity's request becomes a workflow task for the data owner. Sharing rules run in Decisions, so each approval and its basis are recorded.", ["ba_wf", "ba_dec", "pe_biz"], ["e_ba_people"]),
+    ("Subscribe without copying", "The other entity queries the product through watsonx.data, or reads it in place through IBM Data Virtualization. Protection rules mask the fields it has no basis to see on both routes.", ["wx_presto", "di_dpr", "dv_virt", "dv_push", "pe_biz"], ["e_rules", "e_rules_dv", "e_dv_people"]),
   ]),
   T("govresident", "One resident record", "Why does the same resident appear five times across our services?", "Service delivery teams",
-    "You will follow resident records from several services into one master entity that service staff and agents use.", [
+    "You will follow resident records from several services into one master entity that service staff, agents and other systems use, and see how a wrong record gets corrected.", [
     ("Load records", "Licensing, payments and case systems each feed IBM Master Data Management with their own version of the resident.", ["src_crm", "src_db", "mdm_match"], ["e_crm_mdm"]),
     ("Match people and households", "The matching engine links records into one resident and one household, and stewards resolve uncertain pairs.", ["mdm_match", "mdm_ent", "di_dq"], []),
     ("Restrict what each service sees", "Data protection rules show each service only the fields it needs, and watsonx.data enforces them on every query.", ["di_dpr", "wx_presto", "wx_gold"], ["e_rules", "e_mdm_gold"]),
+    ("Give every service one door", "Other services and the citizen app reach the master record through managed APIs in IBM Integration instead of reading the registry database directly, so each service's access is managed in one place.", ["mdm_ent", "pe_int", "pe_biz"], []),
     ("Pre-fill, don't re-ask", "Service agents call the entity API to pre-fill applications instead of asking the resident again.", ["mdm_ent", "or_agents", "pe_biz"], ["e_mdm_orch", "e_orch_people"]),
+    ("Correct a record, with a trail", "A resident disputes an address. The agent opens a workflow task, a steward corrects the master record, and the change and its reason are recorded, so every service sees the fix.", ["or_agents", "ba_wf", "mdm_match", "mdm_ent", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
   ]),
   T("govcase", "AI on case files", "Can an assistant summarize a case file without breaking records rules?", "Case officers and records management",
-    "You will follow a case file from Content Cortex to an assistant, under retention rules, guardrails and the national assurance baseline.", [
+    "You will follow a case file from Content Cortex to an assistant that checks it against governed records and calls a registered model, under retention rules, guardrails and the officer's review.", [
     ("Keep the file governed", "Case files and archives live in IBM Content Cortex under retention and access rules.", ["p_cc"], []),
     ("Summarize in place", "An Orchestrate agent reads the file over MCP with repository security enforced, and drafts a summary for the case officer.", ["p_cc", "or_mcp", "or_agents", "pe_biz"], ["e_cc_orch", "e_orch_people"]),
-    ("Guard the output", "Guardrail policies defined in watsonx.governance and content guardrails in Orchestrate block personal details the officer's role does not allow.", ["gv_guard", "or_guard", "gv_inv"], []),
+    ("Check it against the record", "The agent checks the names and addresses in the file against the master resident record. It reads licence history from watsonx.data under its own identity, so the summary rests on governed data and masking rules apply.", ["or_agents", "mdm_ent", "wx_presto", "di_dpr"], ["e_mdm_orch", "e_orch_wxd", "e_rules"]),
+    ("Use a registered model", "The assistant calls a model served on OpenShift AI in the entity's own environment. The model sits in the watsonx.governance inventory with its purpose and evaluations, so the entity can say which model drafted a summary.", ["m_osai", "gv_inv", "gv_eval", "or_agents"], ["e_models_orch", "e_models_gov"]),
+    ("Guard it, then review it", "Guardrail policies defined in watsonx.governance and content guardrails in Orchestrate block personal details the officer's role does not allow. The officer accepts or edits the summary as a workflow task before it joins the file.", ["gv_guard", "or_guard", "ba_wf", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
     ("Keep it inside the boundary", "Running the stack self-managed on OpenShift in the entity's own environment, with connections using Vault secrets, keeps case data inside the entity's boundary.", ["b_vault", "p_ocp", "in_remote"], []),
   ]),
  ]))
@@ -175,26 +201,34 @@ INDUSTRIES.append(dict(id="energy", name="Energy and utilities",
  regs=[],
  tours=[
   T("enoutage", "Outage detection", "Which customers lost power, and when will a crew get there?", "Grid operations and customer service",
-    "You will follow smart meter power-loss events through Flink to a dispatch agent and the customers affected.", [
+    "You will follow smart meter power-loss events through Flink to the customers affected, a crew dispatch a person approves, one status for every channel and the report afterwards.", [
     ("Stream meter events", "Smart meters and OT historians send reads and power-loss events through Kafka Connect into Kafka topics.", ["src_evt", "cf_conn", "cf_kafka"], ["e_evt_conn", "e_cf1"]),
     ("Locate the fault", "Flink groups power-loss events by feeder and transformer and flags an outage inside the stream.", ["cf_kafka", "cf_flink", "cf_sr"], ["e_cf2"]),
     ("Map it to customers", "Master entities link meters to premises and accounts, so the outage maps to the right customers, priority customers first.", ["mdm_ent", "cf_rtce", "or_agents"], ["e_mdm_orch", "e_flink_rtce", "e_rtce_orch"],
      dict(sx="Master entities link meters to premises and accounts, so the outage, held as live state in OpenSearch or Cassandra, maps to the right customers, priority customers first.")),
-    ("Dispatch and inform", "An Orchestrate agent proposes a crew dispatch and drafts customer updates from the live state, and a dispatcher approves them.", ["or_agents", "or_mcp", "pe_biz"], ["e_rtce_orch", "e_orch_people"],
-     dict(sx="An Orchestrate agent proposes a crew dispatch and drafts customer updates from the live state, which it reads through MCP tools over the serving engine, and a dispatcher approves them.")),
+    ("Dispatch a crew", "An Orchestrate agent proposes a crew dispatch and drafts customer updates from the live state, and a dispatcher approves them as a workflow task.", ["or_agents", "or_mcp", "ba_wf", "pe_biz"], ["e_rtce_orch", "e_orch_ba", "e_ba_people"],
+      dict(sx="An Orchestrate agent proposes a crew dispatch and drafts customer updates from the live state, which it reads through MCP tools over the serving engine, and a dispatcher approves them as a workflow task.")),
+    ("Keep every channel in step", "The outage status sits on a Kafka topic that IBM Integration publishes as a governed event product. The app, the website and the call center subscribe to it, so customers get the same restoration time wherever they ask.", ["cf_kafka", "pe_int", "pe_biz"], []),
+    ("Report the outage", "Tableflow keeps the events as Iceberg tables that Presto queries in place. Cognos Analytics reports how long each outage lasted and how many customers it reached, without a separate export.", ["cf_tf", "wx_ext", "wx_presto", "bi_cog", "pe_bi"], ["e_cf3", "e_tf_ext", "e_read", "e_read1", "e_wxd_bi", "e_bi_people"],
+      dict(sn=["cf_tf", "wx_ice", "wx_presto", "bi_cog", "pe_bi"], sx="The Apache Iceberg Sink Connector on Kafka Connect writes the events into Iceberg tables in watsonx.data, a copy that Presto queries there. Cognos Analytics reports how long each outage lasted and how many customers it reached.")),
   ]),
   T("enasset", "Asset failure", "Which transformers are most likely to fail this summer?", "Asset management",
-    "You will follow sensor history and maintenance records into a failure model, through registration and evaluation, to the field crews.", [
-    ("Bring OT data in safely", "Remote engines run the pipelines inside the plant network, and only curated sensor and maintenance history lands in watsonx.data.", ["in_remote", "in_batch", "wx_ice", "src_db"], ["e_db_rep", "e_int_ice"]),
+    "You will follow sensor history and maintenance records into a failure model, through registration and evaluation, to the field crews, the permits and next year's plan.", [
+    ("Bring OT data in safely", "Remote engines run the pipelines inside the plant network, every connection references a HashiCorp Vault secret, and only curated sensor and maintenance history lands in watsonx.data.", ["in_remote", "in_batch", "wx_ice", "src_db", "b_vault"], ["e_db_rep", "e_int_ice"]),
+    ("Add the live signal", "Sensors also stream readings through Kafka Connect, and Flink flags an asset that starts to degrade between model runs.", ["src_evt", "cf_conn", "cf_kafka", "cf_flink"], ["e_evt_conn", "e_cf1", "e_cf2"]),
     ("Train on one asset view", "Spark joins sensor history with maintenance records and the master asset entity to train the failure model.", ["wx_spark", "mdm_ent", "pe_ds", "wx_gold"], ["e_mdm_gold", "e_read2"]),
     ("Register and monitor", "The model is versioned in OpenShift AI and evaluated in watsonx.governance for accuracy and drift as load patterns change.", ["m_osai", "gv_inv", "gv_eval"], ["e_models_gov"]),
     ("Plan the work", "Crews get a ranked work list through an agent, with drawings and permits for each asset read from Content Cortex.", ["or_agents", "p_cc", "pe_biz"], ["e_models_orch", "e_cc_orch", "e_orch_people"]),
+    ("Approve and budget", "Permits for each job run as a workflow with approvals, and Planning Analytics turns the ranking into next year's maintenance plan.", ["or_agents", "ba_wf", "ba_dec", "bi_pa", "pe_biz", "pe_bi"], ["e_orch_ba", "e_ba_people", "e_bi_people"]),
   ]),
   T("ensecure", "Critical infrastructure", "How do we use plant data for analytics without opening the OT network?", "OT security and platform engineering",
-    "You will follow the controls that keep a critical infrastructure data platform inside the CIIP and IA baselines.", [
+    "You will follow the controls that keep a critical infrastructure data platform inside the CIIP and IA baselines, from the plant network to the data rules, the agents and the audit evidence.", [
     ("Run near the plant", "Remote engines process data inside the OT network, so analytics jobs do not need direct access to control systems.", ["in_remote", "src_evt"], []),
     ("No stored passwords", "Every connection references a HashiCorp Vault secret, and administrators can make secrets mandatory.", ["b_vault", "p_int", "p_wxd"], []),
     ("Check code before commit", "IBM Bob writes pipeline code, and Concert Secure Coder flags vulnerable dependencies and misconfigurations before commit.", ["b_bob", "b_sc"], [], dict(f=["secure_coder"])),
+    ("Mask and watch the data", "Data protection rules defined in watsonx.data intelligence apply when a query runs in watsonx.data. Guardium Data Protection enforces the same rules at the source databases, and Guardium monitors how the data is used.", ["di_dpr", "wx_presto", "b_guard", "src_db"], ["e_rules", "e_rules_guard"]),
+    ("Know what each agent can reach", "The agentic control plane shows which agents can reach which integrations and data sources. An integration previewed at Think 2026 links their activity to risks and controls in watsonx.governance.", ["or_cp", "or_agents", "gv_risk"], ["e_gov_orch"],
+      dict(f=["control_plane", "gov_orch"])),
     ("Self-manage on OpenShift", "The stack runs self-managed on Red Hat OpenShift in the utility's own environment, with lineage and observability on every run for audits.", ["p_ocp", "in_obs", "di_lin"], ["e_int_lin"]),
   ]),
  ]))
@@ -213,28 +247,38 @@ INDUSTRIES.append(dict(id="health", name="Healthcare",
  regs=[],
  tours=[
   T("hlmpi", "One patient", "Is the patient in the emergency department the same one seen at our clinic last month?", "Health information management",
-    "You will follow patient registrations from several facilities into one master patient record that clinicians and agents can trust.", [
+    "You will follow patient registrations from several facilities into one master patient record that clinicians and agents can trust, kept inside the UAE.", [
     ("Load registrations", "Each facility's registration system feeds IBM Master Data Management with its own medical record number.", ["src_crm", "src_db", "mdm_match"], ["e_crm_mdm"]),
-    ("Match the patient", "The matching engine links records into one patient, and health information staff review uncertain matches before a merge.", ["mdm_match", "mdm_ent", "di_dq"], []),
+    ("Match the patient", "The matching engine links records into one patient and sets uncertain matches aside for review.", ["mdm_match", "mdm_ent", "di_dq"], []),
+    ("Review before merging", "An agent opens a workflow task for each uncertain match. Health information staff decide, with merge rules in Decisions, so every merge has a reviewer and a reason.", ["mdm_ent", "or_agents", "ba_wf", "ba_dec", "pe_biz"], ["e_mdm_orch", "e_orch_ba", "e_ba_people"]),
     ("Protect identifiers", "Data protection rules mask identifiers for anyone outside direct care, and watsonx.data enforces them on each query.", ["di_dpr", "wx_presto", "mdm_ent", "wx_gold"], ["e_rules", "e_mdm_gold"]),
-    ("Serve the care team", "Clinicians and patient apps call the entity API for the full record across facilities.", ["mdm_ent", "or_agents", "pe_biz"], ["e_mdm_orch", "e_orch_people"]),
+    ("Serve the care team", "Clinicians and patient apps call the entity API for the full record across facilities, and an agent brings the patient's documents from Content Cortex over MCP.", ["mdm_ent", "or_agents", "or_mcp", "p_cc", "pe_biz"], ["e_mdm_orch", "e_orch_people", "e_cc_orch"]),
+    ("Keep it in country", "The curated record sits on object storage inside the UAE, as Federal Law No. 2 of 2019 requires for health data, and the lineage graph records which sources fed the curated tables.", ["wx_gold", "wx_obj", "di_lin", "p_ocp"], ["e_wxd_lin"]),
   ]),
   T("hlresearch", "Research data", "Can researchers study outcomes without seeing who the patients are?", "Clinical research and data governance",
-    "You will follow clinical data from the EHR into a de-identified data product, with every hop recorded and the data kept in the UAE.", [
+    "You will follow clinical data from the EHR into a de-identified data product, with each patient counted once, each study's access approved, every hop recorded and the data kept in the UAE.", [
     ("Land clinical data", "Pipelines replicate EHR and lab data into Iceberg tables on object storage inside the UAE, as Federal Law No. 2 of 2019 requires.", ["src_db", "in_rep", "wx_ice", "wx_obj"], ["e_db_rep", "e_int_ice"]),
     ("Classify and score", "Profiling flags identifiers and clinical data classes, and quality rules score each table.", ["di_cat", "di_dq", "wx_ice"], ["e_wxd_lin"]),
+    ("Count each patient once", "The master patient entity links records across facilities and lands in the curated zone, so a study counts one patient once before identifiers are masked.", ["mdm_match", "mdm_ent", "wx_gold"], ["e_mdm_gold"]),
     ("Publish a masked product", "The steward publishes a research data product, and protection rules mask direct identifiers for every subscriber.", ["wx_gold", "di_dph", "di_dpr"], ["e_dph", "e_rules"]),
+    ("Approve each study", "A researcher's request for the product becomes a workflow task for the data owner. Access rules run in Decisions, so each approval and its purpose are recorded.", ["di_dph", "ba_wf", "ba_dec", "pe_biz"], ["e_ba_people"]),
     ("Analyze with lineage", "Researchers query the product with Spark, and the lineage graph shows which source tables fed each result.", ["pe_ds", "wx_spark", "di_lin"], ["e_wxd_people", "e_wxd_lin"]),
   ]),
   T("hlassist", "Clinical assistant", "Which model drafted this discharge summary, and was it allowed to?", "Clinical leadership and AI governance",
-    "You will follow a clinical assistant from the documents it reads to the model it calls, under Abu Dhabi's Responsible AI Standard and the health data residency rule.", [
+    "You will follow a clinical assistant from the documents and results it reads to the model it calls, the clinician who signs and the record that is kept, under Abu Dhabi's Responsible AI Standard and the health data residency rule.", [
     ("Read documents in place", "The assistant reads clinical documents from Content Cortex over MCP, with repository permissions applied to each request.", ["p_cc", "or_mcp", "or_agents"], ["e_cc_orch"]),
+    ("Add results from the right patient", "The assistant calls the master patient entity, so it reads one patient's record across facilities. It queries lab results in watsonx.data under its own identity, and masking rules apply to it as they do to any user.", ["or_agents", "mdm_ent", "wx_presto", "di_dpr"], ["e_mdm_orch", "e_orch_wxd", "e_rules"]),
     ("Use an in-country model", "It calls a model served on OpenShift AI inside the UAE. Under Federal Law No. 2 of 2019, health data can leave the country only in cases set by a decision of the health authority.", ["m_osai", "m_3p", "or_agents"], ["e_models_orch"]),
     ("Register and evaluate", "The model sits in the watsonx.governance inventory with evaluations in its factsheet, which gives the hospital evidence to show against the DoH Responsible AI Standard.", ["gv_inv", "gv_eval", "m_osai"], ["e_models_gov"]),
-    ("Keep a clinician in the loop", "Guardrails block unsafe wording, and a clinician reviews and signs the summary before it enters the record.", ["or_guard", "gv_guard", "pe_biz"], ["e_orch_people"]),
+    ("Keep a clinician in the loop", "Guardrails block unsafe wording, and a clinician reviews and signs the summary as a workflow task before it enters the record.", ["or_guard", "gv_guard", "ba_wf", "pe_biz"], ["e_orch_ba", "e_ba_people"]),
+    ("Keep the answer on file", "The signed summary is filed in IBM Content Cortex under its retention rules. Federal Law No. 2 of 2019 requires health information to be kept for at least 25 years from the last health procedure. The inventory keeps the model version and its evaluations for the same case.", ["p_cc", "gv_inv", "gv_eval"], []),
   ]),
  ]))
 
+from journeys import JOURNEYS
+
 for _I in INDUSTRIES:
+    if _I["id"] in JOURNEYS:
+        _I["tours"].insert(0, JOURNEYS[_I["id"]])
     _I["regs"] = countries.by_industry(_I["id"])
     _I["regnote"] = NOTES.get(_I["id"])

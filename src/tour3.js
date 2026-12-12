@@ -170,7 +170,7 @@ function placeCard(){
 /* ---------- industry readings ---------- */
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
 function renderChips(){
-  chipRow.innerHTML='<button type="button" class="chip" data-u="-1">Explore</button>'+ucs().map((u,k)=>`<button type="button" class="chip" data-u="${k}">${esc(u.name)}</button>`).join('');
+  chipRow.innerHTML='<button type="button" class="chip" data-u="-1">Explore</button>'+ucs().map((u,k)=>`<button type="button" class="chip" data-u="${k}">${esc(u.name)}${u.acts?'<small>end to end</small>':''}</button>`).join('');
   chipRow.querySelectorAll('.chip').forEach(c=>{const k=+c.dataset.u;c.setAttribute('aria-pressed',String(k===tour));if(k>=0)c.hidden=!okUc(k)&&k!==tour});
   updSum();
   const ac=chipRow.querySelector(`.chip[data-u="${tour}"]`);if(ac)chipRow.scrollTo({left:ac.offsetLeft-chipRow.clientWidth/2+ac.offsetWidth/2});
@@ -228,20 +228,25 @@ function buildMarks(){
   svg.appendChild(g);
 }
 function clearMarks(){const g=$('marks');if(g)g.remove()}
-function buildDots(){dots.innerHTML=ucs()[tour].steps.map((s,k)=>`<button type="button" class="dot" data-k="${k}" aria-label="Step ${k+1}: ${esc(s.t)}"></button>`).join('')}
+/* a journey groups its steps into acts: the act is named beside the step number, and the dots leave a gap between acts */
+const actOf=(u,k)=>{let a=null;(u.acts||[]).forEach(x=>{if(x.at<=k)a=x});return a};
+const stepLabel=(u,k)=>(u.acts?actOf(u,k).n+' \u00b7 ':'')+`Step ${k+1} of ${u.steps.length}`;
+function buildDots(){const u=ucs()[tour];dots.innerHTML=u.steps.map((s,k)=>`<button type="button" class="dot${k&&u.acts&&u.acts.some(a=>a.at===k)?' a1':''}" data-k="${k}" aria-label="Step ${k+1}: ${esc(s.t)}"></button>`).join('')}
 function cardHTML(){
   const u=ucs()[tour],n=u.steps.length,prog='<div class="tprog"><span></span></div>';
   if(ts<0){const prods=[...new Set(ucAll(tour).n.map(productOf))];
-    return `<p class="tk">Guided tour, ${n} steps, about ${Math.max(1,Math.round(n*20/60))} min</p><h3>${esc(u.q)}</h3><p>${esc(u.intro)}</p>`+
+    return `<p class="tk">${u.acts?`End-to-end journey, ${n} steps in ${u.acts.length} acts`:`Guided tour, ${n} steps`}, about ${Math.max(1,Math.round(n*20/60))} min</p><h3>${esc(u.q)}</h3><p>${esc(u.intro)}</p>`+
       `<p class="tw">Asked by ${esc(u.who.toLowerCase())}. On this tour: ${esc(prods.join(', '))}.</p>`+
       `<div class="tnav"><button type="button" class="btn" data-act="exit">Not now</button><button type="button" class="btn pri" data-act="next">Start the tour</button></div>${prog}`}
   if(ts>=n){const all=ucs(),nx=all[(tour+1)%all.length];
-    return `<p class="tk">Tour complete</p><h3>What you traced</h3><ol class="recap">${u.steps.map((s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`).join('')}</ol>`+
+    const li=(s,k)=>`<li><button type="button" data-step="${k}">${esc(s.t)}</button></li>`;
+    const rec=u.acts?u.acts.map((a,i)=>{const to=i+1<u.acts.length?u.acts[i+1].at:n;return `<p class="actl">${esc(a.n)}</p><ol class="recap" start="${a.at+1}">${u.steps.slice(a.at,to).map((s,k)=>li(s,a.at+k)).join('')}</ol>`}).join(''):`<ol class="recap">${u.steps.map(li).join('')}</ol>`;
+    return `<p class="tk">Tour complete</p><h3 class="tq">${esc(u.q)}</h3><p class="ta">${esc(u.a)}</p>${u.acts?'':'<p class="rt">What you traced</p>'}${rec}`+
       `<div class="tnav"><button type="button" class="btn" data-act="restart">Replay</button><button type="button" class="btn" data-act="exit">Explore freely</button><button type="button" class="btn pri" data-act="nexttour">Next tour: ${esc(nx.name)}</button></div>`}
   const s=u.steps[ts],parts=[...new Set(s.n)],flows=V.depth==='exec'?[]:s.e.filter(e=>samp(e)&&!(window.RUN&&RUN.edgeAlt(e)));
   /* a step that states a dated fact links to it on the facts page, in a new tab so the tour keeps its place */
   const srcs=s.f?` <a class="srcl" href="${esc(D.srcpage+(s.f.length>1?'#f='+s.f.join(','):'#fact-'+s.f[0]))}" target="_blank" rel="noopener">${s.f.length>1?'Sources':'Source'}</a>`:'';
-  return `<p class="tk">Step ${ts+1} of ${n}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(window.RUN?RUN.note(s.n):'')+
+  return `<p class="tk">${esc(stepLabel(u,ts))}</p><h3>${esc(s.t)}</h3><p>${esc(s.x)}${srcs}</p>`+(window.RUN?RUN.note(s.n):'')+
     `<div class="parts"><span class="pl">In this step, tap a part to learn more</span>${parts.map(id=>`<button type="button" class="pchip" data-node="${id}">${esc(NN(id))}</button>`).join('')}</div>`+
     (flows.length?`<div class="parts"><span class="pl">What flows in this step</span>${flows.map(e=>`<button type="button" class="pchip flow" data-edge="${e}">${esc(samp(e).f)}</button>`).join('')}</div>`:'')+
     `<div class="tdetail" hidden></div>`+
@@ -255,7 +260,7 @@ function stagger(ids){
 function renderTour(scrollPage){
   const u=ucs()[tour],n=u.steps.length;
   renderChips();exbar.hidden=true;tbar.hidden=false;
-  tname.textContent=u.name;tstep.textContent=ts<0?'Introduction':ts>=n?'Summary':`Step ${ts+1} of ${n}`;
+  tname.textContent=u.name;tstep.textContent=ts<0?'Introduction':ts>=n?'Summary':stepLabel(u,ts);
   dots.querySelectorAll('.dot').forEach((d,k)=>{d.classList.toggle('cur',k===ts);d.classList.toggle('done',k<ts);d.setAttribute('aria-current',k===ts?'step':'false')});
   svg.querySelectorAll('.mk').forEach((m,k)=>{m.classList.toggle('cur',k===ts);m.classList.toggle('done',k<ts)});
   card.innerHTML=cardHTML();card.hidden=false;info.hidden=true;clearPinMark();

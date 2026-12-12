@@ -2,7 +2,7 @@
 
 **An interactive reference architecture, a whiteboarding guide and an architecture designer for IBM data and AI.**
 
-> Not an official IBM publication. Last updated 11 December 2026.
+> Not an official IBM publication. Last updated 12 December 2026.
 
 Three interactive pages about one data and AI architecture, and a fourth that holds their facts and sources. They show how data moves through watsonx.data integration, IBM Confluent and IBM Master Data Management into the watsonx.data lakehouse, how watsonx.data intelligence governs it, and how watsonx.governance, watsonx Orchestrate, Red Hat OpenShift AI, IBM Content Cortex, IBM Integration, IBM Guardium, HashiCorp Vault, IBM Bob and IBM Concert Secure Coder fit around it. All three pages also show where each part can run: as a managed cloud service, self-managed, or both. The third page lets you design your own architecture from the same parts.
 
@@ -26,7 +26,8 @@ On a computer the top bar stays in view while you scroll. The first time the sel
 `index.html` shows the whole architecture at once.
 
 - **Explore:** hover or tap any part for what it does, what it connects to and where it can run. Hover or tap a connection for an illustrative screen and a sample payload of what flows through it. Open a regulation card to highlight the parts it affects. Each industry reading shows the regulations of the country picked with the globe in the top bar (see Country rules and residency marks); where a general law does not apply to a sector, or no sector rule could be confirmed, a note under the cards says so.
-- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. **Fresh reports** follows the same figures into a dashboard in hours, in minutes and with no copy, and shows why seconds needs another path. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A step that states a dated or versioned fact ends with a **Source** link, which opens that fact on the Facts and sources page in a new tab, so the tour keeps its place.
+- **Guided tours:** the row of tours above the diagram stays visible. Pick one to follow a use case step by step. **One source, many paths** follows one core database as its changes reach analysts in minutes, a fraud agent in seconds and a rare question in place, and shows what keeps those paths consistent. **Fresh reports** follows the same figures into a dashboard in hours, in minutes and with no copy, and shows why seconds needs another path. The tour bar shows the step dots, **Play** and **Exit tour**, and the tour card has **Back** and **Next**. The arrow keys step through; Escape ends the tour. A tour ends on a summary that repeats its question, answers it in a sentence or two and lists the steps. A step that states a dated or versioned fact ends with a **Source** link, which opens that fact on the Facts and sources page in a new tab, so the tour keeps its place.
+- **End-to-end journeys:** each industry reading lists one longer tour first, marked **end to end**. A journey has eight steps in four acts (Capture, Trust, Decide and act, Prove and learn) and crosses most of the map. The tour bar and the step card name the act, and the summary groups the steps by act. The journeys live in `src/journeys.py`.
 - **Data Virtualization:** a layer of its own under the control plane. It queries sources, the lakehouse and the warehouses where they are, and enforces the data protection rules from watsonx.data intelligence, as Presto in watsonx.data and Guardium Data Protection do.
 - **Business automation:** Workflow and Decisions sit at the bottom of the right-hand column. Agents start workflows for processes that run for days, workflows call agents back for single steps, and people get their tasks and approvals from the workflow.
 - **Data warehouses, and Reporting and planning:** Db2 Warehouse and Netezza are a layer of their own beside watsonx.data. They hold summary tables for reporting and can share Iceberg tables with the lakehouse, so a copy is optional. Cognos Analytics and Planning Analytics read from both: a live Cognos query is as fresh as the store it reads, and Planning Analytics loads its cubes on a schedule.
@@ -246,6 +247,8 @@ It follows every tour of every industry reading to its summary, in the default a
 | `src/facts.py` | Dated and versioned claims: status, source, the day each was checked and the day to check it again |
 | `src/changes.py` | The change log. Its newest date is the "Last updated" date everywhere |
 | `src/industries.py` | Industry labels, roles and tours |
+| `src/journeys.py` | The end-to-end journey of each industry: eight steps in four acts |
+| `src/answers.py` | The short answer each tour ends on |
 | `src/regs.py` | Regulation cards and their official sources |
 | `src/countries.py` | The countries, their rule cards, each card's residency class, and the parts the residency marks sit on |
 | `src/samples.py` | Sample payloads per connection and industry |
