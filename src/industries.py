@@ -235,6 +235,10 @@ INDUSTRIES.append(dict(id="health", name="Healthcare",
   ]),
  ]))
 
+from journeys import JOURNEYS
+
 for _I in INDUSTRIES:
+    if _I["id"] in JOURNEYS:
+        _I["tours"].insert(0, JOURNEYS[_I["id"]])
     _I["regs"] = countries.by_industry(_I["id"])
     _I["regnote"] = NOTES.get(_I["id"])

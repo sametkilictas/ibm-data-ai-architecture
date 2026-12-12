@@ -140,8 +140,8 @@ data = {"srcpage": SOURCES_PAGE,
     "samples": GENERIC,
     "inds": [{"id": I["id"], "name": I["name"], "sum": I["sum"], "labels": I["labels"], "roles": I["roles"], "regs": I["regs"], "note": I.get("regnote"),
               "samp": industry_samples(I["id"]),
-              "tours": None if I["tours"] is None else [{"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
-                        "steps": [step(st) for st in u["steps"]]} for u in I["tours"]]}
+              "tours": None if I["tours"] is None else [dict({"id": u["id"], "name": u["name"], "q": u["q"], "intro": u["intro"], "who": u["who"],
+                        "steps": [step(st) for st in u["steps"]]}, **({"acts": u["acts"]} if u.get("acts") else {})) for u in I["tours"]]}
              for I in INDUSTRIES],
 }
 for I in INDUSTRIES:
@@ -329,6 +329,10 @@ pre.code{font:12px/1.45 'IBM Plex Mono',Menlo,Consolas,monospace;background:#f4f
 .dots{display:flex}.dot{width:30px;height:40px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
 .dot::before{content:'';width:10px;height:10px;border-radius:50%;border:1.5px solid var(--blue);background:#fff;transition:all .2s}
 .dot.done::before{background:#393939;border-color:#393939}.dot.cur::before{background:var(--blue);width:13px;height:13px}
+.dot.a1{margin-left:10px}
+.chips .chip small{font-size:11px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--blue2);margin-left:8px}
+.ra{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:14px 0 2px}
+.ra+.recap button{min-height:30px;padding:3px 0}
 .dot:focus-visible{outline:2px solid var(--blue)}
 .tctl{display:flex;gap:8px;margin-left:auto}
 #play[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
