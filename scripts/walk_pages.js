@@ -9,7 +9,8 @@
 
    What it does:
    - Full architecture: follows every tour of every industry reading to its summary, in the default view and in
-     the self-managed view.
+     the self-managed view. With detailed lines on, it steps through the banking tours, opens every tab of every
+     step card and one connection per step, and expects the card to list the connections the diagram lights.
    - Whiteboard: opens the decision guide of every decision point.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
    - Facts and sources: follows every Source link on the full architecture and expects it to show its claims.
@@ -182,6 +183,46 @@ async function countriesWalk(page) {
   return n;
 }
 
+// Detailed lines: one reading, every step. The step card has its four tabs, lists the lit connections, and one opens and closes.
+async function detailed(page) {
+  await page.goto(url('index.html', '?ind=banking&lines=detailed&country=ae'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 900);
+  const chips = await page.$$eval('#chips .chip', els => els.filter(e => !e.hidden).length);
+  let steps = 0;
+  for (let k = 0; k < chips - 1; k++) {
+    await page.click(`#chips .chip[data-u="${k}"]`);
+    await wait(page, 250);
+    const name = await page.$eval('#tname', e => e.textContent.trim()).catch(() => '');
+    for (let s = 0; s < 20; s++) {
+      await page.focus('#cv');
+      await page.keyboard.press('ArrowRight');
+      await wait(page, 160);
+      const label = await page.$eval('#tstep', e => e.textContent.trim()).catch(() => '');
+      if (/^Summary/.test(label)) break;
+      const tabs = await page.$$eval('#tcard .dvt [role=tab]', els => els.length);
+      if (tabs !== 4) { problems.push(`Detailed lines, ${name}, ${label}: the step card has ${tabs} tabs, not 4.`); continue; }
+      for (const t of ['parts', 'run', 'rules', 'conn']) { await page.click(`#tcard [data-tab="${t}"]`); await wait(page, 40); }
+      const lit = await page.$$eval('#dl .dle.on', els => els.length);
+      const rows = await page.$$eval('#tcard .crow[data-line]', els => els.length);
+      const more = await page.$('#tcard [data-act=morelines]');
+      if (!more && rows !== lit) problems.push(`Detailed lines, ${name}, ${label}: the card lists ${rows} connections and the diagram lights ${lit}.`);
+      if (rows) {
+        await page.click('#tcard .crow[data-line]');
+        await wait(page, 80);
+        const open = await page.$eval('#tcard .tdetail', e => !e.hidden && /Connection/.test(e.textContent)).catch(() => false);
+        if (!open) problems.push(`Detailed lines, ${name}, ${label}: a connection did not open.`);
+        await page.click('#tcard [data-act=hidedetail]');
+        await wait(page, 80);
+      }
+      steps++;
+    }
+    await page.keyboard.press('Escape');
+    await wait(page, 100);
+  }
+  if (!steps) problems.push('Detailed lines: no step was walked.');
+  return steps;
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined,
@@ -198,8 +239,9 @@ async function countriesWalk(page) {
   const p = await reference(page);
   const s = await sources(page);
   const c = await countriesWalk(page);
+  const d = await detailed(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} country rule cards.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, loaded ${p} parts into the designer, followed ${s} Source links, and read ${c} country rule cards.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

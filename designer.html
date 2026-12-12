@@ -352,6 +352,9 @@ function info(id,sw){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k],on=sw===u
 function brief(id){var k=DEP.node[id];if(!k)return '';var p=DEP.p[k];return '<p class="runb">'+(p.runs==='cloud'?(swapOn()&&p.alt?'Self-managed route shown in place of '+esc(p.name):'Cloud only'):esc(lead(p).replace(/\.$/,'')))+'</p>'}
 function note(ids){if(!swapOn()||!ids)return '';var out=[];ids.forEach(function(id){var k=DEP.node[id],p=k&&DEP.p[k];if(p&&p.alt&&out.indexOf(p)<0)out.push(p)});
   return out.map(function(p){return '<p class="runnote"><b>Self-managed:</b> '+esc(p.name)+' runs only in the cloud, so this shows '+esc(p.alt.name)+' instead.</p>'}).join('')}
+/* one line on where a part runs, for lists: the standard lead, or the route that stands in for a cloud-only part */
+function where(id){var k=DEP.node[id],p=k&&DEP.p[k];if(!p)return null;var sw=swapOn()&&!!p.alt;
+  return {lead:p.runs==='cloud'?(sw?'Self-managed route, shown in place of '+p.name:'Cloud only'):lead(p).replace(/\.$/,''),alt:p.alt&&!sw?p.alt.name:null,cloud:p.runs==='cloud'}}
 function alt(id){if(!swapOn())return null;var k=DEP.node[id],p=k&&DEP.p[k];if(!p||!p.alt)return null;var a=p.alt,u=DEP.src[a.src[0]];
   var d=a.text.replace(/^Self-managed route:\s*/,'');d=d.charAt(0).toUpperCase()+d.slice(1);
   return {t:'Self-managed route, shown instead of '+p.name,n:a.title,d:d,r:'',u:u?u[1]:null,s:a.s}}
@@ -395,7 +398,7 @@ function paint(){Object.keys(DEP.node).forEach(function(id){var p=DEP.p[DEP.node
   var vr=document.getElementById('vrun');if(vr)vr.textContent=mode==='any'?'':' · '+MODES.filter(function(m){return m[0]===mode})[0][1]}
 function set(m,push){if(!m)m='any';mode=m;paint();if(push!==false){try{var u=new URL(location.href);if(m==='any')u.searchParams.delete('run');else u.searchParams.set('run',m);history.replaceState(null,'',u.pathname+u.search.replace(/%2C/g,',')+u.hash)}catch(e){}}
   dispatchEvent(new CustomEvent('runchange',{detail:m}))}
-window.RUN={info:info,brief:brief,note:note,step:step,set:set,alt:alt,edgeAlt:edgeAlt,get mode(){return mode},get swap(){return swapOn()},modes:MODES};
+window.RUN={info:info,brief:brief,note:note,where:where,step:step,set:set,alt:alt,edgeAlt:edgeAlt,get mode(){return mode},get swap(){return swapOn()},modes:MODES};
 var pick=document.getElementById('pick');
 if(pick){var arch=!!pick.querySelector('.indrow'),row=document.createElement('div');row.id='runrow';row.className=(arch?'indrow':'ctl')+' runrow';
   row.innerHTML='<span class="il" id="runl">Where it runs</span><div class="rbtns" role="group" aria-labelledby="runl">'+MODES.map(function(m){return '<button type="button" class="rbtn" data-run="'+m[0]+'" aria-pressed="false">'+m[1]+'</button>'}).join('')+'</div><p class="rnote"></p>';
