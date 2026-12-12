@@ -55,7 +55,7 @@ function where(n){if(!n.cid||!D.dep[n.cid])return '';if(D.dep[n.cid]==='cloud')r
 function record(){const L=[],parts=doc.nodes.filter(n=>!plainShape(n)),F=review(),link=lastShare;
   L.push('# '+(doc.title||'Data and AI architecture design'),'',`Decision record, ${today()}.`+(doc.run&&doc.run!=='any'?` Where it runs: ${RUNTXT[doc.run]}.`:''),'',
     `Made with the data and AI architecture designer. Not an official IBM publication. Deployment facts checked ${D.checked||''}.`.replace(' checked .','.'),'');
-  {const C=window.CTRY,loc=C&&C.match&&C.code!=='global';if(doc.sess)L.push(`From the whiteboard session${doc.sess.date?' of '+doc.sess.date:''}${D.indn[doc.sess.ind]?', '+D.indn[doc.sess.ind].toLowerCase()+' reading':''}.`,'');
+  {const C=window.CTRY,loc=C&&C.match&&C.code!=='global';if(doc.sess)L.push(`From the whiteboard session${doc.sess.date?' of '+doc.sess.date:''}${D.indn[doc.sess.ind]?', '+D.indn[doc.sess.ind].toLowerCase()+' reading':''}${D.ucn[doc.sess.uc]?', use case: '+D.ucn[doc.sess.uc]:''}.`,'');
     if(loc)L.push(`Location for rules: ${C.label}. Rule summaries guide architecture decisions and are not legal advice.`,'')}
   if(doc.note)L.push('## Scope and notes','',doc.note,'');
   L.push('## Decisions','');let any=false;

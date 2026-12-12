@@ -6,15 +6,22 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS='http://www.w3.org/2000/svg';
 const MODES=[{name:'Work back',part:'Part 1'},{name:'Add trust',part:'Part 2'},{name:'Walk forward',part:'Part 3'},{name:'Choose a path',part:'Part 4'}];
 const NB=D.steps.filter(s=>s.mode==='back').length;
-let mode=0,idx=0,ind=0;
+let mode=0,idx=0,ind=0,uc=0;
 const PARTS=['back','trust','forward','path'];
 function readView(){const Q=new URLSearchParams(location.search),L=k=>{const v=Q.get(k);return v?v.split(',').map(x=>x.trim()).filter(Boolean):null};
-  const st=L('steps');return{inds:L('ind'),parts:L('parts'),steps:st?st.map(Number).filter(n=>n>=1&&n<=D.steps.length):null,depth:Q.get('depth')==='exec'?'exec':'arch'}}
-let V=readView(),filterOn=!!(V.inds||V.parts||V.steps);
+  const st=L('steps');return{inds:L('ind'),uc:L('uc'),parts:L('parts'),steps:st?st.map(Number).filter(n=>n>=1&&n<=D.steps.length):null,depth:Q.get('depth')==='exec'?'exec':'arch'}}
+let V=readView(),filterOn=!!(V.inds||V.uc||V.parts||V.steps);
 const okInd=i=>!filterOn||!V.inds||V.inds.includes(D.inds[i].id);
 const okPart=m=>!filterOn||!V.parts||V.parts.includes(PARTS[m]);
 const okStep=(m,i)=>m>1||!filterOn||!V.steps||V.steps.includes((m===0?i:D.steps.filter(s=>s.mode==='back').length+i)+1);
-const stepsOf=m=>m===0?D.steps.filter(s=>s.mode==='back'):m===1?D.steps.filter(s=>s.mode==='trust'):m===2?D.inds[ind].walk:D.journeys;
+/* Part 3 walks a use case: the same ones as the full architecture, per industry reading. A self-managed view walks its own route */
+const vstep=s=>(window.RUN&&RUN.swap&&(s.sx||s.sp))?Object.assign({},s,{t:s.st||s.t,x:s.sx||s.x,p:s.sp||s.p,f:null}):s;
+const ucList=()=>D.inds[ind].ucs;
+const UC=()=>ucList()[uc]||ucList()[0];
+function okUc(k){if(!filterOn||!V.uc)return true;const l=ucList();if(!l.some(u=>V.uc.includes(u.id)))return true;return V.uc.includes(l[k].id)}
+function defUc(){const l=ucList();let k=l.findIndex(u=>u.id===D.inds[ind].arch);if(k<0||!okUc(k)){const j=l.findIndex((u,i)=>okUc(i));k=j<0?Math.max(0,k):j}return k}
+function setUcId(id){const k=id?ucList().findIndex(u=>u.id===id):-1;uc=k>=0&&okUc(k)?k:defUc()}
+const stepsOf=m=>m===0?D.steps.filter(s=>s.mode==='back'):m===1?D.steps.filter(s=>s.mode==='trust'):m===2?UC().steps.map(vstep):D.journeys;
 const gIdx=()=>mode===0?idx:mode===1?NB+idx:-1;
 const visIdx=m=>{const l=stepsOf(m),r=[];for(let i=0;i<l.length;i++)if(okStep(m,i))r.push(i);return r};
 const partOk=m=>okPart(m)&&visIdx(m).length>0;
@@ -32,8 +39,10 @@ function drawnSet(){
   if(mode===1){const tr=stepsOf(1);for(let i=0;i<=idx;i++)tr[i].draw.forEach(x=>s.add(x))}
   return withParents(s);
 }
-function focusList(){const st=stepsOf(mode)[idx];if(mode<2)return st.hl;if(mode===2)return st.p;return st.lit||Object.keys(D.box)}
-const curDraw=()=>mode<2?new Set(stepsOf(mode)[idx].draw):new Set();
+function walkLit(st){const s=new Set(st.p);st.p.forEach(k=>(kidsOf[k]||[]).forEach(c=>s.add(c)));return s}
+function walkEdges(st){const lit=walkLit(st),s=new Set(),at=k=>lit.has(k)||(kidsOf[k]||[]).some(c=>lit.has(c));(st.e||[]).forEach(e=>{if((D.ends[e]||[]).some(at))s.add(e)});return s}
+function focusList(){const st=stepsOf(mode)[idx];if(mode<2)return st.hl;if(mode===2)return [...walkLit(st)];return st.lit||Object.keys(D.box)}
+const curDraw=()=>mode<2?new Set(stepsOf(mode)[idx].draw):mode===2?walkEdges(stepsOf(2)[idx]):new Set();
 
 /* camera */
 let Z={s:1,x:0,y:0};
@@ -103,24 +112,32 @@ function renderCallouts(){const g=$('#co');g.innerHTML='';coB=null;if(mode>1)ret
     x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)});
   if(x1>x0){const bb=bboxOf(focusList());coB=[Math.min(x0,bb[0]),Math.min(y0,bb[1]),Math.max(x1,bb[0]+bb[2])-Math.min(x0,bb[0]),Math.max(y1,bb[1]+bb[3])-Math.min(y0,bb[1])]}}
 
-/* forward walk: a smooth curve through the parts */
+/* forward walk: the blue dot runs along the connections the step names, one after the other */
 let raf=0;
-function center(k){const b=D.box[k];return[b[0]+b[2]/2,b[1]+b[3]/2]}
-function smooth(P){if(P.length<2)return'';let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
-  d+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`}return d}
-function runDot(){cancelAnimationFrame(raf);const dot=$('#dot'),trail=$('#trail');
-  if(mode!==2){dot.style.display='none';trail.setAttribute('d','');return}
-  trail.setAttribute('d',smooth(stepsOf(2)[idx].p.map(center)));dot.style.display='block';
-  const L=trail.getTotalLength();if(RM||!L){const p=trail.getPointAtLength(L);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);return}
-  const dur=Math.max(1400,L*3.2),total=dur+900,t0=performance.now();
-  const f=now=>{const t=Math.max(0,now-t0)%total;let u=Math.min(1,t/dur);u=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
-    const p=trail.getPointAtLength(L*u);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+function runDot(){cancelAnimationFrame(raf);const dot=$('#dot');
+  if(mode!==2){dot.style.display='none';return}
+  const st=stepsOf(2)[idx],lit=walkEdges(st),P=(st.e||[]).filter(e=>lit.has(e)).map(e=>document.querySelector('#e-'+e+' .ln')).filter(Boolean).map(el=>({el,L:el.getTotalLength()})).filter(x=>x.L>0);
+  if(!P.length){dot.style.display='none';return}
+  dot.style.display='block';const at=(x,u)=>{const q=x.el.getPointAtLength(x.L*u);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y)};
+  if(RM){at(P[P.length-1],1);return}
+  const D1=P.map(x=>Math.max(900,x.L*3.2)),total=D1.reduce((a,c)=>a+c,0)+900,t0=performance.now();
+  const f=now=>{let t=Math.max(0,now-t0)%total,i=0;while(i<P.length-1&&t>D1[i]){t-=D1[i];i++}
+    let u=Math.min(1,t/D1[i]);u=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;at(P[i],u);raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 
 /* industry */
 function applyInd(){const I=D.inds[ind];if(window.CTRY)CTRY.setInd(I.id);
   Object.keys(D.box).forEach(k=>{if(!/^(pe_|or_agents|src_|p_cc$)/.test(k))return;const g=document.getElementById('b-'+k);if(!g)return;const t=g.querySelector('.t2');
     if(t)t.textContent=(I.c[k]||I.s[k]||D.box[k][5].split('\n')[0])});
-  $$('.ib').forEach((b,i)=>b.setAttribute('aria-pressed',i===ind))}
+  $$('.ib').forEach((b,i)=>b.setAttribute('aria-pressed',i===ind));renderChips()}
+/* use cases: the same list, in the same place, as the full architecture */
+const chipRow=$('#chips');
+function renderChips(){if(!chipRow)return;const l=ucList();
+  if(chipRow.dataset.i!==String(ind)){chipRow.dataset.i=ind;chipRow.innerHTML=l.map((u,k)=>`<button type="button" class="chip" data-u="${k}">${esc(u.name)}${u.acts?'<small>end to end</small>':''}</button>`).join('')}
+  chipRow.querySelectorAll('.chip').forEach(c=>{const k=+c.dataset.u;c.setAttribute('aria-pressed',String(k===uc));c.hidden=!okUc(k)&&k!==uc});
+  const ac=chipRow.querySelector(`.chip[data-u="${uc}"]`);if(ac&&chipRow.scrollWidth>chipRow.clientWidth)chipRow.scrollTo({left:ac.offsetLeft-chipRow.clientWidth/2+ac.offsetWidth/2});
+  const b=$('#ucbar'),u=UC(),h=`<span class="uq">${esc(u.q)}</span>`+(mode===2?'':` <button type="button" class="linkbtn inl" data-walk>Walk it on the board</button>`);if(b&&b._h!==h){b._h=h;b.innerHTML=h}}
+if(chipRow)chipRow.addEventListener('click',ev=>{const c=ev.target.closest('.chip');if(!c)return;const k=+c.dataset.u;if(k===uc)return;uc=k;if(mode===2)idx=0;if(recAny())recSave(true);render(true,mode===2)});
+document.addEventListener('click',ev=>{if(!ev.target.closest('[data-walk]'))return;if(dlg.open)dlg.close();mode=2;idx=0;render(true,true)});
 
 /* decision guide and how-to dialogs */
 function showDlg(html){$('#dlgin').innerHTML=`<button class="x" type="button" aria-label="Close">&times;</button>`+html;$('#dlgin .x').onclick=()=>dlg.close();
@@ -139,7 +156,7 @@ function openHow(){showDlg(`<p class="kick">Before you start</p><h3 id="dlgt" ta
   <p class="why">The board uses the same containers as the full architecture. Part 1 starts with the people and apps at the bottom right and works back to the sources on the left. Each step draws only the part it decides.</p>
   <h4>What you see</h4><ul><li><b>Numbered pins</b> mark decision points. Open one to compare the options and see what each choice leads to.</li>
   <li><b>Blue callouts</b> point at the parts that matter in the current step.</li><li><b>Cards</b> are services, <b>cylinders</b> hold data, and the <b>slab</b> at the bottom is the Red Hat OpenShift platform everything runs on.</li>
-  <li><b>Coloured stripes</b> on the consumers show how fresh their data must be.</li><li>Click any box for what it does and its source.</li></ul>
+  <li><b>Coloured stripes</b> on the consumers show how fresh their data must be.</li><li>Click any box for what it does and its source.</li><li>The row above the board picks the <b>use case</b> that Part 3 walks. They are the same use cases as on the full architecture.</li></ul>
   <h4>Lines</h4><ul class="legend2">${LEG}</ul>
   <h4>Moving around</h4><ul><li>Right and left arrow keys step through. Drag to move; use + and − to zoom.</li><li>Present full screen hides everything but the board and the notes. Escape leaves it.</li></ul>
   <div class="row"><button class="btn" type="button" id="dok">Close</button><button class="btn pri" type="button" id="dstart">Start at step 1</button></div>`);
@@ -156,7 +173,7 @@ const newRec=()=>({id:Math.random().toString(36).slice(2,10),t:'',date:'',d:{},f
 function normRec(r){if(!r||typeof r!=='object'||!r.d||typeof r.d!=='object'||Array.isArray(r.d))return null;if(!Array.isArray(r.f))r.f=[];if(!r.id)r.id=Math.random().toString(36).slice(2,10);
   Object.keys(r.d).forEach(k=>{const x=r.d[k];if(!x||typeof x!=='object'){delete r.d[k];return}if(!x.sel||typeof x.sel!=='object'){x.sel={};if(x.o&&x.o!=='Something else')x.sel[x.o]='now'}delete x.o;
     Object.keys(x.sel).forEach(o=>{if(x.sel[o]!=='now'&&x.sel[o]!=='later')delete x.sel[o]});if(x.n!==undefined)x.n=String(x.n).slice(0,4000)});
-  r.f=r.f.filter(f=>f&&typeof f==='object').slice(0,200);r.t=String(r.t||'').slice(0,200);r.date=String(r.date||'').slice(0,10);return r}
+  r.f=r.f.filter(f=>f&&typeof f==='object').slice(0,200);r.t=String(r.t||'').slice(0,200);r.date=String(r.date||'').slice(0,10);if(r.uc!==undefined)r.uc=String(r.uc).slice(0,40);return r}
 let REC=(()=>{try{const r=normRec(JSON.parse(localStorage.getItem(REC_KEY)));if(r)return r}catch(e){}return newRec()})();
 const FRESH=['Seconds','Minutes','Hours','Days'];
 const decided=s=>{const r=REC.d[s.id];return !!(r&&r.sel&&Object.keys(r.sel).length)};
@@ -165,7 +182,7 @@ const recAny=()=>recCount()>0||Object.values(REC.d).some(r=>r.n)||REC.f.length>0
 let savedT=0;
 function sessUI(flash){const n=recCount(),t=`${n} of ${D.steps.length} decided`,b=$('#record');if(b)b.textContent=n?`Your session · ${n} of ${D.steps.length}`:'Your session';
   $$('.sess').forEach(e=>{e.textContent=flash?'Saved · '+t:t});clearTimeout(savedT);if(flash)savedT=setTimeout(()=>sessUI(false),1600);progress()}
-function recSave(quiet){REC.ind=D.inds[ind].id;if(window.RUN)REC.run=RUN.mode;try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}sessUI(!quiet)}
+function recSave(quiet){REC.ind=D.inds[ind].id;REC.uc=UC().id;if(window.RUN)REC.run=RUN.mode;try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}sessUI(!quiet)}
 function recSum(r){const now=[],later=[];Object.entries((r&&r.sel)||{}).forEach(([k,v])=>{(v==='now'?now:later).push(k)});return{now,later}}
 const ST_NEXT={'':'now',now:'later',later:''},ST_TXT={'':'',now:'Now',later:'Later'};
 const selOf=st=>((REC.d[st.id]||{}).sel)||{};
@@ -195,10 +212,10 @@ function flowRows(){return REC.f.map((r,i)=>`<tr><td><input list="dl-src" data-f
   `<td><input data-fi="${i}" data-ff="o" value="${esc(r.o||'')}" aria-label="Owner, flow ${i+1}"></td><td><button class="fx" type="button" data-fdel="${i}" aria-label="Remove flow ${i+1}">&times;</button></td></tr>`).join('')}
 function flowLists(){const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;return dl('dl-src',D.flowsrc||[])+dl('dl-con',D.flowcon||[])+dl('dl-pat',D.flowpat||[])}
 const today=()=>{const d=new Date();return d.toISOString().slice(0,10)};
-function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
+function viewURL(hash){const p=new URLSearchParams();p.set('ind',D.inds[ind].id);p.set('uc',UC().id);if(V.depth==='exec')p.set('depth','exec');if(window.RUN&&RUN.mode!=='any')p.set('run',RUN.mode);
   return (D.site||'')+'whiteboarding.html?'+p.toString().replace(/%2C/g,',')+(hash?'#'+hash:'')}
 function recMD(){const I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any',C=window.CTRY,loc=C&&C.code!=='global',sg=suggest();
-  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nWhere it runs: ${run}  \nLocation for rules: ${loc?C.label:'None picked'}  \n${sg?`Suggested path: ${sg.name}  \n`:''}Open this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.${loc?' Rule summaries guide architecture decisions and are not legal advice.':''}\n`;
+  let md=`# Architecture decisions${REC.t?': '+REC.t:''}\n\nDate: ${REC.date||today()}  \nIndustry reading: ${I.name}  \nUse case: ${UC().name} (${UC().q})  \nWhere it runs: ${run}  \nLocation for rules: ${loc?C.label:'None picked'}  \n${sg?`Suggested path: ${sg.name}  \n`:''}Open this view: ${viewURL(D.steps[0].id)}\n\nRecorded with the IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.${loc?' Rule summaries guide architecture decisions and are not legal advice.':''}\n`;
   D.steps.forEach((s,i)=>{const r=REC.d[s.id]||{};const {now,later}=recSum(r),rs=rulesFor(stepParts(s));md+=`\n## ${i+1}. ${s.t}\n\n- Now: ${now.length?now.join(', '):'Not decided yet'}\n`+(later.length?`- Later: ${later.join(', ')}\n`:'')+``+(r.n?`- Notes: ${r.n.replace(/\n+/g,' ')}\n`:'')+(rs.length?`- Rules in ${C.name} that name these parts: ${rs.map(x=>`${x.t} (${x.u})`).join('; ')}\n`:'')+`- Open this step: ${viewURL(s.id)}\n- What follows:\n${s.then.map(x=>'  - '+x).join('\n')}\n`});
   const fl=REC.f.filter(r=>r.s||r.c||r.p);if(fl.length){md+=`\n## Flow sheet\n\n| Source | Consumer | Pattern | Freshness | Owner |\n| --- | --- | --- | --- | --- |\n`+fl.map(r=>`| ${[r.s,r.c,r.p,r.fr,r.o].map(x=>(x||'').replace(/\|/g,'/')).join(' | ')} |`).join('\n')+'\n'}
   return md}
@@ -211,7 +228,7 @@ async function inflate(b64){const bin=Uint8Array.from(atob(b64.replace(/-/g,'+')
 const sessPack=()=>({app:'ibm-data-ai-architecture',kind:'whiteboard-session',v:1,saved:today(),country:window.CTRY?CTRY.code:'global',session:REC});
 async function sessLink(){const t=JSON.stringify(sessPack());let c;try{c='z'+await deflate(t)}catch(e){c='r'+b64e(t)}return (D.site||baseUrl().replace(/[^/]*$/,''))+'whiteboarding.html?s='+c}
 /* take over a session from a file or a link: its reading, where it runs and its location come with it */
-function adopt(r,country){REC=r;if(r.ind){const i=D.inds.findIndex(x=>x.id===r.ind);if(i>=0&&okInd(i))ind=i}
+function adopt(r,country){REC=r;if(r.ind){const i=D.inds.findIndex(x=>x.id===r.ind);if(i>=0&&okInd(i))ind=i}setUcId(r.ind===D.inds[ind].id?r.uc:null);
   try{localStorage.setItem(REC_KEY,JSON.stringify(REC))}catch(e){}
   if(r.run&&window.RUN&&RUN.mode!==r.run)RUN.set(r.run);
   const s=$('#ctry');if(country&&s&&s.value!==country&&[...s.options].some(o=>o.value===country)){s.value=country;s.dispatchEvent(new Event('change'))}
@@ -230,7 +247,7 @@ function saveSession(){saveText(`whiteboard-session-${REC.date||today()}.json`,J
 function openRecord(toFlows){const n=recCount(),I=D.inds[ind],run=window.RUN?RUN.modes.find(m=>m[0]===RUN.mode)[1]:'Any',C=window.CTRY,sg=suggest();
   showDlg(`<p class="kick">${n} of ${D.steps.length} decisions recorded · ${REC.f.length} flow${REC.f.length===1?'':'s'}</p><h3 id="dlgt" tabindex="-1">Your session</h3>
   <p class="why">What the room decided, saved in this browser as you go. Continue in the designer, or keep it as a file or a link.</p>
-  <p class="facts"><span><b>Reading</b>${esc(I.name)}</span><span><b>Where it runs</b>${esc(run)}</span><span><b>Location</b>${C&&C.code!=='global'?esc(C.label):'None picked'}</span>${sg?`<span><b>Suggested path</b>${esc(sg.name)}</span>`:''}</p>
+  <p class="facts"><span><b>Reading</b>${esc(I.name)}</span><span><b>Use case</b>${esc(UC().name)}</span><span><b>Where it runs</b>${esc(run)}</span><span><b>Location</b>${C&&C.code!=='global'?esc(C.label):'None picked'}</span>${sg?`<span><b>Suggested path</b>${esc(sg.name)}</span>`:''}</p>
   <div class="row top"><a class="btn pri${n?'':' off'}" href="designer.html${C&&C.code!=='global'?'?country='+C.code+(C.res?'&res=1':''):''}#wb" id="recdz"${n?'':' aria-disabled="true" tabindex="-1"'}>Continue in the designer</a><button class="btn" type="button" id="reclk">Copy session link</button><button class="btn" type="button" id="recsv">Save session file</button></div>
   <p class="rl">${n?'The designer opens with the parts you chose, your decisions and notes, the flow sheet, this reading and where it runs. Decisions you change there come back here.':'Record at least one decision to continue in the designer.'}</p><p class="copied" id="recmsg" aria-live="polite"></p>
   <div class="recmeta"><label class="rl">Session name<input type="text" id="rect" value="${esc(REC.t||'')}" placeholder="For example: Data platform workshop"></label><label class="rl">Date<input type="date" id="recd" value="${esc(REC.date||today())}"></label></div>
@@ -252,7 +269,7 @@ function openRecord(toFlows){const n=recCount(),I=D.inds[ind],run=window.RUN?RUN
   $('#recdl').onclick=()=>{saveText(`architecture-decisions-${(REC.date||today())}.md`,recMD(),'text/markdown');msg('Download started.')};
   $('#reccp').onclick=()=>copy(recMD(),'Copied.');
   $('#recpr').onclick=()=>{let p=$('#recprint');if(!p){p=document.createElement('div');p.id='recprint';document.body.appendChild(p)}
-    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading${C&&C.code!=='global'?' · Rules for '+esc(C.label):''}</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{},rs=rulesFor(stepParts(s));return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}${rs.length?`<p><b>Rules in ${esc(C.name)} that name these parts:</b> ${esc(rs.map(x=>x.t).join('; '))}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
+    p.innerHTML=`<h1>Architecture decisions${REC.t?': '+esc(REC.t):''}</h1><p>${esc(REC.date||today())} · ${esc(D.inds[ind].name)} reading · ${esc(UC().name)}${C&&C.code!=='global'?' · Rules for '+esc(C.label):''}</p><p>Open this view: ${esc(viewURL(D.steps[0].id))}</p>`+D.steps.map((s,i)=>{const r=REC.d[s.id]||{},rs=rulesFor(stepParts(s));return `<h2>${i+1}. ${esc(s.t)}</h2><p><b>Now:</b> ${esc(recSum(r).now.join(', ')||'Not decided yet')}</p>${recSum(r).later.length?`<p><b>Later:</b> ${esc(recSum(r).later.join(', '))}</p>`:''}${r.n?`<p><b>Notes:</b> ${esc(r.n)}</p>`:''}${rs.length?`<p><b>Rules in ${esc(C.name)} that name these parts:</b> ${esc(rs.map(x=>x.t).join('; '))}</p>`:''}<p class="pnote">${esc(viewURL(s.id))}</p><ul>${s.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}).join('')+(REC.f.some(r=>r.s||r.c||r.p)?`<h2>Flow sheet</h2><table><thead><tr><th>Source</th><th>Consumer</th><th>Pattern</th><th>Freshness</th><th>Owner</th></tr></thead><tbody>${REC.f.filter(r=>r.s||r.c||r.p).map(r=>`<tr>${[r.s,r.c,r.p,r.fr,r.o].map(x=>`<td>${esc(x||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')+`<p class="pnote">IBM Data and AI Platform Architecture whiteboard. Not an official IBM publication.</p>`;
     dlg.close();document.body.classList.add('printrec');const off=()=>{document.body.classList.remove('printrec');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)};
   let armed=false;$('#recnew').onclick=()=>{if(recAny()&&!armed){armed=true;$('#recnew').textContent='Click again to start new';msg('Starting new removes this session from the browser. Save the session file first if you want to keep it.');return}REC=newRec();recSave(true);dlg.close();mode=0;idx=0;render(false)}}
 /* where are you now: a short check that opens the matching path */
@@ -299,15 +316,31 @@ function rulesLine(st){const C=window.CTRY;if(!C||!C.match)return '';const flag=
   if(C.code==='global')return flag?`<p class="rline">${PICK} to see which bear on this decision.</p>`:'';
   const n=rulesFor(stepParts(st)).length;if(!n)return flag?`<p class="rline">No rule listed here for ${esc(C.name)} names the parts in this step.</p>`:'';
   return `<p class="rline">In ${esc(C.name)}, ${n===1?'one rule names':n+' rules name'} the parts in this step. <button type="button" class="linkbtn inl" data-rules="${esc(st.id)}">See ${n===1?'it':'them'}</button></p>`}
+function walkRulesLine(st){const C=window.CTRY;if(!C||!C.match)return '';
+  if(C.code==='global')return st.r?`<p class="rline">${PICK} to see which bear on this step.</p>`:'';
+  const n=rulesFor(st.p).length;if(!n)return st.r?`<p class="rline">No rule listed here for ${esc(C.name)} names the parts in this step.</p>`:'';
+  return `<p class="rline">In ${esc(C.name)}, ${n===1?'one rule names':n+' rules name'} the parts in this step. <button type="button" class="linkbtn inl" data-rules="walk">See ${n===1?'it':'them'}</button></p>`}
+function openWalkRules(){const C=window.CTRY,st=stepsOf(2)[idx];if(!C||C.code==='global'||!st)return;const rs=rulesFor(st.p);
+  showDlg(`<p class="kick">Rules by location · ${esc(C.label)}</p><h3 id="dlgt" tabindex="-1">${rs.length===1?'One rule names':rs.length+' rules name'} the parts in this step</h3><p class="why">${esc(UC().name)}, step ${idx+1}: ${esc(st.t)}</p>${rulesHTML(rs)}<div class="row"><button class="btn pri" type="button" id="dok">Back to the board</button></div>`);$('#dok').onclick=()=>dlg.close()}
+/* which parts of a decision the picked use case walks through */
+const low1=w=>/^[A-Z]{2,}\b/.test(w)?w:w.charAt(0).toLowerCase()+w.slice(1);   /* "Fraud operations" reads on in a sentence; "CISO and AI platform owners" keeps its capitals */
+const nmOf=k=>{const A=window.RUN&&RUN.alt(k);return A?A.n:D.box[k][4]};
+/* part names can hold a comma ("Evaluate, monitor"): then the list is split with semicolons */
+const sepOf=a=>a.some(x=>x.includes(','))?'; ':', ';
+const listAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(sepOf(a))+(sepOf(a)==='; '?'; and ':' and ')+a[a.length-1];
+function ucLine(st){const sp=new Set(stepParts(st)),hit=[];
+  stepsOf(2).forEach(s=>s.p.forEach(k=>{if(hit.includes(k))return;const par=D.box[k]&&D.box[k][7];if(sp.has(k)||(par&&sp.has(par))||(kidsOf[k]||[]).some(c=>sp.has(c)))hit.push(k)}));
+  if(!hit.length)return '';const show=hit.slice(0,5).map(nmOf),more=hit.length-show.length;
+  return `<p class="ex ucx"><b>For ${esc(UC().name)}.</b> The walk in Part 3 uses ${esc(more>0?show.join(sepOf(show)):listAnd(show))}${more>0?`${sepOf(show)==='; '?';':''} and ${more} more`:''} from this step.</p>`}
 function rulesHTML(rs){const C=window.CTRY;return `<ul class="rlist">${rs.map(x=>`<li><b>${esc(x.t)}</b>${C.chip(x)}<span>${esc(x.x)}</span><a href="${esc(x.u)}" target="_blank" rel="noopener">Source</a></li>`).join('')}</ul><p class="rnote">Summaries to guide architecture decisions, not legal advice. Checked ${esc(C.checked||'')}.</p>`}
 function openRulesAll(){const C=window.CTRY;if(!C||C.code==='global')return;const rs=C.cards(D.inds[ind].id);
   showDlg(`<p class="kick">Rules by location · ${esc(C.label)}</p><h3 id="dlgt" tabindex="-1">${rs.length} ${rs.length===1?'rule':'rules'} for the ${esc(D.inds[ind].name.toLowerCase())} reading</h3>${rulesHTML(rs)}<div class="row"><button class="btn pri" type="button" id="dok">Back to the board</button></div>`);$('#dok').onclick=()=>dlg.close()}
 function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds[ind];
-  const [pk,pn]=posOf();const kick=`${M.part}: ${M.name}${mode===2?' in '+esc(I.name.toLowerCase()):''} · ${mode===3?'Path':'Step'} ${pk} of ${pn}${mode<2?` · Decision ${gIdx()+1} of ${D.steps.length}`:''}`;
+  const [pk,pn]=posOf(),U=UC(),act=mode===2&&U.acts?U.acts.filter(a=>a.at<=idx).pop():null;const kick=`${M.part}: ${M.name}${mode===2?' · '+esc(U.name):''} · ${act?esc(act.n)+' · ':''}${mode===3?'Path':'Step'} ${pk} of ${pn}${mode<2?` · Decision ${gIdx()+1} of ${D.steps.length}`:''}`;
   let h=`<p class="kick">${kick}</p>`;
   /* one line where a part hands over to the next */
   if(mode>0&&visIdx(mode)[0]===idx){const nb=D.steps.slice(0,NB).filter(decided).length,any=recCount()>0;
-    h+=`<p class="hand">${mode===1?(any?`Part 1 is done: ${nb} of ${NB} decided. `:'')+'Part 2 adds trust to the parts drawn so far.':mode===2?(any?`Parts 1 and 2: ${recCount()} of ${D.steps.length} decided. `:'')+'Now one record walks through the board to test it.':'Last part: choose how to start.'}</p>`}
+    h+=`<p class="hand">${mode===1?(any?`Part 1 is done: ${nb} of ${NB} decided. `:'')+'Part 2 adds trust to the parts drawn so far.':mode===2?(any?`Parts 1 and 2: ${recCount()} of ${D.steps.length} decided. `:'')+'Now a use case walks through the board to test it.':'Last part: choose how to start.'}</p>`}
   if(mode<2){const ex=I.ex[st.id],gi=gIdx(),exec=V.depth==='exec',sel=selOf(st);
     h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3>`+
       (exec?`<p class="plain">${esc(st.why)}</p><div class="ropts" role="group" aria-label="Options for: ${esc(st.t)}">${st.o.map(o=>optBtn(st,o[0])).join('')}</div>`
@@ -315,16 +348,20 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
           st.o.map(o=>`<div class="opt${sel[o[0]]?' '+sel[o[0]]:''}">${optBtn(st,o[0])}<span>${esc(o[1])}</span>${o[2].length?`<span class="pcs">${o[2].map(c=>`<a class="pc" href="${esc(c[1])}">${esc(c[0])}</a>`).join('')}</span>`:''}</div>`).join('')+'</div>')+
       RHELP+rulesLine(st)+
       `<p class="rule"><b>Decide.</b> ${esc(st.r)}</p>`+(exec?`<h4 class="subh">What follows</h4><ul class="follows">${st.then.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="avoid"><b>Avoid.</b> ${esc(st.a)}</p>`)+
-      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+notesHTML(st)+
+      (ex?`<p class="ex"><b>In ${esc(I.name.toLowerCase())}.</b> ${esc(ex)}</p>`:'')+ucLine(st)+`<p class="ask"><b>Ask the room.</b> ${esc(st.q)}</p>`+notesHTML(st)+
       (exec?`<button class="guide" type="button" id="openguide"><span class="pn">${gi+1}</span>Compare the options side by side</button>`
         :`<details><summary>Architect detail</summary><ul>${st.d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${srcs(st.src)}</details>`+archLink(st.arch,'See this step in the full architecture'));
-  }else if(mode===2){const ds=decStates(),nm=k=>D.box[k][4],out=st.p.filter(k=>ds[k]==='out'),lat=st.p.filter(k=>ds[k]==='later');
-    h+=`<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.x)}</p>`+
-      (out.length||lat.length?`<p class="wchk"><b>Check against your session.</b> ${out.length?`Not chosen: ${esc(out.map(nm).join(', '))}. `:''}${lat.length?`Marked for later: ${esc(lat.map(nm).join(', '))}. `:''}Change the decision, or route this step another way.</p>`
+  }else if(mode===2){const ds=decStates(),out=st.p.filter(k=>ds[k]==='out'),lat=st.p.filter(k=>ds[k]==='later'),lastS=idx===list.length-1;
+    /* a step that states a dated fact links to it on the facts page, in a new tab so the walk keeps its place */
+    const fsrc=st.f?` <a class="srcl" href="${esc(D.srcpage+(st.f.length>1?'#f='+st.f.join(','):'#fact-'+st.f[0]))}" target="_blank" rel="noopener">${st.f.length>1?'Sources':'Source'}</a>`:'';
+    h+=(idx===0?`<p class="uq"><b>${esc(U.q)}</b> Asked by ${esc(low1(U.who))}.</p>`:'')+
+      `<h3 id="ctitle" tabindex="-1">${esc(st.t)}</h3><p class="plain">${esc(st.x)}${fsrc}</p>`+
+      (out.length||lat.length?`<p class="wchk"><b>Check against your session.</b> ${out.length?`Not chosen: ${esc(out.map(nmOf).join(sepOf(out.map(nmOf))))}. `:''}${lat.length?`Marked for later: ${esc(lat.map(nmOf).join(sepOf(lat.map(nmOf))))}. `:''}Change the decision, or route this step another way.</p>`
         :Object.keys(ds).length?`<p class="wchk ok">This step uses only parts the room chose or left open.</p>`:'')+
-      `<p class="hint">The blue dot carries one record across the board. Switch the industry above to follow another.</p>`+
-      (idx===list.length-1?`<p class="rule"><b>Check the loop.</b> The record started at a source and reached a consumer through the parts chosen in Parts 1 and 2. If a step needed something missing from the board, add it now.</p>`:'')+
-      archLink(I.arch+'-1',`Follow the ${I.id==='cross'?'customer 360':I.name.toLowerCase()} tour in the full architecture`);
+      walkRulesLine(st)+(window.RUN?RUN.note(st.p):'')+
+      (idx===0?`<p class="hint">The blue dot follows the connections of each step. Pick another use case above the board to walk that one.</p>`:'')+
+      (lastS?`<p class="rule"><b>The answer.</b> ${esc(U.a)}</p><p class="rule"><b>Check the loop.</b> The use case ran from its sources to the people who act on it, through the parts chosen in Parts 1 and 2. If a step needed a part the room left out, change that decision or add the part now.</p>`:'')+
+      archLink(U.id+'-'+(idx+1),'See this step in the full architecture');
   }else{const sg=suggest(),C=window.CTRY;
     h+=`<div class="pbtns" role="group" aria-label="Paths">${list.map((j,i)=>`<button type="button" class="pbtn" data-j="${i}" aria-pressed="${i===idx}">${esc(j.name)}${sg&&sg.i===i?'<span class="sg">Suggested</span>':''}</button>`).join('')}</div>`+
       (sg?`<p class="hand">Your session points to <b>${esc(sg.name)}</b>, because ${esc(sg.why)}.</p>`:'')+
@@ -341,9 +378,9 @@ function cardHTML(){const list=stepsOf(mode),st=list[idx],M=MODES[mode],I=D.inds
 function posOf(){const v=visIdx(mode);let k=v.indexOf(idx);if(k<0){const w=[...v,idx].sort((a,b)=>a-b);return[w.indexOf(idx)+1,w.length]}return[k+1,v.length]}
 function updateBars(){const st=stepsOf(mode)[idx],I=D.inds[ind],M=MODES[mode],[k,n]=posOf();
   $('#vsumt').textContent=`${I.name} reading · ${V.depth==='exec'?'Executive':'Architect'} depth`;
-  $('#plab').innerHTML=`<b>${esc(M.name)}</b> · ${k} of ${n} · ${esc(st.t||st.name)}`;
+  $('#plab').innerHTML=`<b>${esc(M.name)}</b>${mode===2?' · '+esc(UC().name):''} · ${k} of ${n} · ${esc(st.t||st.name)}`;
   const pp=prevPos(),np=nextPos();$('#pprev').disabled=!pp;$('#pnext').disabled=false;$('#pnext').textContent=!np?'Finish':np[0]===mode?'Next':`Next: ${MODES[np[0]].name}`;
-  const f=$('#filt');f.hidden=!filterOn;if(filterOn){const bits=[];if(V.inds)bits.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.parts)bits.push(`${V.parts.length} of 4 parts`);if(V.steps)bits.push(`${V.steps.length} of ${D.steps.length} decision points`);
+  const f=$('#filt');f.hidden=!filterOn;if(filterOn){const bits=[];if(V.inds)bits.push(`${V.inds.length} ${V.inds.length===1?'industry':'industries'}`);if(V.uc)bits.push(`${V.uc.length} ${V.uc.length===1?'use case':'use cases'}`);if(V.parts)bits.push(`${V.parts.length} of 4 parts`);if(V.steps)bits.push(`${V.steps.length} of ${D.steps.length} decision points`);
     $('#filtt').textContent=`Starting view from your link: ${bits.join(', ')}.`}
   $$('.db').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===V.depth));document.body.classList.toggle('exec',V.depth==='exec');
   $$('a.archl').forEach(x=>x.setAttribute('href',D.arch+archQ()))}
@@ -358,13 +395,13 @@ function render(anim=true,focusCard=false){
   const gi=gIdx();$$('.pin').forEach(p=>{const i=+p.dataset.i,m=i<NB?0:1,ii=i<NB?i:i-NB;p.classList.toggle('on',(mode>=2||i<=gi)&&okStep(m,ii));p.classList.toggle('cur',i===gi)});
   $$('.tab:not(.db)').forEach((t,i)=>{t.setAttribute('aria-pressed',i===mode);t.hidden=!partOk(i)&&i!==mode});
   $$('.ib').forEach((b,i)=>{b.hidden=!okInd(i)&&i!==ind});
-  progress();
+  renderChips();progress();
   updateBars();
   card.innerHTML=cardHTML();$('#cprev').onclick=prev;$('#cnext').onclick=next;sessUI(false);
   const og=$('#openguide');if(og)og.onclick=()=>openGuide(gIdx());
   $$('.pbtn').forEach(b=>b.onclick=()=>{idx=+b.dataset.j;render(true,true)});
   hidePop();renderCallouts();runDot();applyDecisions();requestAnimationFrame(()=>focusCam(anim));
-  const h=mode===0?`#back-${idx+1}`:mode===1?`#trust-${idx+1}`:mode===2?`#forward-${D.inds[ind].id}-${idx+1}`:`#path-${list[idx].id}`;
+  const h=mode===0?`#back-${idx+1}`:mode===1?`#trust-${idx+1}`:mode===2?`#forward-${UC().id}-${idx+1}`:`#path-${list[idx].id}`;
   if(location.hash!==h)history.replaceState(null,'',h);
   if(focusCard){card.scrollTop=0;
     /* on a narrow screen the card sits under the board: bring the board and the new title back into view */
@@ -377,12 +414,13 @@ function progress(){const list=stepsOf(mode),el=$('#dots');if(!el)return;
   if(mode<2){const gi=gIdx();el.innerHTML=D.steps.map((s,i)=>{const m=i<NB?0:1,ii=i<NB?i:i-NB;if((!okPart(m)||!okStep(m,ii))&&i!==gi)return '';const dec=decided(s);
       return (i===NB?'<span class="dsep" aria-hidden="true"></span>':'')+`<button class="dot ${dec?'dec':''} ${i===gi?'cur':''}" type="button" data-g="${i}" title="${i+1}. ${esc(s.t)}${dec?' (decided)':''}" aria-label="Decision ${i+1} of ${D.steps.length}: ${esc(s.t)}${dec?', decided':', open'}" ${i===gi?'aria-current="step"':''}></button>`}).join('')+`<span class="dcount">${recCount()} of ${D.steps.length} decided</span>`;return}
   const vis=visIdx(mode),vn=vis.includes(idx)?vis:[...vis,idx].sort((a,b)=>a-b);
-  el.innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('')}
+  const acts=mode===2&&UC().acts||[];
+  el.innerHTML=vn.map((i,k)=>{const s=list[i];return`<button class="dot ${i<idx?'done':''} ${i===idx?'cur':''}${i&&acts.some(a=>a.at===i)?' a1':''}" type="button" data-i="${i}" aria-label="${mode===3?'Path':'Step'} ${k+1}: ${esc(s.t||s.name)}" ${i===idx?'aria-current="step"':''}></button>`}).join('')}
 function next(){const p=nextPos();if(!p){openRecord();return}[mode,idx]=p;render(true,true)}
 function prev(){const p=prevPos();if(!p)return;[mode,idx]=p;render(true,true)}
 $$('.tab').forEach((t,i)=>t.onclick=()=>{mode=i;const v=visIdx(i);idx=v.length?v[0]:0;render(true,true)});
 $('#dots').addEventListener('click',ev=>{const b=ev.target.closest('.dot');if(!b)return;if(b.dataset.g!==undefined){const g=+b.dataset.g;if(g<NB){mode=0;idx=g}else{mode=1;idx=g-NB}}else idx=+b.dataset.i;render(true,true)});
-$$('.ib').forEach((b,i)=>b.onclick=()=>{ind=i;applyInd();if(recAny())recSave(true);render(true)});
+$$('.ib').forEach((b,i)=>b.onclick=()=>{if(i===ind)return;ind=i;uc=defUc();if(mode===2)idx=0;applyInd();if(recAny())recSave(true);render(true)});
 $('#pprev').onclick=prev;$('#pnext').onclick=next;
 $('#pzin').onclick=()=>zoomBy(1.25);$('#pzout').onclick=()=>zoomBy(0.8);$('#pzfit').onclick=()=>camTo([0,0,D.W,D.H],true,12);
 $('#pkey').onclick=()=>{const kp=$('#keypop'),o=kp.hidden;kp.hidden=!o;$('#pkey').setAttribute('aria-expanded',o)};
@@ -392,20 +430,22 @@ const vs=$('#vsum'),pick=$('#pick');vs.onclick=()=>{const o=pick.hidden;pick.hid
 $('#showall').onclick=()=>{filterOn=false;render(false)};
 
 /* session setup */
-const PRE=[{id:'exec',n:'Executive briefing',d:'About 15 minutes: the key decisions and where to start.',v:()=>({inds:null,parts:['back','forward','path'],steps:[1,2,3,5,7],depth:'exec',run:'any'})},
-  {id:'deep',n:'Architecture deep dive',d:'Every part and decision, in full detail.',v:()=>({inds:null,parts:null,steps:null,depth:'arch',run:'any'})},
-  {id:'ind',n:'Industry workshop',d:'The current industry only, every part.',v:()=>({inds:[D.inds[ind].id],parts:null,steps:null,depth:'arch',run:'any'})},
-  {id:'sov',n:'Sovereign and regulated',d:'Location, security and model decisions for regulated sectors.',v:()=>({inds:['government','health','banking'],parts:['back','trust','path'],steps:[4,7,8,9,10,11,13],depth:'arch',run:'country'})}];
+const PRE=[{id:'exec',n:'Executive briefing',d:'About 15 minutes: the key decisions and where to start.',v:()=>({inds:null,uc:null,parts:['back','forward','path'],steps:[1,2,3,5,7],depth:'exec',run:'any'})},
+  {id:'deep',n:'Architecture deep dive',d:'Every part and decision, in full detail.',v:()=>({inds:null,uc:null,parts:null,steps:null,depth:'arch',run:'any'})},
+  {id:'ind',n:'Industry workshop',d:'The current industry only, every part.',v:()=>({inds:[D.inds[ind].id],uc:null,parts:null,steps:null,depth:'arch',run:'any'})},
+  {id:'sov',n:'Sovereign and regulated',d:'Location, security and model decisions for regulated sectors.',v:()=>({inds:['government','health','banking'],uc:['govcase','govshare','hlassist','hlresearch','bankcredit','bankkyc'],parts:['back','trust','path'],steps:[4,7,8,9,10,11,13],depth:'arch',run:'country'})}];
 const baseUrl=()=>location.href.split(/[?#]/)[0];
-function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.parts&&v.parts.length<4)p.set('parts',v.parts.join(','));
+const allUc=()=>{const r=[];D.inds.forEach(I=>I.ucs.forEach(u=>{if(!r.includes(u.id))r.push(u.id)}));return r};
+function linkFor(v){const p=new URLSearchParams();if(v.inds&&v.inds.length<D.inds.length)p.set('ind',v.inds.join(','));if(v.uc&&v.uc.length<allUc().length)p.set('uc',v.uc.join(','));if(v.parts&&v.parts.length<4)p.set('parts',v.parts.join(','));
   if(v.steps&&v.steps.length<D.steps.length)p.set('steps',v.steps.join(','));if(v.depth==='exec')p.set('depth','exec');if(v.run&&v.run!=='any')p.set('run',v.run);const q=p.toString().replace(/%2C/g,',');return baseUrl()+(q?'?'+q:'')}
-function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,parts:null,steps:null,depth:V.depth},{run:window.RUN?RUN.mode:'any'});
+function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,uc:null,parts:null,steps:null,depth:V.depth},{run:window.RUN?RUN.mode:'any'});
   const chk=(name,val,on,label,sub)=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(val)}" ${on?'checked':''}><span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
   const stepChk=(s,i)=>chk('steps',i+1,!cur.steps||cur.steps.includes(i+1),`${i+1}. ${s.t}`);
   showDlg(`<p class="kick">Tailor the page to this audience</p><h3 id="dlgt" tabindex="-1">Set up this session</h3>
   <p class="why">Choose what this audience sees first. The link only sets the starting view: anyone can still open everything else.</p>
   <h4>Start from a preset</h4><div class="presets">${PRE.map(p=>`<button type="button" class="preset" data-p="${p.id}" aria-pressed="false"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}</div>
   <h4>Industries</h4><div class="setgrid">${D.inds.map(I=>chk('ind',I.id,!cur.inds||cur.inds.includes(I.id),I.name)).join('')}</div>
+  <h4>Use cases</h4>${D.inds.map(I=>`<p class="subh">${esc(I.name)}</p><div class="setgrid">${I.ucs.map(u=>chk('uc',u.id,!cur.uc||cur.uc.includes(u.id),u.name)).join('')}</div>`).join('')}
   <h4>Parts</h4><div class="setgrid">${MODES.map((M,m)=>chk('parts',PARTS[m],!cur.parts||cur.parts.includes(PARTS[m]),`${m+1}. ${M.name}`)).join('')}</div>
   <h4>Decision points</h4><p class="subh">Part 1: Work back</p><div class="setgrid">${D.steps.slice(0,NB).map(stepChk).join('')}</div>
   <p class="subh">Part 2: Add trust</p><div class="setgrid">${D.steps.slice(NB).map((s,i)=>stepChk(s,i+NB)).join('')}</div>
@@ -414,19 +454,20 @@ function openSetup(){const cur=Object.assign({},filterOn?V:{inds:null,parts:null
   <h4>Link for this audience</h4><div class="linkrow"><input type="text" id="slink" readonly aria-label="Link for this audience"><button class="btn" type="button" id="scopy">Copy link</button></div><p class="copied" id="scmsg" aria-live="polite"></p>
   <div class="row"><button class="btn" type="button" id="dok">Cancel</button><button class="btn pri" type="button" id="sapply">Apply to this page</button></div>`);
   const box=$('#dlgin'),read=()=>{const g=n=>[...box.querySelectorAll(`input[name=${n}]:checked`)].map(x=>x.value);
-    const inds=g('ind'),parts=g('parts'),steps=g('steps').map(Number);return{inds:inds.length===D.inds.length?null:inds,parts:parts.length===4?null:parts,steps:steps.length===D.steps.length?null:steps,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch',run:(box.querySelector('input[name=run]:checked')||{}).value||'any'}};
+    const inds=g('ind'),ucs=g('uc'),parts=g('parts'),steps=g('steps').map(Number);return{inds:inds.length===D.inds.length?null:inds,uc:ucs.length===allUc().length?null:ucs,parts:parts.length===4?null:parts,steps:steps.length===D.steps.length?null:steps,depth:(box.querySelector('input[name=depth]:checked')||{}).value||'arch',run:(box.querySelector('input[name=run]:checked')||{}).value||'any'}};
   const upd=()=>{$('#slink').value=linkFor(read());$('#scmsg').textContent=''};
   box.addEventListener('change',()=>{box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed','false'));upd()});
   box.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{const v=PRE.find(p=>p.id===b.dataset.p).v();
-    box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=parts]').forEach(x=>x.checked=!v.parts||v.parts.includes(x.value));
+    box.querySelectorAll('input[name=ind]').forEach(x=>x.checked=!v.inds||v.inds.includes(x.value));box.querySelectorAll('input[name=uc]').forEach(x=>x.checked=!v.uc||v.uc.includes(x.value));box.querySelectorAll('input[name=parts]').forEach(x=>x.checked=!v.parts||v.parts.includes(x.value));
     box.querySelectorAll('input[name=steps]').forEach(x=>x.checked=!v.steps||v.steps.includes(+x.value));box.querySelectorAll('input[name=depth]').forEach(x=>x.checked=x.value===v.depth);box.querySelectorAll('input[name=run]').forEach(x=>x.checked=x.value===(v.run||'any'));
     box.querySelectorAll('.preset').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));upd()});
   $('#scopy').onclick=()=>{const t=$('#slink');const ok=()=>{$('#scmsg').textContent='Link copied.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();try{document.execCommand('copy');ok()}catch(e){$('#scmsg').textContent='Select the link and copy it.'}});else{t.select();try{document.execCommand('copy');ok()}catch(e){}}};
   $('#dok').onclick=()=>dlg.close();
-  $('#sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.parts||v.steps);if(window.RUN)RUN.set(v.run,false);
+  $('#sapply').onclick=()=>{const v=read();V=v;filterOn=!!(v.inds||v.uc||v.parts||v.steps);if(window.RUN)RUN.set(v.run,false);
     try{history.replaceState(null,'',linkFor(v)+location.hash)}catch(e){}
-    if(!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0){ind=i;applyInd()}}
+    if(!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0){ind=i;uc=defUc();applyInd()}}
+    if(!okUc(uc)){uc=defUc();if(mode===2)idx=0}
     if(!partOk(mode)||!okStep(mode,idx))[mode,idx]=firstAllowed();dlg.close();render(true,true)};
   upd()}
 $('#setup').onclick=openSetup;
@@ -439,7 +480,7 @@ addEventListener('storage',ev=>{if(ev.key===REC_KEY)reloadRec()});addEventListen
 addEventListener('countrychange',()=>{if(window.CTRY)CTRY.setInd(D.inds[ind].id);render(false)});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pickc]');if(!b)return;if(dlg.open)dlg.close();if(wb.classList.contains('present'))pb.click();
   const s=$('#ctry');if(s){s.scrollIntoView({block:'center'});s.focus();if(s.showPicker){try{s.showPicker()}catch(e){}}}});
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rules]');if(!b)return;const v=b.dataset.rules;if(v==='all')openRulesAll();else openGuide(D.steps.findIndex(s=>s.id===v),true)});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rules]');if(!b)return;const v=b.dataset.rules;if(v==='all')openRulesAll();else if(v==='walk')openWalkRules();else openGuide(D.steps.findIndex(s=>s.id===v),true)});
 {const pbtn=$('#printblank');if(pbtn)pbtn.onclick=()=>{document.body.classList.add('printblank');const off=()=>{document.body.classList.remove('printblank');removeEventListener('afterprint',off)};addEventListener('afterprint',off);window.print();setTimeout(off,1500)}}
 
 
@@ -463,12 +504,17 @@ let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>focus
 
 function fromHash(){const h=location.hash;let m;
   if((m=h.match(/^#(back|trust)-(\d+)$/))){mode=m[1]==='back'?0:1;idx=+m[2]-1;return true}
-  if((m=h.match(/^#forward-([a-z]+)-(\d+)$/))){const i=D.inds.findIndex(x=>x.id===m[1]);if(i>=0)ind=i;mode=2;idx=+m[2]-1;return true}
+  /* a walk link names its use case; an older link named the industry and opens that reading's first walk */
+  if((m=h.match(/^#forward-([a-z0-9]+)-(\d+)$/))){let i=D.inds.findIndex(x=>x.id===m[1]);
+    if(i>=0){ind=i;uc=defUc()}else{i=D.inds.findIndex(x=>x.ucs.some(u=>u.id===m[1]));if(i<0)return false;ind=i;uc=D.inds[i].ucs.findIndex(u=>u.id===m[1])}
+    mode=2;idx=+m[2]-1;return true}
   if((m=h.match(/^#path-([a-z-]+)$/))){const i=D.journeys.findIndex(j=>j.id===m[1]);if(i>=0){mode=3;idx=i;return true}}
-  if((m=h.match(/^#reading-([a-z]+)$/))){const i=D.inds.findIndex(x=>x.id===m[1]);if(i>=0)ind=i;return true}
+  if((m=h.match(/^#reading-([a-z]+)$/))){const i=D.inds.findIndex(x=>x.id===m[1]);if(i>=0&&i!==ind){ind=i;uc=defUc()}return true}
   return false}
 if(!V.inds&&REC.ind){const i=D.inds.findIndex(x=>x.id===REC.ind);if(i>=0)ind=i}
-{const had=fromHash();if(filterOn&&!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0)ind=i}if(!had&&filterOn)[mode,idx]=firstAllowed()}
+uc=-1;
+{const had=fromHash();if(filterOn&&!okInd(ind)){const i=D.inds.findIndex((x,k)=>okInd(k));if(i>=0){ind=i;uc=-1}}
+  if(uc<0||!okUc(uc))setUcId(REC.ind===D.inds[ind].id?REC.uc:null);if(!had&&filterOn)[mode,idx]=firstAllowed()}
 applyInd();render(false);fromLink();
 addEventListener('hashchange',()=>{if(fromHash()){applyInd();render(true)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderCallouts();focusCam(false)});

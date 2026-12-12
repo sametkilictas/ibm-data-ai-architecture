@@ -3,9 +3,13 @@ _here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_here))
 sys.path.insert(0, str(_here.parent))
 import wb2_model as M
-from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, footer_line, meta_tags, page_title
+from theme import themify, theme_vars, HEADER_CSS, header, HEAD_JS, PAGE_JS, FONT_HEAD, SOURCES_PAGE, footer_line, meta_tags, page_title
 import wb2_content as C
 A = M.A
+from industries import INDUSTRIES as ARCH_INDS
+from answers import ANSWERS
+from rulesteps import RULE_STEPS
+from facts import FACTS
 
 VIEWER = "--artifact" in sys.argv
 sys.argv = [a for a in sys.argv if a != "--artifact"]
@@ -103,7 +107,7 @@ def board():
     return (f'<svg id="svg" role="img" aria-labelledby="svgt"><title id="svgt">Whiteboard with the same containers as the full architecture: watsonx.data intelligence on top, sources on the left, integration, IBM Confluent and master data in the middle, watsonx.data on the right, governance, Orchestrate, people and apps, models, build and secure below, on a Red Hat OpenShift infrastructure layer.</title>'
             f'<defs>{defs}</defs><g id="cam"><rect class="paper" x="-600" y="-400" width="2600" height="2400"/>'
             + "".join(box(k) for k in ctn) + "".join(edge(k) for k in E) + "".join(box(k) for k in bxs) + fresh +
-            f'<path id="trail" d=""/><circle id="dot" r="9" cx="-50" cy="-50"/><g id="pins">{PINS}</g><g id="co"></g></g></svg>')
+            f'<circle id="dot" r="9" cx="-50" cy="-50"/><g id="pins">{PINS}</g><g id="co"></g></g></svg>')
 
 # ---------- client data ----------
 def chips(lst): return [[lab, SRC[k][1]] for lab, k in lst]
@@ -113,7 +117,37 @@ for k, v in A.INFO.items():
 info.update({k: list(v) for k, v in C.INFO2.items()})
 steps = [dict(id=s["id"], mode=s["mode"], t=s["title"], p=s["plain"], o=[[n, w, chips(c)] for n, w, c in s["opts"]], r=s["rule"], a=s["avoid"], q=s["ask"], d=s["detail"],
               draw=s["draw"], hl=s["hl"], arch=s["arch"], src=[[SRC[k][0], SRC[k][1]] for k in dict.fromkeys(s["src"])], co=s["co"], why=s["why"], cmp=s["cmp"], then=s["then"], dm=C.DMAP[s["id"]]) for s in STEPS]
-inds = [dict(id=I["id"], name=I["name"], c=I["c"], s=I["s"], ex=I["ex"], arch=I["arch"], walk=[dict(t=t, x=x, p=p) for t, x, p in I["walk"]]) for I in C.INDUSTRIES]
+# Part 3 walks the use cases of the full architecture, one list per industry reading. Two parts are drawn differently here:
+# OpenShift AI is a container of its own, and the platform strip is the infrastructure slab.
+BOARD_ID = {"m_osai": "p_osai", "p_ocp": "p_infra"}
+
+
+def uc_step(u, st):
+    x = st[4] if len(st) > 4 else {}
+    on_board = lambda ids: list(dict.fromkeys(BOARD_ID.get(k, k) for k in ids))
+    d = dict(t=st[0], x=st[1], p=on_board(st[2]), e=list(st[3]))
+    if x.get("f"):
+        for k in x["f"]: assert k in FACTS, (u["id"], k)
+        d["f"] = x["f"]
+    if x.get("st"): d["st"] = x["st"]
+    if x.get("sx"): d["sx"] = x["sx"]
+    if x.get("sn"): d["sp"] = on_board(x["sn"])
+    if st[0] in RULE_STEPS.get(u["id"], []): d["r"] = 1
+    for k in d["p"] + d.get("sp", []): assert k in N, ("The board has no part for this tour step", u["id"], st[0], k)
+    for k in d["e"]: assert k in E, ("The board has no connection for this tour step", u["id"], st[0], k)
+    return d
+
+
+def use_cases(tours):
+    return [dict(dict(id=u["id"], name=u["name"], q=u["q"], a=ANSWERS[u["id"]], who=u["who"], steps=[uc_step(u, st) for st in u["steps"]]),
+                 **({"acts": u["acts"]} if u.get("acts") else {})) for u in tours]
+
+
+UCS = {I["id"]: use_cases(I["tours"] or A.UCS) for I in ARCH_INDS}
+assert [I["id"] for I in ARCH_INDS] == [I["id"] for I in C.INDUSTRIES], "The whiteboard and the full architecture list the same industry readings, in the same order."
+for I in C.INDUSTRIES:
+    assert I["arch"] in [u["id"] for u in UCS[I["id"]]], ("The use case a reading opens with has to be one of its own", I["id"], I["arch"])
+inds = [dict(id=I["id"], name=I["name"], c=I["c"], s=I["s"], ex=I["ex"], arch=I["arch"], ucs=UCS[I["id"]]) for I in C.INDUSTRIES]
 jour = [dict(id=j["id"], name=j["name"], fits=j["fits"], ph=j["phases"], lit=j["lit"], defer=j["defer"], sig=j["signal"], watch=j["watch"], src=[[SRC[k][0], SRC[k][1]] for k in dict.fromkeys(j["src"])]) for j in C.JOURNEYS]
 box_d = {k: [n["x"], n["y"], n["w"], n["h"], n["t"], n.get("s") or "", n["k"], n["p"], 1 if n["c"] else 0] for k, n in N.items()}
 for k in N:
@@ -122,8 +156,6 @@ allk = list(N) + list(E) + ["fresh"]
 for s in STEPS:
     for k in s["draw"] + s["hl"] + [c[0] for c in s["co"]]: assert k in allk, (s["id"], k)
 for I in C.INDUSTRIES:
-    for t, x, p in I["walk"]:
-        for k in p: assert k in N, (I["id"], k)
     for k in list(I["c"]) + list(I["s"]): assert k in N, k
 for j in C.JOURNEYS:
     for k in (j["lit"] or []): assert k in N, (j["id"], k)
@@ -131,7 +163,8 @@ from theme import SITE
 FLOWSRC = [N[k]["t"] for k in N if N[k]["k"] == "src"]
 FLOWCON = [N[k]["t"] for k in N if N[k].get("p") == "p_people"] + ["Agents", "Data scientists", "Models"]
 FLOWPAT = [p[0] for p in C.PATTERNS] + [x[0] for x in C.BLENDS]
-D = dict(flowsrc=FLOWSRC, flowcon=FLOWCON, flowpat=FLOWPAT, box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, site=SITE, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"])
+D = dict(flowsrc=FLOWSRC, flowcon=FLOWCON, flowpat=FLOWPAT, box=box_d, info=info, steps=steps, inds=inds, journeys=jour, all=allk, arch=ARCH, site=SITE, W=M.W, H=M.H, cubes=[k for k in N if N[k]["k"] == "cube"],
+         ends={k: v["ends"] for k, v in E.items()}, srcpage=SOURCES_PAGE)
 
 def pchips(lst): return " ".join(f'<a class="pc" href="{e(SRC[k][1])}">{e(lab)}</a>' for lab, k in lst)
 FN = {"s": "Seconds", "m": "Minutes", "h": "Hours", "f": "As fresh as the source"}
@@ -219,17 +252,19 @@ page = f"""<!DOCTYPE html>
 <main>
 <section class="band"><div class="wrap hg"><div>
 <h1><span class="eyebrow">Architecture whiteboarding guide for data and AI</span>Draw the architecture backwards, from the decision to the data</h1>
-<p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then one record walks forward to prove the design holds.</p>
-<ol class="parts"><li><b>1. Work back</b>From consumers to sources in nine decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow one record end to end, per industry.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
+<p class="lead">Most data platforms are designed from the sources up and end with tables nobody uses. This board starts with the people and systems that use data, on the same containers as the full architecture. Each step asks one question, explains the reasoning and draws the part that answers it, down to the source systems and the OpenShift platform underneath. Then a use case walks forward to prove the design holds: the same use cases as the full architecture, picked above the board.</p>
+<ol class="parts"><li><b>1. Work back</b>From consumers to sources in nine decisions.</li><li><b>2. Add trust</b>Data intelligence, security, models, build and the platform.</li><li><b>3. Walk forward</b>Follow a use case across the board, step by step.</li><li><b>4. Choose a path</b>Start small, start big, modernize or stay sovereign.</li></ol>
 </div><nav class="toc" aria-label="Sections"><a href="#wb">Whiteboard</a><a href="#patterns">Integration patterns</a><a href="#repos">Repository chooser</a><a href="#session">Run a live session</a><a href="{e(ARCH)}">Full architecture</a></nav></div></section>
 <section class="band gray" id="wb" aria-label="Whiteboard"><div class="wrap">
-<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
+<div class="vbar"><button class="vsum" id="vsum" type="button" data-hint="Switch the industry reading and depth here" aria-expanded="false" aria-controls="pick"><span class="vk">Showing</span><span id="vsumt"></span><span class="chev" aria-hidden="true"></span></button>
 <div class="acts"><button class="btn" type="button" id="startchk">Where to start?</button><button class="btn" type="button" id="setup">Set up this session</button><button class="btn" type="button" id="record">Your session</button><button class="btn" type="button" id="howto">How to read the board</button><button class="btn" type="button" id="notes" hidden aria-pressed="true">Notes</button><button class="btn pri" type="button" id="present" aria-pressed="false">Present full screen</button></div></div>
-<div class="ctl partrow"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
-<div class="dots" id="dots" role="group" aria-label="Steps"></div></div>
 <div class="pick" id="pick" hidden>
 <div class="ctl"><span class="il" id="indl">Industry</span><div class="inds" role="group" aria-labelledby="indl">{ind_btns}</div></div>
 <p class="filt" id="filt" hidden><span id="filtt"></span> <button class="linkbtn" type="button" id="showall">Show everything</button></p></div>
+<div class="ucrow"><div class="chips" id="chips" role="group" aria-label="Use cases" data-hint="Pick a use case to walk it on the board"></div>
+<p class="ucbar" id="ucbar" aria-live="polite"></p></div>
+<div class="ctl partrow"><span class="il" id="partl">Part</span><div class="tabs" role="group" aria-labelledby="partl">{''.join(f'<button class="tab" type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}"><span class="n">{i + 1}</span>{n}</button>' for i, n in enumerate(["Work back", "Add trust", "Walk forward", "Choose a path"]))}</div>
+<div class="dots" id="dots" role="group" aria-label="Steps"></div></div>
 <div class="wb"><div class="cwrap"><div class="cv" id="cv">{board()}</div>
 <div class="pop" id="pop" hidden role="dialog" aria-label="Details"></div>
 <div class="tools"><ul class="legend">{legend}</ul>
@@ -255,11 +290,11 @@ page = f"""<!DOCTYPE html>
 <section class="band gray" id="session"><div class="wrap"><h2>Run it as a live whiteboarding session</h2>
 <p class="lead">The same board works in a workshop. Use full screen, step with the arrow keys, and open each decision pin when the room debates a choice. Plan for about 90 minutes.</p>
 <ol class="steps">
-<li>Before the session, choose the industry reading and share this page, so attendees can see where the board ends up.</li>
+<li>Before the session, choose the industry reading and the use case above the board, and share this page so attendees can see where the board ends up.</li>
 <li>Start with the people and apps container. Use each step's "Ask the room" question and capture answers before naming any product.</li>
 <li>Give each consumer a freshness colour. Most rooms find fewer needs measured in seconds than they expected.</li>
 <li>Open the decision pin for each step and let the room compare the options and what each one leads to.</li>
-<li>Add trust: data intelligence, security, models and the OpenShift platform, then walk one real record forward to find gaps.</li>
+<li>Add trust: data intelligence, security, models and the OpenShift platform, then walk the use case forward to find gaps.</li>
 <li>Close by choosing a path (start small, start big, modernize or sovereign) and agreeing on the first 90 days and their owners.</li>
 </ol>{wb_link}</div></section>
 </main>
