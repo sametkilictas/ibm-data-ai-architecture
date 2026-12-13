@@ -1,6 +1,8 @@
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const D=JSON.parse($('#dzdata').textContent);
+/* the version of the site that wrote a file or an export */
+const SITEV=($('meta[name="version"]')||{}).content||'';
 const CAT={};D.cat.forEach(c=>{CAT[c.id]=c});
 const STEP={};D.steps.forEach((s,i)=>{s.i=i+1;STEP[s.id]=s});
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

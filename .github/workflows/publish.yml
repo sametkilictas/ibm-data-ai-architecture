@@ -45,3 +45,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq .status
+      # The newest entry in src/changes.py names the version. Tag this commit with it once, so the repository's history
+      # matches the number the pages show. A tag that fails must not stop the pages from going live.
+      - name: Tag the release with its version
+        continue-on-error: true
+        run: |
+          v="v$(python3 -c "import sys; sys.path.insert(0, 'src'); import changes; print(changes.VERSION)")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$v" >/dev/null; then
+            echo "$v is already tagged."
+          else
+            git tag "$v" "$GITHUB_SHA"
+            git push origin "$v"
+            echo "Tagged $v."
+          fi

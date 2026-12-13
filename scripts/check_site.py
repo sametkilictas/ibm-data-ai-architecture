@@ -30,7 +30,8 @@ PAGES = ["index.html", "whiteboarding.html", "designer.html", "sources.html"]
 # stood on 8 December 2026 (1,917, 2,141 and 384 words); the section budgets are the counts of that day, with room for
 # one more on the designer. Raise a budget on purpose, not to make a failing check pass.
 # The count includes the diagram's own labels, so a new layer raises it: 2,100 grew to 2,200 with the data virtualization and business automation layers.
-BUDGET = {"index.html": dict(words=2200, sections=8), "whiteboarding.html": dict(words=2350, sections=6), "designer.html": dict(words=450, sections=2)}
+# The version in the top bar and the footer adds three words to every page: 2,200 grew to 2,210 for it.
+BUDGET = {"index.html": dict(words=2210, sections=8), "whiteboarding.html": dict(words=2350, sections=6), "designer.html": dict(words=450, sections=2)}
 NUMW = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 OWN = ("https://sametkilictas.github.io", "https://github.com/sametkilictas", "https://fonts.googleapis.com", "https://fonts.gstatic.com")
 failures, notes, unused = [], [], []
@@ -85,8 +86,29 @@ for I in data["inds"]:
     check(W["arch"] in [u["id"] for u in B], f'The {I["name"]} reading opens the whiteboard with a use case it does not have.')
 check(len(wb["inds"]) == len(data["inds"]), "The whiteboard and the full architecture list a different number of industry readings.")
 
+# ---- versions: every entry in changes.py has a number that only goes up, a title and something to say
+RELS = changes.RELEASES
+for i, r in enumerate(RELS):
+    check(re.fullmatch(r"[1-9]\d*\.\d+", r["v"]) is not None, f'src/changes.py: "{r["v"]}" is not a version like 1.9.')
+    check(bool(r["title"].strip()), f'src/changes.py: version {r["v"]} has no title.')
+    check(bool(changes.items(r)), f'src/changes.py: version {r["v"]} lists no change.')
+    if i:
+        newer = RELS[i - 1]
+        check(changes.vnum(newer["v"]) > changes.vnum(r["v"]), f'src/changes.py: version {newer["v"]} stands above {r["v"]} but is not newer.')
+        check(newer["date"] >= r["date"], f'src/changes.py: version {newer["v"]} is dated before {r["v"]}.')
+ver = changes.VERSION
+src_page = text["sources.html"]
+for p, t in text.items():
+    check(f'<meta name="version" content="{ver}">' in t, f"{p}: the page does not carry version {ver}.")
+    check(f'id="ver" href="sources.html#changes" data-v="{ver}"' in t and f">v{ver}</a>" in t, f"{p}: the top bar does not show v{ver}.")
+    check(f"Version {ver}. Last updated" in t, f"{p}: the footer does not say Version {ver}.")
+for r in RELS:
+    check(f'<details class="rel" id="v{r["v"]}"' in src_page, f'sources.html: version {r["v"]} is missing from What changed.')
+check(len(re.findall(r'<details class="rel" ', src_page)) == len(RELS), "sources.html lists another number of versions than src/changes.py.")
+check(f"Version {ver}" in readme, f"README.md does not say Version {ver}.")
+
 # ---- dates: the newest entry in changes.py dates everything
-iso = changes.CHANGES[0][0]
+iso = changes.UPDATED_ISO
 day = changes.human(iso)
 for p in PAGES:
     check(f"Last updated {day}." in text[p], f"{p}: the footer does not say Last updated {day}.")
@@ -97,6 +119,8 @@ sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
 check(set(re.findall(r"<lastmod>(.*?)</lastmod>", sitemap)) == {iso}, f"sitemap.xml is not dated {iso}. Run python3 src/build.py.")
 feed = ROOT / "feed.xml"
 check(feed.exists() and f"<updated>{iso}T" in feed.read_text(encoding="utf-8"), f"feed.xml is missing or not dated {iso}. Run python3 src/build.py.")
+check(feed.exists() and feed.read_text(encoding="utf-8").count("<entry>") == len(RELS) and f"<title>Version {ver}:" in feed.read_text(encoding="utf-8"),
+      "feed.xml does not list the versions of src/changes.py. Run python3 src/build.py.")
 try:
     last = subprocess.run(["git", "log", "-1", "--format=%ad", "--date=short", "--", "src", *PAGES], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()
     if last and last > iso:
@@ -223,4 +247,4 @@ if failures:
     for f in failures:
         print(" -", f)
     sys.exit(1)
-print(f"Checked {', '.join(PAGES)}: counts, dates, links, facts, fonts, anchors, rules by location, neutral tours, the same use cases on both pages and page budgets agree. Last updated {day}.")
+print(f"Checked {', '.join(PAGES)}: counts, versions, dates, links, facts, fonts, anchors, rules by location, neutral tours, the same use cases on both pages and page budgets agree. Version {ver}, last updated {day}.")
