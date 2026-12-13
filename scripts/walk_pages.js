@@ -16,6 +16,8 @@
      the board and walks it to its last step: the list has to be the one the full architecture shows, and every step
      has to light a part and name itself in the link. Starts the flow sheet from the consumers of decision 1, then
      resets the session both ways and takes one reset back.
+   - Version: every page shows the same one in the top bar and the footer. A reader who last saw an older version gets a
+     mark on the number, and What changed marks the versions that are new for that reader.
    - Designer: loads the full reference architecture and reads the review, which must have nothing to fix.
    - Facts and sources: follows every Source link on the full architecture and expects it to show its claims.
    The pages make no network request that they need, so the run works offline; the fonts are the only thing missing. */
@@ -244,6 +246,31 @@ async function walks(page) {
   }
   return walked;
 }
+// the version: one number on every page, a mark for a reader who last saw an older one, and the new versions marked in What changed
+async function versions(page) {
+  const seen = [];
+  for (const f of ['index.html', 'whiteboarding.html', 'designer.html', 'sources.html']) {
+    await page.goto(url(f), { waitUntil: 'domcontentloaded' });
+    await wait(page, 300);
+    const v = await page.evaluate(() => { const a = document.getElementById('ver'), m = document.querySelector('meta[name="version"]'); return { chip: a ? a.textContent : '', meta: m ? m.content : '', foot: (document.querySelector('.foot-upd') || {}).textContent || '' }; });
+    if (!v.meta || v.chip !== 'v' + v.meta || v.foot.indexOf('Version ' + v.meta + '.') !== 0) problems.push(`${f}: the top bar, the footer and the page data do not show one version.`);
+    seen.push(v.meta);
+  }
+  if (new Set(seen).size !== 1) problems.push('The pages show different versions.');
+  await page.evaluate(() => localStorage.setItem('seenVersion', '1.0'));
+  await page.goto(url('index.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 300);
+  if (!(await page.$('#ver.fresh'))) problems.push('Version: a reader who last saw version 1.0 gets no mark on the number.');
+  await page.click('#ver');
+  await wait(page, 700);
+  const notes = await page.evaluate(() => ({ at: location.pathname.split('/').pop() + location.hash, rels: document.querySelectorAll('details.rel').length,
+    fresh: document.querySelectorAll('details.rel.fresh').length, chip: !!document.querySelector('#ver.fresh'), msg: !document.getElementById('vnew').hidden }));
+  if (notes.at !== 'sources.html#changes' || notes.fresh !== notes.rels - 1 || !notes.msg || notes.chip) problems.push('Version: What changed does not mark the versions that are new since version 1.0, or the mark stays on the number.');
+  await page.goto(url('whiteboarding.html'), { waitUntil: 'domcontentloaded' });
+  await wait(page, 300);
+  if (await page.$('#ver.fresh')) problems.push('Version: the mark comes back after What changed was read.');
+  return seen[0];
+}
 // the flow sheet starts from decision 1; Reset clears the session, gives it back once, and puts the whole whiteboard back
 async function resetAndFlows(page) {
   await page.goto(url('whiteboarding.html', '#back-1'), { waitUntil: 'domcontentloaded' });
@@ -399,9 +426,10 @@ async function detailed(page) {
   const d = await detailed(page);
   const u = await walks(page);
   await resetAndFlows(page);
+  const ver = await versions(page);
   const w = await session(page);
   await browser.close();
-  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, walked ${u} use cases on the whiteboard, started a flow sheet and reset it, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
+  console.log(`Walked ${a} tours in the default view and ${b} in the self-managed view, stepped through ${d} steps with detailed lines on, opened ${g} decision guides, walked ${u} use cases on the whiteboard, started a flow sheet and reset it, found version ${ver} on every page, loaded ${p} parts into the designer, followed ${s} Source links, read ${c} rule cards across the locations, and took a whiteboard session of ${w} decisions through to the designer and back.`);
   if (problems.length) {
     console.log(`${problems.length} problem${problems.length === 1 ? '' : 's'}:`);
     for (const x of problems) console.log(' - ' + x);

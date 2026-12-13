@@ -1,12 +1,11 @@
 """Shared header, light and dark themes, and the selector hint for both pages."""
 import re
 from deploy import payload_js, CHECKED
-from changes import CHANGES, human
+from changes import RELEASES, GROUPS, VERSION, UPDATED_ISO, human
 import json
 import countries
 
-# The newest entry in changes.py dates every page, the README, the sitemap and the structured data.
-UPDATED_ISO = CHANGES[0][0]
+# The newest entry in changes.py gives every page its version and its date: the top bar, the footers, the README, the sitemap and the structured data.
 UPDATED = human(UPDATED_ISO)
 
 REPO = "https://github.com/sametkilictas/ibm-data-ai-architecture"
@@ -164,6 +163,9 @@ html[data-theme=dark] .rc.cd,html[data-theme=dark] #reskey .rk-cd{border-color:#
 .hintb.out{opacity:0}
 
 .brand .bt{display:block}.bsub{display:block;font-size:12px;color:var(--ink2);font-weight:400;margin-top:2px}
+.ver{color:inherit;text-decoration:underline;text-decoration-color:var(--b2);text-underline-offset:3px;padding:6px 2px;margin:-6px -2px -6px 6px;white-space:nowrap}.ver:hover{color:var(--link);text-decoration-color:currentColor}
+.ver:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.ver.fresh{color:var(--link);text-decoration-color:currentColor}.ver.fresh::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#0f62fe;margin-left:5px;vertical-align:1px}
 .runrow .rbtn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid var(--b2);background:var(--s0);color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
 .runrow .rbtn:hover{border-color:var(--blue)}.runrow .rbtn[aria-pressed=true]{background:#0f62fe;border-color:#0f62fe;color:#fff}
 .runrow .rnote{flex-basis:100%;font-size:13px;color:var(--ink2);margin:2px 0 6px}
@@ -229,12 +231,19 @@ def header(current, arch_href, wb_href, arch_cls="", wb_cls="", dz_href="designe
     a = f'<a href="{arch_href}"{arch_cls}' + (' aria-current="page"' if current == "arch" else "") + '>Full architecture<small>Every part and connection</small></a>'
     w = f'<a href="{wb_href}"{wb_cls}' + (' aria-current="page"' if current == "wb" else "") + '>Architecture whiteboarding<small>Decisions, step by step</small></a>'
     z = f'<a href="{dz_href}"' + (' aria-current="page"' if current == "dz" else "") + '>Design your own<small>Add parts, get guidance</small></a>'
-    return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication</small></span></span>'
+    return ('<header class="top"><div class="tb"><span class="brand"><span><span class="bt"><b>IBM</b> Data and AI Platform Architecture</span><small class="bsub">Not an official IBM publication '
+            f'<a class="ver" id="ver" href="{SOURCES_PAGE}#changes" data-v="{VERSION}" aria-label="Version {VERSION}. What changed">v{VERSION}</a></small></span></span>'
             f'<nav class="switch" aria-label="Switch between the views">{a}{w}{z}</nav>'
             f'<div class="htools">{COUNTRY_TOOLS if current in ("arch", "wb", "dz") else ""}<a class="hbtn" href="{REPO}" target="_blank" rel="noopener" aria-label="GitHub repository (opens in a new tab)">{CODE}<span class="hl">GitHub</span></a>'
             f'<button class="hbtn" type="button" id="thm" aria-pressed="false" aria-label="Dark theme">{MOON}<span class="hl">Dark</span></button></div></div>'
-            + '</header>')
+            + '</header><script>' + VERSION_JS + '</script>')
 
+
+# A first visit remembers the version quietly. A later visit to a newer version marks the number until the reader opens what changed.
+VERSION_JS = ("(function(){var a=document.getElementById('ver');if(!a)return;var cur=a.dataset.v,seen=null,n=function(v){var p=String(v).split('.');return (+p[0]||0)*1000+(+p[1]||0)};"
+              "try{seen=localStorage.getItem('seenVersion')}catch(e){}"
+              "if(!seen){try{localStorage.setItem('seenVersion',cur)}catch(e){}return}"
+              "if(n(seen)<n(cur)){a.classList.add('fresh');a.setAttribute('aria-label','Version '+cur+', new since your last visit. What changed')}})();")
 
 HEAD_JS = "<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>"
 
@@ -438,7 +447,7 @@ PAGE_JS = PAGE_JS + country_js(_model.NODES)
 def footer_line(here=""):
     """The line every page ends with. Reference material sits one link away, on the facts page, so the working pages stay short."""
     ref = "" if here == "src" else f'<a href="{SOURCES_PAGE}">Facts and sources</a> · <a href="{SOURCES_PAGE}#changes">What changed</a> · '
-    return (f'<span class="foot-upd">Last updated {UPDATED}. Deployment facts checked {CHECKED}. Not an official IBM publication.</span>'
+    return (f'<span class="foot-upd">Version {VERSION}. Last updated {UPDATED}. Deployment facts checked {CHECKED}. Not an official IBM publication.</span>'
             f'<span class="foot-links">{ref}<a href="{OFFLINE_ZIP}">Offline copy (zip)</a></span>')
 
 
@@ -486,7 +495,7 @@ def meta_tags(page, favicon_href="favicon.svg"):
     e = lambda x: x.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     graph = [{"@type": "WebSite", "@id": SITE + "#website", "url": SITE, "name": "IBM Data and AI Platform Architecture", "inLanguage": "en"},
              {"@type": P["type"], "@id": P["url"] + "#page", "url": P["url"], "headline": P["og"], "name": P["title"], "description": P["desc"],
-              "inLanguage": "en", "isPartOf": {"@id": SITE + "#website"}, "image": P["img"], "dateModified": UPDATED_ISO,
+              "inLanguage": "en", "isPartOf": {"@id": SITE + "#website"}, "image": P["img"], "dateModified": UPDATED_ISO, "version": VERSION,
               "about": [{"@type": "Thing", "name": a} for a in ABOUT], "isAccessibleForFree": True}]
     if P["type"] == "WebApplication":
         graph[1].update(applicationCategory="DesignApplication", operatingSystem="Any, in a web browser")
@@ -495,7 +504,7 @@ def meta_tags(page, favicon_href="favicon.svg"):
             {"@type": "ListItem", "position": 1, "name": "Full architecture", "item": SITE},
             {"@type": "ListItem", "position": 2, "name": CRUMB[page], "item": P["url"]}]})
     ld = _json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
-    return (f'<meta name="description" content="{e(P["desc"])}">'
+    return (f'<meta name="description" content="{e(P["desc"])}"><meta name="version" content="{VERSION}">'
             f'<link rel="canonical" href="{P["url"]}">'
             '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'
             '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">'
@@ -518,14 +527,17 @@ def sitemap():
 
 
 def feed():
-    """Atom feed of changes.py, one entry per day, for readers who want to know when a claim changes."""
-    x = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    """Atom feed of changes.py, one entry per version, for readers who want to know when a claim changes."""
+    x = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    body = lambda r: "".join(f"<h4>{label}</h4><ul>" + "".join("<li>" + x(i) + "</li>" for i in r[g]) + "</ul>" for g, label in GROUPS if r[g])
+    # versions of one day keep their order: each is stamped an hour after the one before it that day
+    stamp = lambda i, r: f'{r["date"]}T{sum(1 for q in RELEASES[i + 1:] if q["date"] == r["date"]):02d}:00:00Z'
     entries = "".join(
-        f'<entry><title>Changes on {human(d)}</title><id>{SITE}#changes-{d}</id><link href="{SITE}{SOURCES_PAGE}#changes"/><updated>{d}T00:00:00Z</updated>'
-        f'<content type="html">{x("<ul>" + "".join("<li>" + x(i) + "</li>" for i in items) + "</ul>")}</content></entry>' for d, items in CHANGES)
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>IBM Data and AI Platform Architecture: changes</title>'
+        f'<entry><title>Version {r["v"]}: {x(r["title"])}</title><id>{SITE}#v{r["v"]}</id><link href="{SITE}{SOURCES_PAGE}#v{r["v"]}"/><updated>{stamp(i, r)}</updated>'
+        f'<content type="html">{x(body(r))}</content></entry>' for i, r in enumerate(RELEASES))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>IBM Data and AI Platform Architecture: versions</title>'
             f'<subtitle>Not an official IBM publication.</subtitle><id>{SITE}</id><link href="{SITE}"/><link rel="self" href="{SITE}feed.xml"/>'
-            f'<updated>{UPDATED_ISO}T00:00:00Z</updated><author><name>IBM Data and AI Platform Architecture</name></author>{entries}</feed>\n')
+            f'<updated>{stamp(0, RELEASES[0])}</updated><author><name>IBM Data and AI Platform Architecture</name></author>{entries}</feed>\n')
 
 
 def write_site_files(root):

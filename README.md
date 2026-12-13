@@ -1,6 +1,6 @@
 # IBM Data and AI Platform Architecture
 
-> Not an official IBM publication. Last updated 13 December 2026.
+> Not an official IBM publication. Version 1.9. Last updated 13 December 2026.
 
 I built this to walk customers and colleagues through IBM's data and AI stack without a slide deck. It is one architecture, shown four ways:
 
@@ -91,7 +91,13 @@ A tour has its own link too, for example `index.html?ind=banking#trace-bankcredi
 
 ## Use it offline
 
-The pages load nothing from other sites. Every footer links an offline copy as a zip. Unzip it and open `index.html`.
+The pages load nothing from other sites. Every footer links an offline copy as a zip. Unzip it and open `index.html`. The copy shows its version like the live site, so you can tell when yours is behind.
+
+## Versions
+
+Every page shows its version under the title and in the footer. Tap it to read what changed: one entry per version on the facts page, with what is new, changed and fixed. If the site has moved on since your last visit, the number carries a dot and the new versions are marked.
+
+The second number goes up with each release. The first changes only when older links or saved sessions would stop working. A session file, its Markdown, a designer file and the designer's decision record say which version made them. Each release is tagged here with the same number, for example `v1.9`.
 
 ## Build and check
 
@@ -113,12 +119,12 @@ npm install --no-save playwright
 node scripts/walk_pages.js
 ```
 
-Merging to `main` publishes the site. A workflow runs the check and copies the pages to the `gh-pages` branch.
+Merging to `main` publishes the site. A workflow runs the check, copies the pages to the `gh-pages` branch and tags the commit with the version.
 
 ## Keeping it current
 
 - Dated claims live in `src/facts.py`, each with its source and the day I checked it. On the first of each month a workflow opens every source link and raises an issue for broken links and for claims due a review.
-- Every change to the pages gets an entry in `src/changes.py`. Its newest date becomes the "Last updated" date on every page, and the date at the top of this README has to match.
+- Every release gets an entry at the top of `src/changes.py`: the next version, the date, a short title and what is new, changed and fixed. That entry gives every page its version and its "Last updated" date, and the line at the top of this README has to match.
 
 ## Where things live
 

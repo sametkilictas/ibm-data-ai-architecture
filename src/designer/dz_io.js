@@ -35,7 +35,7 @@ function styleOf(n){const c=COLS[n.col]||COLS.gray,base=`whiteSpace=wrap;html=1;
     default:return base+'rounded=1;arcSize=8;fontSize=13;strokeWidth=1.5;'}}
 function labelOf(n){if(plainShape(n))return esc(n.t).replace(/\n/g,'<br>');const s=n.s?`<br><span style="font-size:11px;color:#525252;font-weight:normal">${esc(n.s)}</span>`:'';return `<b>${esc(n.t)}</b>${s}`}
 function drawioXML(){const R=routes(doc.nodes,doc.edges),M={};doc.nodes.forEach(n=>M[n.id]=n);const o=ordered(),cells=[];
-  const meta={v:1,title:doc.title,run:doc.run,dec:doc.dec,sn:doc.sn,note:doc.note,spacing:doc.spacing||'standard'};
+  const meta={v:1,site:SITEV,title:doc.title,run:doc.run,dec:doc.dec,sn:doc.sn,note:doc.note,spacing:doc.spacing||'standard'};
   cells.push(`<UserObject label="" id="0" dzdesign="${xesc(JSON.stringify(meta))}"><mxCell/></UserObject>`,'<mxCell id="1" parent="0"/>');
   const rel=n=>{const p=n.p&&M[n.p];return p?[n.x-p.x,n.y-p.y,'n_'+p.id]:[n.x,n.y,'1']};
   [...o.gs,...o.ns].forEach(n=>{const [x,y,par]=rel(n),c=n.cid&&CAT[n.cid],m=n.meta||{};
@@ -54,7 +54,7 @@ function drawioXML(){const R=routes(doc.nodes,doc.edges),M={};doc.nodes.forEach(
 function where(n){if(!n.cid||!D.dep[n.cid])return '';if(D.dep[n.cid]==='cloud')return n.alt?'self-managed route in place of a cloud-only service':'cloud only';if(D.dep[n.cid]==='self')return 'self-managed software';return 'SaaS or self-managed'}
 function record(){const L=[],parts=doc.nodes.filter(n=>!plainShape(n)),F=review(),link=lastShare;
   L.push('# '+(doc.title||'Data and AI architecture design'),'',`Decision record, ${today()}.`+(doc.run&&doc.run!=='any'?` Where it runs: ${RUNTXT[doc.run]}.`:''),'',
-    `Made with the data and AI architecture designer. Not an official IBM publication. Deployment facts checked ${D.checked||''}.`.replace(' checked .','.'),'');
+    `Made with the data and AI architecture designer${SITEV?', version '+SITEV:''}. Not an official IBM publication. Deployment facts checked ${D.checked||''}.`.replace(' checked .','.'),'');
   {const C=window.CTRY,loc=C&&C.match&&C.code!=='global';if(doc.sess)L.push(`From the whiteboard session${doc.sess.date?' of '+doc.sess.date:''}${D.indn[doc.sess.ind]?', '+D.indn[doc.sess.ind].toLowerCase()+' reading':''}${D.ucn[doc.sess.uc]?', use case: '+D.ucn[doc.sess.uc]:''}.`,'');
     if(loc)L.push(`Location for rules: ${C.label}. Rule summaries guide architecture decisions and are not legal advice.`,'')}
   if(doc.note)L.push('## Scope and notes','',doc.note,'');
@@ -170,7 +170,7 @@ async function exportAs(x){if(!doc.nodes.length&&x!=='json'){msg('Add parts firs
   try{if(x==='drawio')return download(n+'.drawio',drawioXML(),'application/xml');
     if(x==='dsvg')return download(n+'.drawio.svg',pictureSVG(true),'image/svg+xml');
     if(x==='svg')return download(n+'.svg',pictureSVG(false),'image/svg+xml');
-    if(x==='json')return download(n+'.json',JSON.stringify({kind:'data-ai-architecture-design',saved:new Date().toISOString(),design:doc},null,1),'application/json');
+    if(x==='json')return download(n+'.json',JSON.stringify({kind:'data-ai-architecture-design',site:SITEV,saved:new Date().toISOString(),design:doc},null,1),'application/json');
     if(x==='png')return download(n+'.png',await png(),'image/png');
     if(x==='md'){await shareLink().catch(()=>{});if(lastShare.length>7000)lastShare='';return download(n+'-decisions.md',record(),'text/markdown')}
     if(x==='print'){await shareLink().catch(()=>{});if(lastShare.length>7000)lastShare='';printIt()}}
